@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { BRANSLAR, UNVANLAR } from "../lib/branslar";
 import Card from "./Card";
+import HesabiSil from "./HesabiSil";
 import SectionTitle from "./SectionTitle";
 
 // Öğretmenin kendi mesleki profili. Öğrenciler koçlarının branşını
@@ -157,6 +158,11 @@ export default function OgretmenProfili({ userId, color: c }) {
           )}
         </div>
       )}
+
+      {/* Hesap silme burada: koçun hesapla ilgili tek ekranı bu sekme.
+          Apple ve Google, hesap açılabilen uygulamada silmenin uygulama
+          içinden yapılabilmesini her rol için zorunlu tutuyor. */}
+      <HesabiSil />
     </Card>
   );
 }

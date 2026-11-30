@@ -34,6 +34,7 @@ import BaglantiYonetimi from "../components/BaglantiYonetimi";
 import Rozetler from "../components/Rozetler";
 import SeviyeAvatar from "../components/SeviyeAvatar";
 import OgrenciAvatari from "../components/OgrenciAvatari";
+import HesabiSil from "../components/HesabiSil";
 import HaftaninSozu from "../components/HaftaninSozu";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
@@ -892,6 +893,14 @@ export default function StudentDashboard({ userId, userName }) {
                   </div>
                 </div>
               )}
+
+              {/* Hesap silme profilin içinde: Apple ve Google, hesap
+                  açılabilen uygulamada silmenin de uygulama içinden
+                  yapılabilmesini zorunlu tutuyor ve kullanıcı bunu
+                  profilinde arıyor. Düzenleme modunda gizli — formu
+                  doldururken "hesabı sil" düğmesi yanlış yere basma
+                  riski. */}
+              {!showProfileForm && <HesabiSil />}
               </Modal>
             )}
             {showProgressModal && (

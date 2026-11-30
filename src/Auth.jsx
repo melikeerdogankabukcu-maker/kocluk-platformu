@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
+import { GIZLILIK_YOLU } from "./lib/gizlilik";
 
 // Supabase hataları İngilizce ve teknik geliyor ("email rate limit exceeded").
 // Kullanıcının ekranında ne yapması gerektiği yazsın diye çevriliyor.
@@ -64,6 +65,12 @@ export default function Auth({ onLogin }) {
   // bilmediği durumda kayıt tıkanmasın. Bağı zaten yönetici onay
   // ekranındaki seçimi kuruyor, bu alan orayı ön-dolduruyor.
   const [ogrenciEmail, setOgrenciEmail] = useState("");
+  // KVKK açık rıza. Kayıt ekranında zorunlu: uygulama doğum tarihi,
+  // okul, veli iletişim bilgisi ve profil fotoğrafı topluyor ve
+  // kullanıcıların çoğu 18 yaş altı. Onay metadata ile gidiyor,
+  // kaydı kayıt tetikleyicisi atıyor (kvkk_onay_migration.sql) —
+  // burada tutulan değer yalnızca formu kilitliyor.
+  const [kvkkOnay, setKvkkOnay] = useState(false);
   const [error, setError] = useState("");
   const [bilgi, setBilgi] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,6 +82,10 @@ export default function Auth({ onLogin }) {
   };
 
   const handleSubmit = async () => {
+    if (!isLogin && !kvkkOnay) {
+      setError("Devam etmek için Gizlilik Politikası ve KVKK Aydınlatma Metni'ni onaylayın.");
+      return;
+    }
     setLoading(true);
     setError("");
     setBilgi("");
@@ -98,6 +109,9 @@ export default function Auth({ onLogin }) {
             role,
             // Tetikleyici yalnızca veli kaydında okuyor
             ogrenci_email: role === "parent" ? ogrenciEmail.trim() : "",
+            // Tetikleyici bunu DOĞRULUYOR: 'true' değilse damga atılmıyor
+            // ve kullanıcı ilk girişte onay kapısına düşüyor.
+            kvkk_onay: kvkkOnay ? "true" : "false",
           },
         },
       });
@@ -140,8 +154,8 @@ export default function Auth({ onLogin }) {
             background: COLORS[role], display: "flex",
             alignItems: "center", justifyContent: "center",
             fontWeight: 700, fontSize: 18, color: "#fff",
-          }}>K</div>
-          <span style={{ fontWeight: 700, fontSize: 18, color: "#111" }}>Koçluk Platformu</span>
+          }}>M</div>
+          <span style={{ fontWeight: 700, fontSize: 18, color: "#111" }}>MEKAPP</span>
         </div>
 
         {/* Başlık */}
@@ -264,6 +278,35 @@ export default function Auth({ onLogin }) {
           />
         </div>
 
+        {/* KVKK açık rıza — yalnızca kayıt akışında */}
+        {!isLogin && (
+          <label style={{
+            display: "flex", alignItems: "flex-start", gap: 9,
+            marginBottom: 18, cursor: "pointer",
+          }}>
+            <input
+              type="checkbox"
+              checked={kvkkOnay}
+              onChange={e => setKvkkOnay(e.target.checked)}
+              style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0, cursor: "pointer" }}
+            />
+            <span style={{ fontSize: 12, color: "#666", lineHeight: 1.55 }}>
+              <a
+                href={GIZLILIK_YOLU} target="_blank" rel="noopener noreferrer"
+                onClick={e => e.stopPropagation()}
+                style={{ color: COLORS[role], fontWeight: 600, textDecoration: "underline" }}
+              >
+                Gizlilik Politikası ve KVKK Aydınlatma Metni
+              </a>
+              'ni okudum, kişisel verilerimin burada açıklandığı şekilde
+              işlenmesini kabul ediyorum.
+              <span style={{ display: "block", marginTop: 4, color: "#888" }}>
+                18 yaşından küçükseniz bu onayı veliniz ile birlikte verin.
+              </span>
+            </span>
+          </label>
+        )}
+
         {/* Hata mesajı */}
         {error && (
           <div style={{
@@ -300,6 +343,18 @@ export default function Auth({ onLogin }) {
           }}>
             {isLogin ? "Kayıt Ol" : "Giriş Yap"}
           </button>
+        </p>
+
+        {/* Gizlilik metni GİRİŞ ekranında da erişilebilir olmalı:
+            mağaza incelemesi metni uygulama içinden arıyor ve kayıtlı
+            kullanıcı onay kutusunu bir daha görmüyor. */}
+        <p style={{ textAlign: "center", marginTop: 14, marginBottom: 0 }}>
+          <a
+            href={GIZLILIK_YOLU} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize: 11.5, color: "#aaa", textDecoration: "underline" }}
+          >
+            Gizlilik Politikası ve KVKK Aydınlatma Metni
+          </a>
         </p>
       </div>
     </div>

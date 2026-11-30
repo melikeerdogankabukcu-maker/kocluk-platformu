@@ -21,7 +21,7 @@ import { imzaliUrl } from "../lib/depo";
 // bugünkü hâlinde kalıyor. Markalama bir iyileştirme, uygulamanın
 // açılmasının koşulu değil.
 export default function useMarka(userId) {
-  const [marka, setMarka] = useState(null);   // { ad, logo } | null
+  const [marka, setMarka] = useState(null);   // { ad, logo, tur, kisaAd } | null
 
   useEffect(() => {
     let iptal = false;
@@ -39,7 +39,11 @@ export default function useMarka(userId) {
       // Kova kapalı: logo ancak imzalı adresle açılıyor.
       const logo = k.logo_url ? await imzaliUrl(k.logo_url) : null;
       if (iptal) return;
-      setMarka({ ad: k.ad, logo });
+      // tur/kisa_ad üst barın ikinci satırı için: "okul" tam adıyla,
+      // bireysel kurum "Koç-MEK" diye görünüyor. Eski sürümde bu iki
+      // alan yoktu; RPC güncellenmemişse undefined gelir ve üst bar
+      // kurumun tam adına düşer (kurum_kisa_ad_migration.sql).
+      setMarka({ ad: k.ad, logo, tur: k.tur, kisaAd: k.kisa_ad });
     })();
 
     return () => { iptal = true; };
