@@ -41,6 +41,11 @@ RETURNS TEXT LANGUAGE sql IMMUTABLE AS $fn$
   WHERE w <> '';
 $fn$;
 
+-- Saf bir metin fonksiyonu ama proje kuralı gereği anon'a kapalı:
+-- yeni fonksiyona PostgreSQL otomatik PUBLIC EXECUTE veriyor.
+REVOKE ALL ON FUNCTION public.bas_harfler(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bas_harfler(TEXT) TO authenticated;
+
 -- ------------------------------------------------------------
 -- 2) Mevcut bireysel kurumlara kısa ad
 --    Okullara dokunulmuyor: onların tam adı zaten markadır.
