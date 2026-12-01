@@ -276,7 +276,7 @@ export default function HaftalikProgram({
 
         <div style={{ marginTop: 14, paddingTop: 8, borderTop: "1px solid #eee",
           fontSize: 9.5, color: "#aaa" }}>
-          Koçluk Platformu · {new Date().toLocaleDateString("tr-TR")}
+          MEKAPP · {new Date().toLocaleDateString("tr-TR")}
         </div>
       </div>
     </>

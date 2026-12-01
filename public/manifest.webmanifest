@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Koçluk Platformu",
-  "short_name": "Koçluk",
+  "name": "MEKAPP",
+  "short_name": "MEKAPP",
   "description": "Öğrenci koçluğu: görev takibi, ders planı, sınav analizi ve veli iletişimi.",
   "lang": "tr",
   "dir": "ltr",

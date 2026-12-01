@@ -39,7 +39,7 @@
 // yani buradaki bir eksiklik "çalışmıyor" değil, "önbelleklenmiyor"
 // anlamına geliyor.
 
-const ONBELLEK = "kocluk-varlik-v1";
+const ONBELLEK = "mekapp-varlik-v1";
 const KABUK    = "kocluk-kabuk-v1";
 
 // Sayfa her yolda aynı: Vercel bütün adresleri index.html'e

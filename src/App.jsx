@@ -5,6 +5,9 @@ import TopBar from "./components/TopBar";
 import ParcaSinir from "./components/ParcaSinir";
 import AnaEkranaEkle from "./components/AnaEkranaEkle";
 import SifreBelirle from "./components/SifreBelirle";
+import KvkkOnayi from "./components/KvkkOnayi";
+import HesabiSil from "./components/HesabiSil";
+import { onayGuncelMi } from "./lib/gizlilik";
 import { servisiUyandir } from "./hooks/useAnaliz";
 import { TopicsProvider } from "./lib/TopicsContext";
 import { TercihSaglayici } from "./lib/TercihContext";
@@ -22,14 +25,36 @@ const StudentDashboard = lazy(() => import("./dashboards/StudentDashboard"));
 const TeacherDashboard = lazy(() => import("./dashboards/TeacherDashboard"));
 const ParentDashboard  = lazy(() => import("./dashboards/ParentDashboard"));
 
+// Her zaman okunan sutunlar. KVKK sutunlari AYRI tutuluyor: goc
+// calismadan once de bu okuma calismak zorunda (asagidaki nota bakin).
+const PROFIL_SUTUNLARI = "role, full_name, onay_durumu, sifre_degistirmeli";
+const KVKK_SUTUNLARI   = "kvkk_onay_tarihi, kvkk_surum";
+
 async function fetchUserProfile(userId) {
   // Bu okuma sessizce basarisiz olursa rol "student"a duser ve ogretmen
   // ogrenci paneliyle karsilasir. Hatayi yutmak yerine gorunur kil.
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("users")
-    .select("role, full_name, onay_durumu, sifre_degistirmeli")
+    .select(`${PROFIL_SUTUNLARI}, ${KVKK_SUTUNLARI}`)
     .eq("id", userId)
     .single();
+
+  // ── GOC CALISMADAN SURUM CIKARSA ────────────────────────────────
+  // kvkk_onay_migration.sql calismamissa bu iki sutun YOK (42703) ya da
+  // sutun izni verilmemisse okunamiyor (42501). O durumda yukaridaki
+  // sorgunun tamami duser; rol de okunamaz ve HERKES ogrenci paneline
+  // iner. Dagitim sirasina guvenmek yerine sutunsuz tekrar deneniyor:
+  // KVKK kapisi acilmaz (onayGuncelMi undefined'i "gecerli" sayiyor),
+  // uygulamanin kalani calismaya devam eder.
+  if (error && (error.code === "42703" || error.code === "42501")) {
+    console.warn("[Kullanici profili] KVKK sutunlari okunamadi, gocu calistirin:", error.code);
+    ({ data, error } = await supabase
+      .from("users")
+      .select(PROFIL_SUTUNLARI)
+      .eq("id", userId)
+      .single());
+  }
+
   if (error) {
     console.error("[Kullanici profili]", error);
     // PGRST116 = single() sifir satir buldu. Bu bir arıza degil, cevap:
@@ -59,6 +84,10 @@ export default function App() {
   const [onay, setOnay] = useState("onaylandi");
   // Koç geçici şifre atadıysa panel yerine "yeni şifre belirle" ekranı
   const [sifreDegistir, setSifreDegistir] = useState(false);
+  // Yürürlükteki gizlilik metnini onaylamamış kullanıcı panele giremiyor.
+  // Mevcut kullanıcılar onay kutusunu hiç görmedi; metin değişince de
+  // eski onay o metne verilmiş sayılamıyor (bkz. src/lib/gizlilik.js).
+  const [kvkkGerekli, setKvkkGerekli] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -74,6 +103,7 @@ export default function App() {
         setUserName(profile?.full_name ?? session.user.email);
         setOnay(onayDegeri(profile));
         setSifreDegistir(profile?.sifre_degistirmeli === true);
+        setKvkkGerekli(!onayGuncelMi(profile));
       }
       setLoading(false);
     });
@@ -89,6 +119,7 @@ export default function App() {
     setUserName(profile?.full_name ?? loggedInUser.email);
     setOnay(onayDegeri(profile));
     setSifreDegistir(profile?.sifre_degistirmeli === true);
+    setKvkkGerekli(!onayGuncelMi(profile));
   };
 
   const handleLogout = async () => {
@@ -97,6 +128,7 @@ export default function App() {
     setRole(null);
     setUserName("");
     setSifreDegistir(false);
+    setKvkkGerekli(false);
   };
 
   if (loading) return <YuklemeEkrani />;
@@ -144,6 +176,16 @@ export default function App() {
     );
   }
 
+  // KVKK kapısı şifre kapısından ÖNCE: rıza alınmadan veri işlemeye
+  // devam etmiyoruz, şifre belirletmek de bir işlem.
+  if (kvkkGerekli) return (
+    <KvkkOnayi
+      userName={userName}
+      onOnaylandi={() => setKvkkGerekli(false)}
+      onCikis={handleLogout}
+    />
+  );
+
   // Şifre kapısı onay kapısından SONRA: onaylanmamış birine şifre
   // belirletmenin anlamı yok, zaten içeri giremeyecek.
   if (sifreDegistir) return (
@@ -181,6 +223,21 @@ export default function App() {
               {/* Admin öğretmenin üst kümesi: aynı paneli görür */}
               {(role === "teacher" || role === "admin") && <TeacherDashboard userId={user.id} userName={userName} role={role} />}
               {role === "parent"  && <ParentDashboard  userId={user.id} userName={userName} />}
+
+        {/* ── HESAP SİLME NEREDE ──────────────────────────────────
+            Apple (5.1.1(v)) ve Google Play, hesap açılabilen her
+            uygulamada silmenin de UYGULAMA İÇİNDEN yapılabilmesini
+            zorunlu tutuyor — her rol için, yalnız öğrenci için değil.
+
+            Öğrencide "Profilim" kutusunun, koçta "Profilim" sekmesinin
+            içinde duruyor: hesapla ilgili işler orada aranıyor.
+            Velinin profil ekranı yok, o yüzden onunki panelin altında.
+            Burası silinirse veli hesabını silemez hâle gelir. */}
+        {role === "parent" && (
+          <div style={{ maxWidth: 640, margin: "0 auto", padding: "0 16px 48px" }}>
+            <HesabiSil />
+          </div>
+        )}
             </Suspense>
           </ParcaSinir>
         </TopicsProvider>

@@ -18,6 +18,17 @@ import useMarka from "../hooks/useMarka";
 // Çözüm iki parçalı: dar ekranda marka yazısı gizleniyor (logo kalıyor),
 // ad rozeti kısalıp taşarsa üç noktayla kesiliyor. Zilin kendi paneli
 // de artık pencereye sabitleniyor (BildirimZili).
+//
+// ── MARKA İKİ SATIR ─────────────────────────────────────────────
+// Tek satır vardı ve orada PLATFORMUN adı değil KURUMUN adı yazıyordu.
+// Bireysel kurumlarda bu, koçun tam adı demek: öğrenci "melike erdoğan
+// kabukcu" yazısını uygulamanın adı sanıyordu.
+//
+// Artık üstte MEKAPP, altında kurum satırı:
+//   bireysel → "Koç-MEK"  (kurumlar.kisa_ad; yoksa sunucu türetiyor)
+//   okul     → kurumun tam adı
+// Kurum yoksa ikinci satır hiç çizilmiyor ve bar tek satıra dönüyor —
+// boş bir satır bırakmak barı sebepsiz uzatırdı.
 export default function TopBar({ role, userName, userId, onLogout }) {
   const labels = { student: "Öğrenci", teacher: "Öğretmen", parent: "Veli", admin: "Yönetici" };
   // Renk kullanıcının seçiminden; seçim yoksa rolün varsayılanı.
@@ -29,6 +40,15 @@ export default function TopBar({ role, userName, userId, onLogout }) {
   // Yoksa platformun kendi markası kalıyor.
   const marka = useMarka(userId);
 
+  // Okul kendi adıyla anılıyor; bireysel kurum koçun kısa adıyla.
+  // kisa_ad'ı sunucu dolduruyor (marka_kurumum), bu yüzden burada
+  // "boşsa ne olacak" diye bir dal yok — boşsa kurum satırı yok.
+  const kurumSatiri = !marka?.ad
+    ? null
+    : marka.tur === "okul"
+      ? marka.ad
+      : (marka.kisaAd ? `Koç-${marka.kisaAd}` : marka.ad);
+
   // Dar ekranda yalnızca ilk ad: tam ad rozeti tek başına barın yarısını
   // yiyor ve asıl işlevsel öğeleri dışarı itiyordu.
   const gosterilenAd = dar ? (userName ?? "").trim().split(" ")[0] : userName;
@@ -37,11 +57,13 @@ export default function TopBar({ role, userName, userId, onLogout }) {
     <div style={{
       background: color.bg, padding: dar ? "0 12px" : "0 24px", display: "flex",
       alignItems: "center", justifyContent: "space-between",
-      height: 56, position: "sticky", top: 0, zIndex: 100,
+      // İki satırlık marka 56px'e sığmıyordu: alt satır kırpılıyordu.
+      // Dar ekranda zaten tek satır kalıyor, orada 56 korunuyor.
+      height: dar ? 56 : 64, position: "sticky", top: 0, zIndex: 100,
       gap: 8,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flexShrink: 0 }}>
-        {/* Kurum logosu varsa o, yoksa platformun "K" karesi. Logo
+        {/* Kurum logosu varsa o, yoksa platformun "M" karesi. Logo
             beyaz zemine oturuyor: kurum logoları çoğunlukla renkli ve
             saydam değil; bar renginin üstünde doğrudan dursa
             okunmuyordu. */}
@@ -55,15 +77,26 @@ export default function TopBar({ role, userName, userId, onLogout }) {
             ? <img src={marka.logo} alt="" style={{
                 width: "100%", height: "100%", objectFit: "contain", display: "block",
               }} />
-            : "K"}
+            : "M"}
         </div>
         {!dar && (
-          <span style={{
-            color: "#fff", fontWeight: 600, fontSize: 15, letterSpacing: "-0.3px",
-            maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          }}>
-            {marka?.ad ?? "Koçluk Platformu"}
-          </span>
+          <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+            <span style={{
+              color: "#fff", fontWeight: 700, fontSize: 15, letterSpacing: "-0.3px",
+              lineHeight: 1.15,
+            }}>
+              MEKAPP
+            </span>
+            {kurumSatiri && (
+              <span style={{
+                color: "rgba(255,255,255,0.8)", fontWeight: 500, fontSize: 11,
+                lineHeight: 1.15, maxWidth: 240,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}>
+                {kurumSatiri}
+              </span>
+            )}
+          </div>
         )}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: dar ? 6 : 10, minWidth: 0 }}>

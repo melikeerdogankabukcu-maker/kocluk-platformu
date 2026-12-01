@@ -225,7 +225,7 @@ export default function VeliRaporu({ studentId, studentName, color: c, baslik = 
               <div>
                 <div style={{ fontSize: 18, fontWeight: 800 }}>{studentName}</div>
                 <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>
-                  Koçluk Platformu · Doğrulanmış Çalışma Kaydı
+                  MEKAPP · Doğrulanmış Çalışma Kaydı
                 </div>
                 <div style={{ fontSize: 10.5, color: "#999", marginTop: 3, fontWeight: 600 }}>
                   Dönem: {donemMetni}
