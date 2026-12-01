@@ -1,11 +1,45 @@
 # Bekleyen İşler
 
-31 Ekim 2026'da çıkarıldı, **5 Kasım 2026'da güncellendi**. Kaynak:
+31 Ekim 2026'da çıkarıldı, **1 Aralık 2026'da güncellendi**. Kaynak:
 `YOL_HARITASI.md`, `DIJITAL_TEST.md`, `KURUM_ALTYAPISI.md`,
 `OKUMA_VE_ENVANTER.md`, `OCR.md`, `PLAY_STORE.md` ve oturum notları.
 
 Sıralama öncelik değil, **ne tarafından engellendiği**. Çünkü bu
 listede tıkanmaların çoğu kod değil: izin, hesap, bütçe ve karar.
+
+---
+
+## ✅ 1 Aralık 2026'da bitenler
+
+Üçü de mağaza engeliydi, üçü de kapandı.
+
+**Marka MEKAPP.** Giriş ekranı, üst bar, sekme başlığı, manifest,
+servis çalışanı önbelleği, haftalık program çıktısı ve veli raporu.
+İkonlar M oldu — `favicon.svg` canlıda **Claude'un mor logosuydu**,
+PNG'ler yeşil K'ydı ve mağazaya giden `.aab` `icon-512`'yi taşıyor.
+
+Üst bar iki satıra çıktı: üstte MEKAPP, altta kurum satırı. Oradaki
+yazı platformun değil KURUMUN adıydı; bireysel kurumda bu koçun tam
+adı demek, öğrenci onu uygulamanın adı sanıyordu. `kurumlar.kisa_ad`
+eklendi (`Koç-MEK`), okullar tam adıyla kalıyor.
+
+**Hesap silme artık görünüyor.** Bileşen yazılmıştı ama hiçbir yere
+bağlı değildi. Şimdi öğrencinin profil modalında, koçun profil
+sekmesinde, velininkinde panel altında. Ayrıca `hesabimi_sil()`
+çalışmıyordu: içindeki `DELETE FROM storage.objects` satırı
+`protect_objects_delete` tetikleyicisine takılıyor, fonksiyon tek
+işlem olduğu için hesap **hiç silinmiyordu**. Satır kaldırıldı.
+
+**KVKK onayı kayda geçiyor.** Kayıt ekranındaki kutu yalnızca formu
+kilitleyen bir `useState`'ti, hiçbir yere yazılmıyordu — ispatlanabilir
+rıza yoktu. Artık `users.kvkk_onay_tarihi` + `kvkk_surum` tutuluyor,
+damgayı sunucu basıyor, onaysız kullanıcı panel yerine onay kapısına
+düşüyor. Mevcut 9 kullanıcının hepsi bu kapıdan geçecek.
+
+**Gizlilik metni tamamlandı.** 12 boş alan dolduruldu (9 değil, sayım
+eksikti) ve 3 aylık fotoğraf saklama süresi yazıya geçti — sistem
+bunu zaten yapıyordu ama metinde yazmıyordu. Geriye yalnız hukuki
+inceleme kaldı.
 
 ---
 
@@ -38,8 +72,7 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 | iş | durum | kimde |
 |---|---|---|
 | **Karalamanın sunucuya kaydedilmesi** | karar verildi, yazılmadı | bende |
-| **Gizlilik politikasındaki 9 boş alan** | `/gizlilik.html` sarı `class="doldur"` ile işaretli: unvan, adres, e-posta, VERBİS, Supabase bölgesi, saklama süreleri, tarih | sizde |
-| **Hukuki inceleme** | yapılmadı | sizde |
+| **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
 | **Kapalı test için 12 testçi** | şu an 9 kullanıcı var | sizde |
 | **`.aab` yüklenmesi** | dosya hazır, yüklenmedi | sizde |
 | **Play App Signing parmak izi** | yükledikten sonra `assetlinks.json`'a **ikinci** kayıt olarak eklenmeli | sizde |
@@ -302,12 +335,17 @@ eklenmeden yüklenmiş telefon fotoğraflarıydı (ortalama 2,8 MB).
 **Yapılan.** `araclar/depo_bakim.py`: sahipsizleri siliyor, büyük
 fotoğrafları aynı yola geri yazarak küçültüyor (1600 px / JPEG 0.8,
 istemci tarafıyla aynı), `--eski-sil GUN` ile saklama süresini
-uyguluyor. 1476 MB → ~139 MB.
+uyguluyor. 1476 MB → **127,9 MB** (ücretsiz 1 GB sınırının sekizde
+biri): 26 sahipsiz dosya silindi, 496 fotoğraf küçültüldü, süresi
+dolan 6 dosya silindi.
+
+Saklama süresi **1 Aralık 2026'da gizlilik metnine de yazıldı**;
+artık yapılan işlemle yazılı taahhüt örtüşüyor.
 
 | iş | durum | kimde |
 |---|---|---|
 | **Ücretsiz plana dönüş** | panel işlemi; küçültme bitmeden yapılmamalı | sizde |
-| **Saklama süresinin kendiliğinden işlemesi** | betik var, düzenli çalıştıran yok | bende |
+| **Saklama süresinin kendiliğinden işlemesi** | betik var, düzenli çalıştıran yok; Vercel cron **sizin kararınızla ertelendi** | bende |
 
 ### I.1 Vercel Cron — saklama süresi (karar verildi, yazılmadı)
 

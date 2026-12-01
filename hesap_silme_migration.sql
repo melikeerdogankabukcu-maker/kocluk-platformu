@@ -16,6 +16,44 @@
 -- Fonksiyon sadece auth.uid() satırını siliyor, parametre almıyor —
 -- yani başkasının hesabını silmek için kullanılabilecek bir yüzeyi yok.
 --
+-- ── DEPO SATIRI NEDEN YOK ───────────────────────────────────────
+-- Bu göçün ilk hâlinde şöyle bir satır vardı:
+--
+--     DELETE FROM storage.objects WHERE owner = v_uid;
+--
+-- ÖLÇÜLDÜ (1 Aralık 2026, hesap_silme_dogrulama.sql 4. satır):
+-- storage.objects üzerinde `protect_objects_delete` tetikleyicisi
+-- duruyor ve o satırı reddediyor:
+--
+--     ERROR 42501: Direct deletion from storage tables is not
+--     allowed. Use the Storage API instead.
+--
+-- Fonksiyon tek işlem olduğu için hata HER ŞEYİ geri alıyordu:
+-- kullanıcı "Hesabımı kalıcı olarak sil" diyor, ham veritabanı
+-- hatasını görüyor ve hesap silinmiyordu. Apple 5.1.1(v) tam da bu
+-- akışı zorunlu tuttuğu için sessiz kalınamazdı.
+--
+-- Satır KALDIRILDI, düzeltilmedi. Tetikleyici devre dışı bırakılsa
+-- bile işe yaramazdı: 24 Kasım'da ölçüldü, storage.objects satırını
+-- silmek diskteki dosyayı silmiyor — dosya erişilemez hâlde kalıyor
+-- ve kullanım rakamı düşmüyor. O yol yerden kazandırmıyor, üstüne
+-- bir daha toplanamayacak çöp bırakıyor. Dosyayı gerçekten silmenin
+-- tek yolu Storage API.
+--
+-- ── DOSYALAR NE OLUYOR ──────────────────────────────────────────
+-- Hesap gidince dosyalar sahipsiz kalıyor: hiçbir kayıttan
+-- gösterilmiyorlar ve okuma politikası `yol_sahibi(name) = auth.uid()`
+-- ya da koç bağı istediği için kimse açamıyor — bağ satırı da cascade
+-- ile gitti. `araclar/depo_bakim.py` sahipsizleri siliyor; bakım
+-- çalıştırılınca yer de geri geliyor.
+--
+-- İstemciye silme yetkisi VERİLMEDİ: storage.objects'te homework
+-- kovası için DELETE politikası yok ve açılmamalı. Açılsaydı öğrenci
+-- gönderdiği ödev fotoğrafını sonradan silebilirdi; o fotoğraf koçun
+-- dayandığı kanıt.
+--
+-- Kurulumu doğrulamak için: hesap_silme_dogrulama.sql
+--
 -- Supabase Dashboard > SQL Editor > yapıştır > Run
 -- ============================================================
 
