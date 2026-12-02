@@ -42,3 +42,6 @@ signing-key-info.txt
 depo_yedek/
 depo_bakim_durum.json
 araclar/__pycache__/
+
+# Claude Code oturum dosyalari
+.claude/
