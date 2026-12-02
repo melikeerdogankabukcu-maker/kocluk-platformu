@@ -16,7 +16,14 @@ listede tıkanmaların çoğu kod değil: izin, hesap, bütçe ve karar.
 **Marka MEKAPP.** Giriş ekranı, üst bar, sekme başlığı, manifest,
 servis çalışanı önbelleği, haftalık program çıktısı ve veli raporu.
 İkonlar M oldu — `favicon.svg` canlıda **Claude'un mor logosuydu**,
-PNG'ler yeşil K'ydı ve mağazaya giden `.aab` `icon-512`'yi taşıyor.
+PNG'ler yeşil K'ydı.
+
+**Düzeltme (2 Aralık).** Burada önce "mağazaya giden `.aab`
+`icon-512`'yi taşıyor" yazıyordu; dosyanın içine bakınca doğru
+olmadığı görüldü. `.aab` web ikonunu okumuyor, derleme anında kendi
+`res/mipmap-*/ic_launcher.png` kopyalarını gömüyor. Elimizdeki paket
+9 Eylül tarihli, yani hâlâ **yeşil K** ve adı **USTAD**. Yeniden
+üretilmeden yüklenirse marka işinin hiçbiri telefonda görünmez.
 
 Üst bar iki satıra çıktı: üstte MEKAPP, altta kurum satırı. Oradaki
 yazı platformun değil KURUMUN adıydı; bireysel kurumda bu koçun tam
@@ -73,8 +80,8 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 |---|---|---|
 | **Karalamanın sunucuya kaydedilmesi** | karar verildi, yazılmadı | bende |
 | **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
-| **Kapalı test için 12 testçi** | şu an 9 kullanıcı var | sizde |
-| **`.aab` yüklenmesi** | dosya hazır, yüklenmedi | sizde |
+| **Kapalı test için 12 testçi** | şu an 9 kullanıcı var; 14 gün kesintisiz kalmalı, **8 Aralık'a kadar başlamalı** | sizde |
+| **`.aab` yeniden üretimi** | elimizdeki dosya **eski** — 9 Eylül tarihli, adı `USTAD`, simgesi yeşil `K` | sizde |
 | **Play App Signing parmak izi** | yükledikten sonra `assetlinks.json`'a **ikinci** kayıt olarak eklenmeli | sizde |
 | **Yapay zekâ asistanı** | kod hazır, `ANTHROPIC_API_KEY` Render'a eklenmedi; `/asistan/durum` hâlâ 404 (eski sürüm servis ediliyor); hiç canlı denenmedi | sizde + bende |
 
