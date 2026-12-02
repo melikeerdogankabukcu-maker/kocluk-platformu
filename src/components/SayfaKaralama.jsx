@@ -16,11 +16,12 @@ import { RENK, KOSE, YAZI } from "../lib/tasarim";
 // yüzden varsayılan kipte tuval dokunma almıyor (pointerEvents: none);
 // yazmak için "✏️ Yaz"a basmak gerekiyor.
 //
-// ── ŞİMDİLİK KAYDEDİLMİYOR ──────────────────────────────────────
-// Çizgiler çağıranın belleğinde (TestCoz) duruyor: sayfalar arasında
-// gidip gelince kaybolmuyor, ama test penceresi kapanınca gidiyor.
-// Sunucuya kaydetme (koçun öğrencinin çözümünü görmesi) yayına
-// almadan önce yapılacak — bkz. YOL_HARITASI.md.
+// ── KAYDETMEYİ ÇAĞIRAN YAPIYOR ──────────────────────────────────
+// Bu bileşen çizgileri yalnız gösteriyor ve değiştiriyor; nereye
+// yazıldığını bilmiyor. TestCoz onları `oturum_karalamalari`
+// tablosuna yazıyor (gecikmeli, son çizimden bir buçuk saniye sonra).
+// Kaydetme buraya konsaydı bileşen test oturumuna bağlanırdı; aynı
+// tuval ileride ödev fotoğrafında da kullanılabilsin.
 export default function SayfaKaralama({ src, cizgiler, onCizgiler, color: c }) {
   const [kip, setKip]   = useState(null);          // null | 'kalem' | 'silgi'
   const [renk, setRenk] = useState(KALEMLER[0].renk);

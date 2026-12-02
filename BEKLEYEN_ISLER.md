@@ -78,7 +78,7 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 
 | iş | durum | kimde |
 |---|---|---|
-| **Karalamanın sunucuya kaydedilmesi** | karar verildi, yazılmadı | bende |
+| **Karalamanın sunucuya kaydedilmesi** | kod yazıldı; `karalama_kaydetme_migration.sql` **çalıştırılmayı bekliyor** | sizde (göç) |
 | **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
 | **Kapalı test için 12 testçi** | şu an 9 kullanıcı var; 14 gün kesintisiz kalmalı, **8 Aralık'a kadar başlamalı** | sizde |
 | **`.aab` yeniden üretimi** | elimizdeki dosya **eski** — 9 Eylül tarihli, adı `USTAD`, simgesi yeşil `K` | sizde |

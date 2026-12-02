@@ -140,10 +140,21 @@ Kaydedilince ikinci bir kazanç var: öğrencinin çözüm karalaması
 değil, soruyu nasıl çözdüğünü de görüyor. Bugünkü hâliyle bu bilgi
 üretilip atılıyor.
 
-Gereken: oturum+görsel başına bir kayıt (`oturum_karalamalari` ya da
-`oturum_cevaplari` üzerinde JSONB), çizgiler zaten oranlı saklandığı
-için veri biçimi hazır (`src/lib/karalama.js`); koç tarafında salt
-okunur gösterim.
+**Durum (2 Aralık 2026): öğrenci tarafı yazıldı.**
+`oturum_karalamalari` tablosu (oturum + görsel başına bir satır, JSONB
+çizgi listesi), `karalama_kaydetme_migration.sql` ile geliyor; göç
+çalıştırılmayı bekliyor. `TestCoz` çizimi son hareketten 1,5 saniye
+sonra yazıyor ve testi bitirmeden önce kuyruğu boşaltıyor — oturum
+`bitti`ye geçtikten sonra tetikleyici yazmayı reddediyor, cevaplarda
+olduğu gibi.
+
+Kayıttan önce noktalar seyreltilip dört haneye yuvarlanıyor
+(`kayitIcin`, `src/lib/karalama.js`): yoğun bir çizgide **%94** yer
+kazancı, ekranda görülebilir bir fark yok. Depo kotası bir kez
+sıkıştırdığı için bu baştan yapıldı.
+
+**Kalan: koç tarafında salt okunur gösterim.** Tablo ve politika hazır
+(koç, veli ve yönetici okuyabiliyor), gösterecek ekran henüz yok.
 
 ## 5. Tanımlanacaklar
 
