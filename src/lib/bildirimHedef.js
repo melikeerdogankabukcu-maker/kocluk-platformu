@@ -1,4 +1,5 @@
 import { bolumSekmesiniAc } from "./bolumBaglam";
+import { modulSayfasiniAc } from "./moduller";
 
 // Bildirime tıklanınca gidilecek bölüm. Uygulama tek sayfa olduğu için
 // yönlendirme yerine ilgili karta kaydırıp kısa süreli vurgu yapıyoruz.
@@ -38,15 +39,29 @@ export const bildirimHedefi = (tur, rol) => HEDEFLER[tur]?.[rol] ?? null;
 
 // Hedefe kaydır ve kısa süre vurgula. Bölüm bulunamazsa sessizce geç.
 //
-// Hedef sekmeli bir bölümün KAPALI sekmesindeyse DOM'da hiç bulunmuyor.
-// Önce o sekme açılıyor, sonra React'in çizmesi için bir kare beklenip
-// kaydırma tekrar deneniyor — beklenmezse eleman hâlâ yoktur.
-export function bolumeGit(hedefId) {
+// Hedef DOM'da olmayabiliyor ve bunun İKİ sebebi var:
+//   · başka bir SAYFADA (panel sayfalara bölündü — moduller.js),
+//   · kapalı bir SEKMEDE (bolumBaglam.js).
+// İkisi de aynı deseni kullanıyor: ilgili kayıt defterinden sorup aç,
+// React'in çizmesi için bir kare bekle, tekrar dene. Önce sayfa
+// açılıyor — sekme o sayfa çizilmeden kayda bile girmiş olmuyor.
+//
+// `kalanDeneme` sonsuz döngüyü kesiyor: kayıt defterinde adı geçen ama
+// hiç çizilmeyen bir hedef (veri yüzünden gizlenmiş bir bölüm) yoksa
+// her karede kendini yeniden çağırırdı.
+export function bolumeGit(hedefId, kalanDeneme = 4) {
   if (!hedefId) return false;
   let el = document.getElementById(hedefId);
   if (!el) {
-    if (!bolumSekmesiniAc(hedefId)) return false;
-    requestAnimationFrame(() => bolumeGit(hedefId));
+    if (kalanDeneme <= 0) return false;
+    // İkisi de çağrılıyor, `||` ile kısa devre YAPILMIYOR: sayfa
+    // açıldığı turda hedefin sekmesi henüz kayıtlı değil (o Bolum
+    // çizilmemişti). Kısa devre olsaydı her turda yalnız sayfa açılır,
+    // sekmeye hiç sıra gelmezdi.
+    const sayfaAcildi = modulSayfasiniAc(hedefId);
+    const sekmeAcildi = bolumSekmesiniAc(hedefId);
+    if (!sayfaAcildi && !sekmeAcildi) return false;
+    requestAnimationFrame(() => bolumeGit(hedefId, kalanDeneme - 1));
     return true;
   }
 

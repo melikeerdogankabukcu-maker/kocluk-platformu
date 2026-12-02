@@ -309,6 +309,13 @@ dev bileşen, tek kaydırma, geri tuşu yok, paylaşılabilir adres yok.
 Uygulamayı uygulama gibi yapan şey gezinme: dört–beş üst sayfa ve
 telefonda alt şerit.
 
+**Durum (2 Aralık): öğrenci panelinde kuruldu.** `src/lib/moduller.js`
+kaydı tutuyor, `useSayfa` adres parçasıyla geçmişe yazıyor (Android
+geri tuşu artık uygulamadan çıkmıyor, önceki sayfaya dönüyor),
+`SayfaGezinme` geniş ekranda üstte / telefonda alt şeritte çiziyor.
+Öğrenci paneli dört sayfa: Bugün / Çalışma / Gelişim / İletişim.
+**Koç paneli (1297 satır) henüz dönüştürülmedi** — aynı desen, ayrı iş.
+
 ### Önerilen zemin: modül kaydı
 
 Her bölüm tek bir dosyada tanımlansın:

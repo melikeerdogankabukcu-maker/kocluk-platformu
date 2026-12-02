@@ -1,0 +1,110 @@
+// ── MODÜL KAYDI ─────────────────────────────────────────────────
+//
+// Paneller tek bir dev bileşendi: StudentDashboard 1448, Teacher 1297
+// satır, hepsi tek rotada alt alta. Üç ayrı istek aynı eksikten
+// doğuyor ve üçü de aynı şeye ihtiyaç duyuyor:
+//
+//   · bölümler sayfalara dağılsın          (tek ekran çok karışık)
+//   · bölümlerin yeri değiştirilebilsin    (kullanıcı sıralasın)
+//   · pakete göre bölüm gizlensin          (öğrenci / koç / kurum)
+//
+// Üçü de "bölüm" diye adreslenebilir bir birim istiyor. Bu dosya o
+// birimi tanımlıyor: her bölüm bir kayıt satırı oluyor, üç özellik de
+// aynı listeden okuyor. Kayıt kurulmasaydı aynı iş üç kez yazılırdı.
+//
+// ── BİLEŞEN DEĞİL, HAZIR İÇERİK ─────────────────────────────────
+// Kayıttaki `icerik` bir bileşen türü değil, çizilmiş JSX. Bileşen
+// tutsaydık her modülün propları kayda taşınırdı: StudentDashboard'daki
+// onlarca state (tasks, profile, haftaPlani...) tek tek aktarılacaktı.
+// İçeriği panel kendi kurup kayda veriyor; kayıt yalnız "hangi bölüm,
+// nerede, kime" sorusunu yanıtlıyor.
+
+// ── SAYFA KAYIT DEFTERİ ─────────────────────────────────────────
+// Bildirimler `bolum-test`, `bolum-sinav` gibi kimliklere kaydırıyor.
+// Bölümler sayfalara dağılınca BAŞKA SAYFADAKİ bölüm DOM'da hiç
+// bulunmuyor — sekmelerde yaşanan sorunun aynısı (bkz. bolumBaglam.js).
+// Bildirime tıklayan kullanıcı için hiçbir şey olmaz, hata da görünmez.
+//
+// Panel, hangi hedef kimliğinin hangi sayfada olduğunu buraya yazıyor;
+// `bolumeGit` önce sayfayı açıyor, sonra sekmeyi, sonra kaydırıyor.
+export const sayfaSahibi = new Map();   // hedefId -> sayfayı açan fonksiyon
+
+export function modulSayfasiniAc(hedefId) {
+  const ac = sayfaSahibi.get(hedefId);
+  if (!ac) return false;
+  ac();
+  return true;
+}
+
+// Panelin kayıt defterine yazdığı girdileri toplu kurar ve kaldırır.
+// useEffect içinden çağrılıyor.
+export function sayfalariKaydet(moduller, sayfayaGit) {
+  const kimlikler = [];
+  moduller.forEach(m => {
+    (m.hedefler ?? []).forEach(h => {
+      sayfaSahibi.set(h, () => sayfayaGit(m.sayfa));
+      kimlikler.push(h);
+    });
+  });
+  return () => kimlikler.forEach(k => sayfaSahibi.delete(k));
+}
+
+// ── SÜZME ───────────────────────────────────────────────────────
+// `roller` ve `paketler` boş bırakılırsa modül herkese açık. Açıkça
+// yazılmış bir liste varsa yalnız oradakiler görüyor.
+//
+// `gorunur` ayrıca çalışıyor: veriye bağlı gizleme (ör. koçu olmayan
+// öğrencide "Koçlarım") panelin kendi bileceği iş.
+export function modulleriSuz(moduller, { rol, paket } = {}) {
+  return (moduller ?? []).filter(m => {
+    if (!m || !m.icerik) return false;
+    if (m.gorunur === false) return false;
+    if (m.roller?.length && rol && !m.roller.includes(rol)) return false;
+    if (m.paketler?.length && paket && !m.paketler.includes(paket)) return false;
+    return true;
+  });
+}
+
+// ── SIRALAMA ────────────────────────────────────────────────────
+// Kullanıcının kendi sırası (5 numaralı madde) buradan okunacak.
+// Sıra listesi kısmi olabiliyor: kaydedilmiş sırada adı geçmeyen
+// modüller — sonradan eklenen bir bölüm — kendi yerlerinde kalıyor,
+// listenin sonuna atılmıyorlar. Atılsalardı yeni bir bölüm eklendiğinde
+// eski kullanıcıların panelinde en altta belirirdi.
+export function modulleriSirala(moduller, sira) {
+  if (!sira?.length) return moduller;
+  const yer = new Map(sira.map((id, i) => [id, i]));
+  return [...moduller].sort((a, b) => {
+    const ai = yer.get(a.id), bi = yer.get(b.id);
+    if (ai == null && bi == null) return 0;
+    if (ai == null) return 1;
+    if (bi == null) return -1;
+    return ai - bi;
+  });
+}
+
+// Modülleri sayfaya ve sütuna göre ayırır.
+export function sayfaModulleri(moduller, sayfaId) {
+  const buSayfa = moduller.filter(m => m.sayfa === sayfaId);
+  return {
+    ana: buSayfa.filter(m => m.sutun !== "yan"),
+    yan: buSayfa.filter(m => m.sutun === "yan"),
+  };
+}
+
+// Hangi sayfalarda gerçekten modül var. Boş bir sayfanın şeritte
+// görünmemesi gerekiyor: tıklanınca boş ekran açılırdı.
+export function doluSayfalar(sayfalar, moduller) {
+  const dolu = new Set(moduller.map(m => m.sayfa));
+  return sayfalar.filter(s => dolu.has(s.id));
+}
+
+// ── ÖĞRENCİ PANELİNİN SAYFALARI ─────────────────────────────────
+// Dört sayfa, çünkü telefonda alt şeride sığması gereken sayı bu.
+// Beşinci bir sekme dar ekranda yazıları kırıyor.
+export const OGRENCI_SAYFALARI = [
+  { id: "bugun",    ad: "Bugün",    simge: "🏠" },
+  { id: "calisma",  ad: "Çalışma",  simge: "📚" },
+  { id: "gelisim",  ad: "Gelişim",  simge: "📈" },
+  { id: "iletisim", ad: "İletişim", simge: "💬" },
+];
