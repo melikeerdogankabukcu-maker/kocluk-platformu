@@ -9,6 +9,24 @@ listede tıkanmaların çoğu kod değil: izin, hesap, bütçe ve karar.
 
 ---
 
+## ✅ 2 Aralık 2026'da bitenler
+
+**Karalama sunucuya kaydediliyor.** `oturum_karalamalari` tablosu
+kuruldu ve göç çalıştırıldı. Öğrenci yarıda bıraktığı testi açınca
+sayfa fotoğrafının üstündeki işlemler geri geliyor; test bitince
+karalama donuyor. Kayıttan önce noktalar seyreltiliyor — yoğun bir
+çizgide %94 yer kazancı. **Mağaza engellerinden bende kalan madde
+kalmadı.** Kalan parça mağaza engeli değil: koç tarafında salt okunur
+gösterim (bkz. `YOL_HARITASI.md` 4.5).
+
+**Modül kaydı + sayfa gezinmesi (öğrenci paneli).** Panel tek ekrandı;
+bölümler dört sayfaya dağıldı (Bugün / Çalışma / Gelişim / İletişim).
+`src/lib/moduller.js` her bölümü bir kayıt satırı yapıyor; sürüm 2'nin
+5 (sıralama) ve 1 (paketler) maddeleri aynı listeden okuyacak.
+Koç paneli henüz dönüştürülmedi.
+
+---
+
 ## ✅ 1 Aralık 2026'da bitenler
 
 Üçü de mağaza engeliydi, üçü de kapandı.
@@ -78,7 +96,6 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 
 | iş | durum | kimde |
 |---|---|---|
-| **Karalamanın sunucuya kaydedilmesi** | kod yazıldı; `karalama_kaydetme_migration.sql` **çalıştırılmayı bekliyor** | sizde (göç) |
 | **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
 | **Kapalı test için 12 testçi** | şu an 9 kullanıcı var; 14 gün kesintisiz kalmalı, **8 Aralık'a kadar başlamalı** | sizde |
 | **`.aab` yeniden üretimi** | elimizdeki dosya **eski** — 9 Eylül tarihli, adı `USTAD`, simgesi yeşil `K` | sizde |

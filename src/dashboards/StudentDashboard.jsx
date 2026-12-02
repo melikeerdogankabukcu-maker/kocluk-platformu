@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { supabase } from "../supabase";
 import { calistir, hatalariBildir } from "../lib/db";
 import { branslariEkle, kocEtiketi } from "../lib/branslar";
@@ -29,6 +29,11 @@ import HaftalikOzet from "../components/HaftalikOzet";
 import Asistan from "../components/Asistan";
 import Bolum from "../components/Bolum";
 import PanelDuzen from "../components/PanelDuzen";
+import SayfaGezinme, { ALT_SERIT_YUKSEKLIGI } from "../components/SayfaGezinme";
+import { useSayfa } from "../hooks/useSayfa";
+import {
+  OGRENCI_SAYFALARI, modulleriSuz, sayfaModulleri, doluSayfalar, sayfalariKaydet,
+} from "../lib/moduller";
 import CalismaPlani from "../components/CalismaPlani";
 import BaglantiYonetimi from "../components/BaglantiYonetimi";
 import Rozetler from "../components/Rozetler";
@@ -45,6 +50,33 @@ import OkumaKartim from "../components/OkumaKartim";
 import { HaftalikSoruGrafigi, CalismaSerisi, DogrulukTrendi, DersDagilimi, CalismaSuresiGrafigi } from "../components/CalismaGrafikleri";
 import { useProgramAtama } from "../hooks/useProgramAtama";
 import { programTakvimOgeleri, atamaProgrami } from "../lib/studyPrograms";
+
+// ── ÖĞRENCİ PANELİNİN MODÜL KAYDI ───────────────────────────────
+// Panelin bütün bölümleri burada tek listede: hangi sayfada, hangi
+// sütunda, hangi bildirim kimliklerinin sahibi. Liste bileşenin
+// DIŞINDA, çünkü içeriği değil yapıyı anlatıyor ve her çizimde
+// yeniden kurulması gereksiz.
+//
+// `hedefler` olmadan bildirim kırılır: başka sayfadaki bir bölüm
+// DOM'da bulunmadığı için bolumeGit sessizce hiçbir şey yapmaz.
+// Yeni bir bölüm eklerken kimliklerini buraya yazmak şart.
+const OGRENCI_MODULLERI = [
+  { id: "ozet",      sayfa: "bugun",    sutun: "ana" },
+  { id: "plan",      sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-plan"] },
+  { id: "takvim",    sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-ders"] },
+
+  { id: "test-ekle", sayfa: "calisma",  sutun: "ana", hedefler: ["bolum-test"] },
+  { id: "kaynaklar", sayfa: "calisma",  sutun: "yan",
+    hedefler: ["bolum-baglanti", "bolum-soru-bankasi", "bolum-testler",
+               "bolum-envanter", "bolum-okuma"] },
+
+  { id: "gelisim",   sayfa: "gelisim",  sutun: "ana", hedefler: ["bolum-sinav"] },
+  { id: "grafikler", sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-grafik"] },
+  { id: "basarilar", sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-rozet"] },
+
+  { id: "mesajlar",  sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
+  { id: "asistan",   sayfa: "iletisim", sutun: "yan" },
+];
 
 export default function StudentDashboard({ userId, userName }) {
   // Renk kullanıcının seçiminden geliyor; seçim yoksa rolün
@@ -640,6 +672,525 @@ export default function StudentDashboard({ userId, userName }) {
 
   const inputStyle = { padding: "9px 12px", borderRadius: 10, border: "1.5px solid #f0ede8", fontSize: 13, boxSizing: "border-box" };
 
+  // ── SAYFALAR ──────────────────────────────────────────────────
+  // Panel tek ekrandı; bölümler artık dört sayfaya dağılıyor ve
+  // adres parçasıyla (#gelisim) geçmişe yazılıyor — Android geri
+  // tuşu uygulamadan çıkmak yerine önceki sayfaya dönüyor.
+  const [sayfa, sayfayaGit] = useSayfa(OGRENCI_SAYFALARI);
+
+  // Bildirim hedefleri hangi sayfada: bolumeGit önce sayfayı açıyor.
+  useEffect(() => sayfalariKaydet(OGRENCI_MODULLERI, sayfayaGit), [sayfayaGit]);
+
+  // Modül içerikleri. Kayıt (OGRENCI_MODULLERI) hangi bölümün
+  // nerede duracağını söylüyor; içeriği burada kuruluyor çünkü
+  // panelin bütün state'ine burada erişiliyor.
+  const icerikler = {
+    "ozet": (<>
+              {/* Sınav hedefi — hero'nun hemen altında, panelin en görünür
+                  yerinde. Girilmemişse hatırlatma olarak çıkıyor ve
+                  doğrudan hedef alanlarının olduğu forma götürüyor. */}
+              <SinavHedefi profil={profile} enIyiNet={enIyiNet} color={c}
+                onDuzenle={() => { setShowProfileForm(true); setShowProfileModal(true); }} />
+
+              {/* Haftanın sözü — istatistiklerin üstünde. Panele her
+                  girişte görülen ama sıranın önüne geçmeyen bir yer. */}
+              <HaftaninSozu color={c} />
+
+              {/* İstatistikler — dar ekranda alt satıra sarıyor */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 10 }}>
+                <StatCard label="Bu hafta soru" value={totalQuestionsWk || "—"} sub="çözüldü"    color={c.mid} />
+                <StatCard label="Doğruluk"      value={accuracyWk != null ? `%${accuracyWk}` : "—"} sub="bu hafta" color={c.mid} />
+                {/* Plan uyumu: plan yoksa "—" yazıyor. "%0" yazmak,
+                    yapılmamış bir iş ile hiç verilmemiş bir haftayı aynı
+                    gösterirdi. */}
+                <StatCard label="Plan uyumu"
+                  value={haftaPlani.oran != null ? `%${haftaPlani.oran}` : "—"}
+                  sub={haftaPlani.toplam ? `${haftaPlani.yapilan}/${haftaPlani.toplam} blok` : "bu hafta plan yok"}
+                  color={c.mid} />
+                <StatCard label="Çalışma süresi"
+                  value={haftaPlani.dakika ? sureMetni(haftaPlani.dakika) : "—"}
+                  sub="bu hafta" color={c.mid} />
+                <StatCard label="Sınav kaydı"   value={examResults.length || "—"} sub="toplam"   color={c.mid} />
+              </div>
+    </>),
+    "plan": (<>
+        {/* Takvim — öğrencinin her gün baktığı yer, en üstte */}
+              {/* Takvim + Ders Planlama (dersler + görevler + çözülen testler) */}
+              {/* Haftalık çalışma planı — takvimin üstünde: öğrencinin
+                  "bugün ne çalışacağım" sorusunun cevabı burada. */}
+              <CalismaPlani rol="ogrenci" studentId={userId} color={c} baslik="Bu Haftaki Planım" />
+    </>),
+    "takvim": (<>
+              <div id="bolum-ders"><LessonPlanner
+                userId={userId} role="student" counterparts={teachers} color={c}
+                tasks={tasks} tests={testsForCalendar}
+                programItems={programOgeleri}
+                onProgramCevir={programCevir}
+                programOzet={programOzetSeridi}
+                renderTask={gorevSatiri}
+                takvimAlti={takvimAltiBolum}
+              /></div>
+    </>),
+    "test-ekle": (<>
+              <Card id="bolum-test">
+                <SectionTitle title="Test Çözdüm" color={c.mid} />
+                {!showTestForm ? (
+                  <button onClick={() => { testFormuKapat(); setShowTestForm(true); }} style={{ width: "100%", padding: "11px 0", borderRadius: 12, border: `1.5px dashed ${c.mid}`, background: "transparent", color: c.mid, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                    + Test Ekle
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+                    {/* Görev bağı — zorunlu değil. Bir görevi yerine getirmek için
+                        çözülüyorsa görev seçiliyor, koç bunu görüp doğruluyor.
+                        Kendi isteğiyle çözülen test boş bırakılıyor. */}
+                    <div>
+                      <label style={{ fontSize: 11.5, fontWeight: 600, color: "#555", display: "block", marginBottom: 5 }}>
+                        Bir görev için mi çözdün?
+                      </label>
+                      <select value={testForm.task_id}
+                        onChange={e => gorevSec(e.target.value)}
+                        style={{ ...inputStyle, width: "100%", color: testForm.task_id ? "#222" : "#aaa" }}>
+                        <option value="">Hayır, kendim çözdüm</option>
+                        {bekleyenGorevler.map(t => (
+                          <option key={t.id} value={t.id}>
+                            {t.title}{t.subject ? ` · ${t.subject}` : ""}
+                            {t.due_date ? ` · ${new Date(t.due_date).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}` : ""}
+                            {t.due_time ? ` ${fmtTime(t.due_time)}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {testForm.task_id && (
+                        <div style={{
+                          fontSize: 10.5, color: c.text, background: c.light,
+                          padding: "7px 10px", borderRadius: 8, marginTop: 6, lineHeight: 1.45,
+                        }}>
+                          Bu test koçuna gönderilecek. Görevi <b>koçun doğrulamasıyla</b> kapanır.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Sınav türü (müfredat seçimi için) */}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {sinavTurleri.map(tip => (
+                        <button key={tip} onClick={() => setTestForm(f => ({ ...f, exam_type: tip, subject: "", topic: "" }))} style={{
+                          flex: 1, padding: "7px 0", borderRadius: 10, fontSize: 12, fontWeight: 600,
+                          border: `2px solid ${testForm.exam_type === tip ? c.bg : "#f0ede8"}`,
+                          background: testForm.exam_type === tip ? c.bg : "#fff",
+                          color: testForm.exam_type === tip ? "#fff" : "#888", cursor: "pointer",
+                        }}>{tip}</button>
+                      ))}
+                    </div>
+
+                    {/* Ders (müfredattan) */}
+                    <select value={testForm.subject}
+                      onChange={e => setTestForm(f => ({ ...f, subject: e.target.value, topic: "" }))}
+                      style={{ ...inputStyle, color: testForm.subject ? "#222" : "#aaa" }}>
+                      <option value="">Ders seç...</option>
+                      {examSubjectsOf(testForm.exam_type).map(d => <option key={d} value={d}>{d}</option>)}
+                      <option value="__diger">Diğer (elle yaz)</option>
+                    </select>
+
+                    {/* Konu (müfredattan) veya serbest ders+konu */}
+                    {testForm.subject === "__diger" ? (
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <input placeholder="Ders adı" value={testForm.custom_subject}
+                          onChange={e => setTestForm(f => ({ ...f, custom_subject: e.target.value }))}
+                          style={{ ...inputStyle, flex: 1 }} />
+                        <input placeholder="Konu adı" value={testForm.custom_topic}
+                          onChange={e => setTestForm(f => ({ ...f, custom_topic: e.target.value }))}
+                          style={{ ...inputStyle, flex: 1 }} />
+                      </div>
+                    ) : testForm.subject && (
+                      <select value={testForm.topic}
+                        onChange={e => setTestForm(f => ({ ...f, topic: e.target.value }))}
+                        style={{ ...inputStyle, color: testForm.topic ? "#222" : "#aaa" }}>
+                        <option value="">Konu seç...</option>
+                        {topicsOf(testForm.exam_type, testForm.subject).map(k => <option key={k} value={k}>{k}</option>)}
+                      </select>
+                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input placeholder="Toplam" type="number" min="0" value={testForm.question_count}
+                        onChange={e => setTestForm(f => ({ ...f, question_count: e.target.value }))}
+                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+                      <input placeholder="Doğru" type="number" min="0" value={testForm.correct_count}
+                        onChange={e => setTestForm(f => ({ ...f, correct_count: e.target.value }))}
+                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+                      <input placeholder="Yanlış" type="number" min="0" value={testForm.wrong_count}
+                        onChange={e => setTestForm(f => ({ ...f, wrong_count: e.target.value }))}
+                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+                    </div>
+
+                    {/* Testte zaten duran görseller (düzenlemede) */}
+                    {mevcutDosyalar.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        {mevcutDosyalar.map((d, i) => (
+                          <span key={d.url} style={{
+                            display: "inline-flex", alignItems: "center", gap: 4,
+                            fontSize: 11, padding: "3px 5px 3px 10px", borderRadius: 99,
+                            background: "#f5f2ee", color: "#555", maxWidth: 200,
+                          }}>
+                            <GuvenliBaglanti url={d.url} baslik={d.ad}
+                              style={{ color: "#555", textDecoration: "none", overflow: "hidden",
+                                textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📎 {d.ad}</GuvenliBaglanti>
+                            <button onClick={() => setMevcutDosyalar(l => l.filter((_, j) => j !== i))}
+                              title="Kaldır" style={{
+                                border: "none", background: "transparent", cursor: "pointer",
+                                color: "#a99", fontSize: 12, lineHeight: 1, padding: "0 3px",
+                              }}>✕</button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Çözüm görselleri — birden fazla sayfa yüklenebiliyor */}
+                    {testFiles.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        {testFiles.map((f, i) => (
+                          <span key={`${f.name}-${i}`} style={{
+                            display: "inline-flex", alignItems: "center", gap: 4,
+                            fontSize: 11, padding: "3px 5px 3px 10px", borderRadius: 99,
+                            background: c.light, color: c.text, maxWidth: 200,
+                          }}>
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              📎 {f.name}
+                            </span>
+                            <button onClick={() => setTestFiles(l => l.filter((_, j) => j !== i))}
+                              title="Kaldır" style={{
+                                border: "none", background: "transparent", cursor: "pointer",
+                                color: c.text, fontSize: 12, lineHeight: 1, padding: "0 3px",
+                              }}>✕</button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {mevcutDosyalar.length + testFiles.length < DOSYA_SINIRI && (
+                      <button onClick={() => testFileInputRef.current?.click()} style={{
+                        width: "100%", padding: "9px 0", borderRadius: 10,
+                        border: `1.5px dashed ${testFiles.length ? c.mid : "#d8d4cd"}`,
+                        background: "transparent",
+                        color: testFiles.length ? c.text : "#999", fontSize: 12, fontWeight: 600, cursor: "pointer",
+                      }}>
+                        {testFiles.length
+                          ? `📎 Görsel ekle (${testFiles.length}/${DOSYA_SINIRI})`
+                          : "📎 Çözüm görseli ekle"}
+                      </button>
+                    )}
+                    <input ref={testFileInputRef} type="file" multiple accept="image/*,application/pdf"
+                      style={{ display: "none" }}
+                      onChange={e => {
+                        const secilenler = Array.from(e.target.files ?? []);
+                        e.target.value = "";
+                        if (secilenler.length === 0) return;
+                        if (mevcutDosyalar.length + testFiles.length + secilenler.length > DOSYA_SINIRI) {
+                          alert(`En fazla ${DOSYA_SINIRI} görsel eklenebilir.`);
+                          return;
+                        }
+                        const buyuk = secilenler.find(f => f.size > BOYUT_SINIRI_MB * 1024 * 1024);
+                        if (buyuk) {
+                          alert(`"${buyuk.name}" çok büyük. Dosya başına sınır ${BOYUT_SINIRI_MB} MB.`);
+                          return;
+                        }
+                        setTestFiles(l => [...l, ...secilenler]);
+                      }} />
+
+                    {/* Boş sayısı hesaplanıyor, ayrı bir alan olarak SORULMUYOR:
+                        üçü de elle girilseydi birbiriyle çelişebilirdi. Toplamı
+                        aşan giriş burada anında görünüyor. */}
+                    {testOzet && (
+                      <div style={{
+                        fontSize: 12, padding: "8px 12px", borderRadius: 8,
+                        background: testOzet.gecersiz ? "#FFF0F0" : c.light,
+                        color:      testOzet.gecersiz ? "#A32D2D" : c.text,
+                      }}>
+                        {testOzet.gecersiz
+                          ? `Doğru + yanlış (${testOzet.dogru + testOzet.yanlis}) toplam soruyu (${testOzet.toplam}) aşıyor.`
+                          : <>
+                              Boş: <b>{testOzet.bos}</b>
+                              {" · "}Net: <b>{testOzet.net}</b>
+                              {" · "}Doğruluk: %{testOzet.oran}
+                            </>}
+                      </div>
+                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button onClick={handleTestSave} disabled={savingTest} style={{ flex: 1, padding: "11px 0", borderRadius: 12, border: "none", background: c.bg, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", opacity: savingTest ? 0.7 : 1 }}>
+                        {savingTest ? (yuklemeDurumu ?? "Kaydediliyor...") : duzenlenenTest ? "Değişikliği kaydet" : "Kaydet"}
+                      </button>
+                      <button onClick={testFormuKapat} style={{ padding: "11px 16px", borderRadius: 12, border: "1.5px solid #f0ede8", background: "#fff", color: "#888", fontSize: 13, cursor: "pointer" }}>İptal</button>
+                    </div>
+                  </div>
+                )}
+                {(tumTestlerAcik ? acikTestler : acikTestler.slice(0, 4)).map((t) => (
+                  <div key={t.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "8px 0", borderTop: "1px solid #f5f2ee" }}>
+                    <div style={{ flex: "1 1 150px", minWidth: 0, textAlign: "left" }}>
+                      <span style={{ fontSize: 13, fontWeight: 500, color: "#222" }}>{t.subject}</span>
+                      {t.topic && <span style={{ fontSize: 11, color: "#aaa", marginLeft: 6 }}>{t.topic}</span>}
+                      <div style={{ fontSize: 11, color: "#999", marginTop: 1 }}>{testOzetMetni(t)}</div>
+                      <div style={{ fontSize: 11, color: "#bbb", marginTop: 1 }}>{new Date(t.created_at).toLocaleDateString("tr-TR")}</div>
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, alignItems: "center", marginLeft: "auto", maxWidth: "100%" }}>
+                      {odevDosyalari(t).map((d, i, hepsi) => (
+                        <GuvenliBaglanti key={d.url} url={d.url} baslik={d.ad} style={{
+                          fontSize: 11, padding: "2px 7px", borderRadius: 99,
+                          background: "#f5f2ee", color: "#555", textDecoration: "none",
+                        }}>📎{hepsi.length > 1 ? i + 1 : ""}</GuvenliBaglanti>
+                      ))}
+                      <span style={{
+                        fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 99,
+                        background: Math.round((t.correct_count / t.question_count) * 100) >= 70 ? c.light : "#FFF7E6",
+                        color:      Math.round((t.correct_count / t.question_count) * 100) >= 70 ? c.text  : "#854F0B",
+                      }}>%{Math.round((t.correct_count / t.question_count) * 100)}</span>
+
+                      {/* Koç onayladıysa düğmeler hiç çıkmıyor: tıklanıp
+                          reddedilen bir düğme, olmayandan daha kafa karıştırıcı */}
+                      {testDuzenlenebilir(t) ? (
+                        <>
+                          <button onClick={() => testiDuzenle(t)} title="Düzenle" style={{
+                            background: "none", border: "none", padding: "0 2px",
+                            color: c.mid, fontSize: 13, cursor: "pointer",
+                          }}>✎</button>
+                          <button onClick={() => testiSil(t)} title="Sil" style={{
+                            background: "none", border: "none", padding: "0 2px",
+                            color: "#C98A8A", fontSize: 13, cursor: "pointer",
+                          }}>✕</button>
+                        </>
+                      ) : (
+                        <span title="Koç bu görevi onayladı, test artık değiştirilemez"
+                          style={{ fontSize: 11, color: "#bbb" }}>🔒</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {acikTestler.length > 4 && (
+                  <button onClick={() => setTumTestlerAcik(a => !a)} style={{
+                    marginTop: 8, width: "100%", background: "none", border: "none",
+                    color: c.mid, fontSize: 11.5, fontWeight: 600, cursor: "pointer",
+                  }}>
+                    {tumTestlerAcik ? "▴ daha az" : `▾ tümünü göster (${acikTestler.length})`}
+                  </button>
+                )}
+                {onayliTestSayisi > 0 && (
+                  <div style={{ marginTop: 8, fontSize: 10.5, color: "#aaa", textAlign: "center" }}>
+                    Koçun onayladığı {onayliTestSayisi} test listeden kaldırıldı —
+                    bağlı oldukları görevlerin altında duruyorlar.
+                  </div>
+                )}
+              </Card>
+    </>),
+    "gelisim": (<>
+        {/* Gelişimim: hafta hafta seri, sınav analizi, konu ilerlemesi
+            ve akıllı analiz aynı soruyu farklı açılardan yanıtlıyor —
+            dördü ayrı kart olarak alt alta durmasın. */}
+        <Bolum baslik="Gelişimim" color={c} sekmeler={[
+          { ad: "Haftalık", icerik: <HaftalikOzet studentId={userId} color={c} baslik="Haftalık Gelişimim" /> },
+          { ad: "Sınav Analizi", id: "bolum-sinav",
+            icerik: <div id="bolum-sinav"><SinavAnalizi studentId={userId} color={c} /></div> },
+          { ad: "Konularım", icerik: (
+                  <Card>
+                    <div onClick={() => setShowProgressModal(true)} style={{
+                      display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer",
+                    }}>
+                      <div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: "#111" }}>Konu İlerlemesi</div>
+                        <div style={{ fontSize: 12, color: "#888", marginTop: 3 }}>
+                          {loading ? "Yükleniyor..."
+                            : progressList.length > 0 ? `${progressList.length} konu kaydı`
+                            : "Henüz ilerleme kaydedilmedi 📊"}
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 20, color: c.mid, fontWeight: 700 }}>›</span>
+                    </div>
+                  </Card>
+          ) },
+          { ad: "Akıllı Analiz", icerik: analiz ? (
+            <Card>
+                      <SectionTitle title="Akıllı Analiz" color={c.mid} />
+
+                      {/* Genel değerlendirme: çaba (görev tamamlama) + sonuç (sınav trendi) birleşimi */}
+                      {analiz.genel_degerlendirme && (() => {
+                        const gd = analiz.genel_degerlendirme;
+                        const stil = genelDegerlendirmeStil(gd.durum);
+                        return (
+                          <div style={{
+                            padding: "14px 16px", borderRadius: 12, marginBottom: 12,
+                            background: stil.bg, border: `1px solid ${stil.renk}22`,
+                          }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                              <span style={{ fontSize: 16 }}>{stil.emoji}</span>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: stil.renk }}>{gd.baslik}</span>
+                            </div>
+                            <div style={{ fontSize: 12.5, color: "#444", lineHeight: 1.5 }}>{gd.aciklama}</div>
+                            {gd.ek_notlar?.length > 0 && (
+                              <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${stil.renk}22`, display: "flex", flexDirection: "column", gap: 4 }}>
+                                {gd.ek_notlar.map((n, i) => (
+                                  <div key={i} style={{ fontSize: 11.5, color: "#666", lineHeight: 1.4 }}>{n}</div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Sınav trendi */}
+                      {analiz.sinav_trend?.mesaj && (
+                        <div style={{
+                          display: "flex", alignItems: "center", gap: 10,
+                          padding: "10px 14px", borderRadius: 10, marginBottom: 8,
+                          background: analiz.sinav_trend.durum === "artis" ? c.light
+                            : analiz.sinav_trend.durum === "dusus" ? "#FFF0F0" : "#FFF7E6",
+                        }}>
+                          <span style={{ fontSize: 14 }}>
+                            {analiz.sinav_trend.durum === "artis" ? "📈" : analiz.sinav_trend.durum === "dusus" ? "📉" : "💡"}
+                          </span>
+                          <span style={{ fontSize: 13, fontWeight: 500, color: "#333" }}>
+                            {analiz.sinav_trend.mesaj}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* En güçlü / en zayıf */}
+                      {(analiz.en_guclu_ders || analiz.en_zayif_ders) && (
+                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                          {analiz.en_guclu_ders && (
+                            <div style={{ flex: 1, background: c.light, borderRadius: 10, padding: "10px 12px" }}>
+                              <div style={{ fontSize: 10, color: c.text, fontWeight: 600, marginBottom: 2 }}>EN GÜÇLÜ</div>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{analiz.en_guclu_ders.ders}</div>
+                              <div style={{ fontSize: 12, color: c.mid }}>{analiz.en_guclu_ders.net} net</div>
+                            </div>
+                          )}
+                          {analiz.en_zayif_ders && (
+                            <div style={{ flex: 1, background: "#FFF0F0", borderRadius: 10, padding: "10px 12px" }}>
+                              <div style={{ fontSize: 10, color: "#A32D2D", fontWeight: 600, marginBottom: 2 }}>GELİŞİM ALANI</div>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: "#A32D2D" }}>{analiz.en_zayif_ders.ders}</div>
+                              <div style={{ fontSize: 12, color: "#E24B4A" }}>{analiz.en_zayif_ders.net} net</div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Öncelikli konular */}
+                      {oneriler.length > 0 && (
+                        <>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "#888", marginBottom: 8, marginTop: 4 }}>
+                            ÖNCELİKLİ KONULAR
+                          </div>
+                          {oneriler.map((o, i) => (
+                            <div key={i} style={{
+                              display: "flex", justifyContent: "space-between", alignItems: "center",
+                              padding: "9px 0", borderTop: i === 0 ? "none" : "1px solid #f5f2ee",
+                            }}>
+                              <div>
+                                <div style={{ fontSize: 13, fontWeight: 500, color: "#222" }}>{o.oneri}</div>
+                                <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>{o.aciklama}</div>
+                              </div>
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 99,
+                                background: o.oncelik === "yuksek" ? "#FFF0F0" : "#FFF7E6",
+                                color:      o.oncelik === "yuksek" ? "#A32D2D"  : "#854F0B",
+                              }}>{o.oncelik === "yuksek" ? "Acil" : "Orta"}</span>
+                            </div>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Görev tamamlanma */}
+                      {analiz.gorev_istatistik?.toplam > 0 && (
+                        <div style={{ marginTop: 12, padding: "10px 14px", background: "#fafaf8", borderRadius: 10 }}>
+                          <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Görev tamamlanma oranı</div>
+                          <div style={{ height: 6, borderRadius: 99, background: "#f0ede8", overflow: "hidden" }}>
+                            <div style={{ width: `${analiz.gorev_istatistik.oran}%`, height: "100%", borderRadius: 99, background: c.mid, transition: "width .6s ease" }} />
+                          </div>
+                          <div style={{ fontSize: 12, color: c.text, marginTop: 4, fontWeight: 600 }}>
+                            {analiz.gorev_istatistik.tamamlanan}/{analiz.gorev_istatistik.toplam} görev · %{analiz.gorev_istatistik.oran}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Haftalık plan — görevden ayrı bir çalışma kaydı */}
+                      {analiz.plan_istatistik?.oran != null && (
+                        <div style={{ marginTop: 8, padding: "10px 14px", background: "#fafaf8", borderRadius: 10 }}>
+                          <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Haftalık plan tamamlanma oranı</div>
+                          <div style={{ height: 6, borderRadius: 99, background: "#f0ede8", overflow: "hidden" }}>
+                            <div style={{ width: `${analiz.plan_istatistik.oran}%`, height: "100%", borderRadius: 99, background: c.mid, transition: "width .6s ease" }} />
+                          </div>
+                          <div style={{ fontSize: 12, color: c.text, marginTop: 4, fontWeight: 600 }}>
+                            {analiz.plan_istatistik.yapilan}/{analiz.plan_istatistik.toplam} blok · %{analiz.plan_istatistik.oran}
+                            {analiz.plan_istatistik.calisilan_dk > 0 &&
+                              ` · ${sureMetni(analiz.plan_istatistik.calisilan_dk)} çalışıldı`}
+                          </div>
+                        </div>
+                      )}
+                    </Card>
+          ) : null },
+        ]} />
+    </>),
+    "grafikler": (<>
+        {/* Çalışma grafikleri — dördü ayrı ayrı kart olsaydı yan blok
+            dört kart uzardı; aynı soruyu farklı açılardan yanıtladıkları
+            için tek bölümde sekme sekme duruyorlar. */}
+        <Bolum baslik="Çalışma Grafiklerim" color={c} id="bolum-grafik" sekmeler={[
+          { ad: "Çalışma süresi", icerik: <CalismaSuresiGrafigi studentId={userId} color={c} /> },
+          { ad: "Haftalık soru", icerik: <HaftalikSoruGrafigi tests={testSessions} color={c} /> },
+          { ad: "Serim",         icerik: <CalismaSerisi tests={testSessions} tasks={tasks} color={c} /> },
+          { ad: "Doğruluk",      icerik: <DogrulukTrendi tests={testSessions} color={c} /> },
+          { ad: "Ders dağılımı", icerik: <DersDagilimi tests={testSessions} color={c} /> },
+        ]} />
+    </>),
+    "basarilar": (<>
+        <Bolum baslik="Başarılarım" color={c} sekmeler={[
+          { ad: "Seviyem", icerik: <SeviyeAvatar studentId={userId} color={c} /> },
+          { ad: "Rozetlerim", id: "bolum-rozet",
+            icerik: <div id="bolum-rozet"><Rozetler studentId={userId} color={c} /></div> },
+        ]} />
+    </>),
+    "asistan": (<>
+        {/* Çalışma asistanı — mesajların hemen üstünde: ikisi de
+            "birine sor" işi, biri insana biri yapay zekâya. */}
+        <Asistan color={c} baslik="Çalışma Asistanım" />
+    </>),
+    "mesajlar": (<>
+        {/* bolum-mesaj kimliği EKSİKTİ: mesaj bildirimine tıklayan
+            öğrenci hiçbir yere gitmiyordu ve hata da görünmüyordu. */}
+        <div id="bolum-mesaj">
+          <Mesajlar userId={userId} color={c} baslik="Mesajlar" kisiler={[
+        ...teachers.map(t => ({ ...t, etiket: kocEtiketi(t) })),
+        ...veliler.map(v => ({ ...v, etiket: "· veliniz" })),
+      ]} />
+        </div>
+    </>),
+    "kaynaklar": (<>
+        <Bolum baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
+          { ad: "Koçlarım", icerik: <div id="bolum-baglanti"><BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} /></div> },
+          { ad: "Haftalık Program", icerik: <HaftalikProgram tasks={tasks} programOgeleri={programOgeleri}
+              planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart" /> },
+          // Öğrenci kendi kaynağını ekliyor; koçun eklediklerini de
+          // burada salt okunur görüyor.
+          { ad: "Kaynaklarım", id: "bolum-soru-bankasi",
+            icerik: <SoruBankasi userId={userId} color={c} rol="student" /> },
+          // Dijital test: yalnız koçun açtığı kitaplarda çıkıyor,
+          // hiç test yoksa kart kendini göstermiyor.
+          { ad: "Testler", id: "bolum-testler",
+            icerik: <Testlerim color={c} /> },
+          // Gelişim envanterleri: platformun hazır envanterleri +
+          // koçun kendi yüklediği envanterler.
+          { ad: "Envanterler", id: "bolum-envanter",
+            icerik: <Envanterlerim userId={userId} color={c} /> },
+          // Okuma: koçun verdiği kitaplar, kalan gün, sayfa ilerlemesi.
+          // Ataması olmayan öğrencide kart kendini göstermiyor.
+          { ad: "Okuma", id: "bolum-okuma",
+            icerik: <OkumaKartim userId={userId} color={c} /> },
+        ]} />
+    </>),
+  };
+
+
+  const moduller = modulleriSuz(
+    OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
+    { rol: "student" }
+  );
+  const serit = doluSayfalar(OGRENCI_SAYFALARI, moduller);
+  const { ana: anaModuller, yan: yanModuller } = sayfaModulleri(moduller, sayfa);
+  const ciz = (liste) => liste.map(m => <Fragment key={m.id}>{m.icerik}</Fragment>);
+
   return (
     <>
             {/* Profil Modalı — hero'daki avatar butonuna basınca açılır */}
@@ -916,8 +1467,10 @@ export default function StudentDashboard({ userId, userName }) {
               </Modal>
             )}
 
-    <PanelDuzen
-      ana={<>
+    <PanelDuzen altBosluk={ALT_SERIT_YUKSEKLIGI}
+      ust={<>
+              {/* Hero her sayfada: profil düğmesi (ve içindeki hesap
+                  silme) tek bir sayfaya kilitlenmesin. */}
               {/* Hero */}
               <div style={{ background: c.bg, borderRadius: 18, padding: "22px 24px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
@@ -954,494 +1507,12 @@ export default function StudentDashboard({ userId, userName }) {
                   <span style={{ fontSize: 8, color: "rgba(255,255,255,0.85)", fontWeight: 700, letterSpacing: 0.5 }}>PROFİL</span>
                 </button>
               </div>
-              {/* Sınav hedefi — hero'nun hemen altında, panelin en görünür
-                  yerinde. Girilmemişse hatırlatma olarak çıkıyor ve
-                  doğrudan hedef alanlarının olduğu forma götürüyor. */}
-              <SinavHedefi profil={profile} enIyiNet={enIyiNet} color={c}
-                onDuzenle={() => { setShowProfileForm(true); setShowProfileModal(true); }} />
 
-              {/* Haftanın sözü — istatistiklerin üstünde. Panele her
-                  girişte görülen ama sıranın önüne geçmeyen bir yer. */}
-              <HaftaninSozu color={c} />
-
-              {/* İstatistikler — dar ekranda alt satıra sarıyor */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 10 }}>
-                <StatCard label="Bu hafta soru" value={totalQuestionsWk || "—"} sub="çözüldü"    color={c.mid} />
-                <StatCard label="Doğruluk"      value={accuracyWk != null ? `%${accuracyWk}` : "—"} sub="bu hafta" color={c.mid} />
-                {/* Plan uyumu: plan yoksa "—" yazıyor. "%0" yazmak,
-                    yapılmamış bir iş ile hiç verilmemiş bir haftayı aynı
-                    gösterirdi. */}
-                <StatCard label="Plan uyumu"
-                  value={haftaPlani.oran != null ? `%${haftaPlani.oran}` : "—"}
-                  sub={haftaPlani.toplam ? `${haftaPlani.yapilan}/${haftaPlani.toplam} blok` : "bu hafta plan yok"}
-                  color={c.mid} />
-                <StatCard label="Çalışma süresi"
-                  value={haftaPlani.dakika ? sureMetni(haftaPlani.dakika) : "—"}
-                  sub="bu hafta" color={c.mid} />
-                <StatCard label="Sınav kaydı"   value={examResults.length || "—"} sub="toplam"   color={c.mid} />
-              </div>
-
-        {/* Takvim — öğrencinin her gün baktığı yer, en üstte */}
-              {/* Takvim + Ders Planlama (dersler + görevler + çözülen testler) */}
-              {/* Haftalık çalışma planı — takvimin üstünde: öğrencinin
-                  "bugün ne çalışacağım" sorusunun cevabı burada. */}
-              <CalismaPlani rol="ogrenci" studentId={userId} color={c} baslik="Bu Haftaki Planım" />
-
-              <div id="bolum-ders"><LessonPlanner
-                userId={userId} role="student" counterparts={teachers} color={c}
-                tasks={tasks} tests={testsForCalendar}
-                programItems={programOgeleri}
-                onProgramCevir={programCevir}
-                programOzet={programOzetSeridi}
-                renderTask={gorevSatiri}
-                takvimAlti={takvimAltiBolum}
-              /></div>
-
-
-              <Card id="bolum-test">
-                <SectionTitle title="Test Çözdüm" color={c.mid} />
-                {!showTestForm ? (
-                  <button onClick={() => { testFormuKapat(); setShowTestForm(true); }} style={{ width: "100%", padding: "11px 0", borderRadius: 12, border: `1.5px dashed ${c.mid}`, background: "transparent", color: c.mid, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-                    + Test Ekle
-                  </button>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
-                    {/* Görev bağı — zorunlu değil. Bir görevi yerine getirmek için
-                        çözülüyorsa görev seçiliyor, koç bunu görüp doğruluyor.
-                        Kendi isteğiyle çözülen test boş bırakılıyor. */}
-                    <div>
-                      <label style={{ fontSize: 11.5, fontWeight: 600, color: "#555", display: "block", marginBottom: 5 }}>
-                        Bir görev için mi çözdün?
-                      </label>
-                      <select value={testForm.task_id}
-                        onChange={e => gorevSec(e.target.value)}
-                        style={{ ...inputStyle, width: "100%", color: testForm.task_id ? "#222" : "#aaa" }}>
-                        <option value="">Hayır, kendim çözdüm</option>
-                        {bekleyenGorevler.map(t => (
-                          <option key={t.id} value={t.id}>
-                            {t.title}{t.subject ? ` · ${t.subject}` : ""}
-                            {t.due_date ? ` · ${new Date(t.due_date).toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}` : ""}
-                            {t.due_time ? ` ${fmtTime(t.due_time)}` : ""}
-                          </option>
-                        ))}
-                      </select>
-                      {testForm.task_id && (
-                        <div style={{
-                          fontSize: 10.5, color: c.text, background: c.light,
-                          padding: "7px 10px", borderRadius: 8, marginTop: 6, lineHeight: 1.45,
-                        }}>
-                          Bu test koçuna gönderilecek. Görevi <b>koçun doğrulamasıyla</b> kapanır.
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Sınav türü (müfredat seçimi için) */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {sinavTurleri.map(tip => (
-                        <button key={tip} onClick={() => setTestForm(f => ({ ...f, exam_type: tip, subject: "", topic: "" }))} style={{
-                          flex: 1, padding: "7px 0", borderRadius: 10, fontSize: 12, fontWeight: 600,
-                          border: `2px solid ${testForm.exam_type === tip ? c.bg : "#f0ede8"}`,
-                          background: testForm.exam_type === tip ? c.bg : "#fff",
-                          color: testForm.exam_type === tip ? "#fff" : "#888", cursor: "pointer",
-                        }}>{tip}</button>
-                      ))}
-                    </div>
-
-                    {/* Ders (müfredattan) */}
-                    <select value={testForm.subject}
-                      onChange={e => setTestForm(f => ({ ...f, subject: e.target.value, topic: "" }))}
-                      style={{ ...inputStyle, color: testForm.subject ? "#222" : "#aaa" }}>
-                      <option value="">Ders seç...</option>
-                      {examSubjectsOf(testForm.exam_type).map(d => <option key={d} value={d}>{d}</option>)}
-                      <option value="__diger">Diğer (elle yaz)</option>
-                    </select>
-
-                    {/* Konu (müfredattan) veya serbest ders+konu */}
-                    {testForm.subject === "__diger" ? (
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <input placeholder="Ders adı" value={testForm.custom_subject}
-                          onChange={e => setTestForm(f => ({ ...f, custom_subject: e.target.value }))}
-                          style={{ ...inputStyle, flex: 1 }} />
-                        <input placeholder="Konu adı" value={testForm.custom_topic}
-                          onChange={e => setTestForm(f => ({ ...f, custom_topic: e.target.value }))}
-                          style={{ ...inputStyle, flex: 1 }} />
-                      </div>
-                    ) : testForm.subject && (
-                      <select value={testForm.topic}
-                        onChange={e => setTestForm(f => ({ ...f, topic: e.target.value }))}
-                        style={{ ...inputStyle, color: testForm.topic ? "#222" : "#aaa" }}>
-                        <option value="">Konu seç...</option>
-                        {topicsOf(testForm.exam_type, testForm.subject).map(k => <option key={k} value={k}>{k}</option>)}
-                      </select>
-                    )}
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <input placeholder="Toplam" type="number" min="0" value={testForm.question_count}
-                        onChange={e => setTestForm(f => ({ ...f, question_count: e.target.value }))}
-                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
-                      <input placeholder="Doğru" type="number" min="0" value={testForm.correct_count}
-                        onChange={e => setTestForm(f => ({ ...f, correct_count: e.target.value }))}
-                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
-                      <input placeholder="Yanlış" type="number" min="0" value={testForm.wrong_count}
-                        onChange={e => setTestForm(f => ({ ...f, wrong_count: e.target.value }))}
-                        style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
-                    </div>
-
-                    {/* Testte zaten duran görseller (düzenlemede) */}
-                    {mevcutDosyalar.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                        {mevcutDosyalar.map((d, i) => (
-                          <span key={d.url} style={{
-                            display: "inline-flex", alignItems: "center", gap: 4,
-                            fontSize: 11, padding: "3px 5px 3px 10px", borderRadius: 99,
-                            background: "#f5f2ee", color: "#555", maxWidth: 200,
-                          }}>
-                            <GuvenliBaglanti url={d.url} baslik={d.ad}
-                              style={{ color: "#555", textDecoration: "none", overflow: "hidden",
-                                textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📎 {d.ad}</GuvenliBaglanti>
-                            <button onClick={() => setMevcutDosyalar(l => l.filter((_, j) => j !== i))}
-                              title="Kaldır" style={{
-                                border: "none", background: "transparent", cursor: "pointer",
-                                color: "#a99", fontSize: 12, lineHeight: 1, padding: "0 3px",
-                              }}>✕</button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Çözüm görselleri — birden fazla sayfa yüklenebiliyor */}
-                    {testFiles.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                        {testFiles.map((f, i) => (
-                          <span key={`${f.name}-${i}`} style={{
-                            display: "inline-flex", alignItems: "center", gap: 4,
-                            fontSize: 11, padding: "3px 5px 3px 10px", borderRadius: 99,
-                            background: c.light, color: c.text, maxWidth: 200,
-                          }}>
-                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              📎 {f.name}
-                            </span>
-                            <button onClick={() => setTestFiles(l => l.filter((_, j) => j !== i))}
-                              title="Kaldır" style={{
-                                border: "none", background: "transparent", cursor: "pointer",
-                                color: c.text, fontSize: 12, lineHeight: 1, padding: "0 3px",
-                              }}>✕</button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {mevcutDosyalar.length + testFiles.length < DOSYA_SINIRI && (
-                      <button onClick={() => testFileInputRef.current?.click()} style={{
-                        width: "100%", padding: "9px 0", borderRadius: 10,
-                        border: `1.5px dashed ${testFiles.length ? c.mid : "#d8d4cd"}`,
-                        background: "transparent",
-                        color: testFiles.length ? c.text : "#999", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                      }}>
-                        {testFiles.length
-                          ? `📎 Görsel ekle (${testFiles.length}/${DOSYA_SINIRI})`
-                          : "📎 Çözüm görseli ekle"}
-                      </button>
-                    )}
-                    <input ref={testFileInputRef} type="file" multiple accept="image/*,application/pdf"
-                      style={{ display: "none" }}
-                      onChange={e => {
-                        const secilenler = Array.from(e.target.files ?? []);
-                        e.target.value = "";
-                        if (secilenler.length === 0) return;
-                        if (mevcutDosyalar.length + testFiles.length + secilenler.length > DOSYA_SINIRI) {
-                          alert(`En fazla ${DOSYA_SINIRI} görsel eklenebilir.`);
-                          return;
-                        }
-                        const buyuk = secilenler.find(f => f.size > BOYUT_SINIRI_MB * 1024 * 1024);
-                        if (buyuk) {
-                          alert(`"${buyuk.name}" çok büyük. Dosya başına sınır ${BOYUT_SINIRI_MB} MB.`);
-                          return;
-                        }
-                        setTestFiles(l => [...l, ...secilenler]);
-                      }} />
-
-                    {/* Boş sayısı hesaplanıyor, ayrı bir alan olarak SORULMUYOR:
-                        üçü de elle girilseydi birbiriyle çelişebilirdi. Toplamı
-                        aşan giriş burada anında görünüyor. */}
-                    {testOzet && (
-                      <div style={{
-                        fontSize: 12, padding: "8px 12px", borderRadius: 8,
-                        background: testOzet.gecersiz ? "#FFF0F0" : c.light,
-                        color:      testOzet.gecersiz ? "#A32D2D" : c.text,
-                      }}>
-                        {testOzet.gecersiz
-                          ? `Doğru + yanlış (${testOzet.dogru + testOzet.yanlis}) toplam soruyu (${testOzet.toplam}) aşıyor.`
-                          : <>
-                              Boş: <b>{testOzet.bos}</b>
-                              {" · "}Net: <b>{testOzet.net}</b>
-                              {" · "}Doğruluk: %{testOzet.oran}
-                            </>}
-                      </div>
-                    )}
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button onClick={handleTestSave} disabled={savingTest} style={{ flex: 1, padding: "11px 0", borderRadius: 12, border: "none", background: c.bg, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", opacity: savingTest ? 0.7 : 1 }}>
-                        {savingTest ? (yuklemeDurumu ?? "Kaydediliyor...") : duzenlenenTest ? "Değişikliği kaydet" : "Kaydet"}
-                      </button>
-                      <button onClick={testFormuKapat} style={{ padding: "11px 16px", borderRadius: 12, border: "1.5px solid #f0ede8", background: "#fff", color: "#888", fontSize: 13, cursor: "pointer" }}>İptal</button>
-                    </div>
-                  </div>
-                )}
-                {(tumTestlerAcik ? acikTestler : acikTestler.slice(0, 4)).map((t) => (
-                  <div key={t.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "8px 0", borderTop: "1px solid #f5f2ee" }}>
-                    <div style={{ flex: "1 1 150px", minWidth: 0, textAlign: "left" }}>
-                      <span style={{ fontSize: 13, fontWeight: 500, color: "#222" }}>{t.subject}</span>
-                      {t.topic && <span style={{ fontSize: 11, color: "#aaa", marginLeft: 6 }}>{t.topic}</span>}
-                      <div style={{ fontSize: 11, color: "#999", marginTop: 1 }}>{testOzetMetni(t)}</div>
-                      <div style={{ fontSize: 11, color: "#bbb", marginTop: 1 }}>{new Date(t.created_at).toLocaleDateString("tr-TR")}</div>
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, alignItems: "center", marginLeft: "auto", maxWidth: "100%" }}>
-                      {odevDosyalari(t).map((d, i, hepsi) => (
-                        <GuvenliBaglanti key={d.url} url={d.url} baslik={d.ad} style={{
-                          fontSize: 11, padding: "2px 7px", borderRadius: 99,
-                          background: "#f5f2ee", color: "#555", textDecoration: "none",
-                        }}>📎{hepsi.length > 1 ? i + 1 : ""}</GuvenliBaglanti>
-                      ))}
-                      <span style={{
-                        fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 99,
-                        background: Math.round((t.correct_count / t.question_count) * 100) >= 70 ? c.light : "#FFF7E6",
-                        color:      Math.round((t.correct_count / t.question_count) * 100) >= 70 ? c.text  : "#854F0B",
-                      }}>%{Math.round((t.correct_count / t.question_count) * 100)}</span>
-
-                      {/* Koç onayladıysa düğmeler hiç çıkmıyor: tıklanıp
-                          reddedilen bir düğme, olmayandan daha kafa karıştırıcı */}
-                      {testDuzenlenebilir(t) ? (
-                        <>
-                          <button onClick={() => testiDuzenle(t)} title="Düzenle" style={{
-                            background: "none", border: "none", padding: "0 2px",
-                            color: c.mid, fontSize: 13, cursor: "pointer",
-                          }}>✎</button>
-                          <button onClick={() => testiSil(t)} title="Sil" style={{
-                            background: "none", border: "none", padding: "0 2px",
-                            color: "#C98A8A", fontSize: 13, cursor: "pointer",
-                          }}>✕</button>
-                        </>
-                      ) : (
-                        <span title="Koç bu görevi onayladı, test artık değiştirilemez"
-                          style={{ fontSize: 11, color: "#bbb" }}>🔒</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {acikTestler.length > 4 && (
-                  <button onClick={() => setTumTestlerAcik(a => !a)} style={{
-                    marginTop: 8, width: "100%", background: "none", border: "none",
-                    color: c.mid, fontSize: 11.5, fontWeight: 600, cursor: "pointer",
-                  }}>
-                    {tumTestlerAcik ? "▴ daha az" : `▾ tümünü göster (${acikTestler.length})`}
-                  </button>
-                )}
-                {onayliTestSayisi > 0 && (
-                  <div style={{ marginTop: 8, fontSize: 10.5, color: "#aaa", textAlign: "center" }}>
-                    Koçun onayladığı {onayliTestSayisi} test listeden kaldırıldı —
-                    bağlı oldukları görevlerin altında duruyorlar.
-                  </div>
-                )}
-              </Card>
+              <SayfaGezinme sayfalar={serit} secili={sayfa} onSec={sayfayaGit} color={c} />
       </>}
 
-      yan={<>
-        {/* Gelişimim: hafta hafta seri, sınav analizi, konu ilerlemesi
-            ve akıllı analiz aynı soruyu farklı açılardan yanıtlıyor —
-            dördü ayrı kart olarak alt alta durmasın. */}
-        <Bolum baslik="Gelişimim" color={c} sekmeler={[
-          { ad: "Haftalık", icerik: <HaftalikOzet studentId={userId} color={c} baslik="Haftalık Gelişimim" /> },
-          { ad: "Sınav Analizi", id: "bolum-sinav",
-            icerik: <div id="bolum-sinav"><div id="bolum-sinav"><SinavAnalizi studentId={userId} color={c} /></div></div> },
-          { ad: "Konularım", icerik: (
-                  <Card>
-                    <div onClick={() => setShowProgressModal(true)} style={{
-                      display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer",
-                    }}>
-                      <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: "#111" }}>Konu İlerlemesi</div>
-                        <div style={{ fontSize: 12, color: "#888", marginTop: 3 }}>
-                          {loading ? "Yükleniyor..."
-                            : progressList.length > 0 ? `${progressList.length} konu kaydı`
-                            : "Henüz ilerleme kaydedilmedi 📊"}
-                        </div>
-                      </div>
-                      <span style={{ fontSize: 20, color: c.mid, fontWeight: 700 }}>›</span>
-                    </div>
-                  </Card>
-          ) },
-          { ad: "Akıllı Analiz", icerik: analiz ? (
-            <Card>
-                      <SectionTitle title="Akıllı Analiz" color={c.mid} />
-
-                      {/* Genel değerlendirme: çaba (görev tamamlama) + sonuç (sınav trendi) birleşimi */}
-                      {analiz.genel_degerlendirme && (() => {
-                        const gd = analiz.genel_degerlendirme;
-                        const stil = genelDegerlendirmeStil(gd.durum);
-                        return (
-                          <div style={{
-                            padding: "14px 16px", borderRadius: 12, marginBottom: 12,
-                            background: stil.bg, border: `1px solid ${stil.renk}22`,
-                          }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                              <span style={{ fontSize: 16 }}>{stil.emoji}</span>
-                              <span style={{ fontSize: 14, fontWeight: 700, color: stil.renk }}>{gd.baslik}</span>
-                            </div>
-                            <div style={{ fontSize: 12.5, color: "#444", lineHeight: 1.5 }}>{gd.aciklama}</div>
-                            {gd.ek_notlar?.length > 0 && (
-                              <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${stil.renk}22`, display: "flex", flexDirection: "column", gap: 4 }}>
-                                {gd.ek_notlar.map((n, i) => (
-                                  <div key={i} style={{ fontSize: 11.5, color: "#666", lineHeight: 1.4 }}>{n}</div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-
-                      {/* Sınav trendi */}
-                      {analiz.sinav_trend?.mesaj && (
-                        <div style={{
-                          display: "flex", alignItems: "center", gap: 10,
-                          padding: "10px 14px", borderRadius: 10, marginBottom: 8,
-                          background: analiz.sinav_trend.durum === "artis" ? c.light
-                            : analiz.sinav_trend.durum === "dusus" ? "#FFF0F0" : "#FFF7E6",
-                        }}>
-                          <span style={{ fontSize: 14 }}>
-                            {analiz.sinav_trend.durum === "artis" ? "📈" : analiz.sinav_trend.durum === "dusus" ? "📉" : "💡"}
-                          </span>
-                          <span style={{ fontSize: 13, fontWeight: 500, color: "#333" }}>
-                            {analiz.sinav_trend.mesaj}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* En güçlü / en zayıf */}
-                      {(analiz.en_guclu_ders || analiz.en_zayif_ders) && (
-                        <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                          {analiz.en_guclu_ders && (
-                            <div style={{ flex: 1, background: c.light, borderRadius: 10, padding: "10px 12px" }}>
-                              <div style={{ fontSize: 10, color: c.text, fontWeight: 600, marginBottom: 2 }}>EN GÜÇLÜ</div>
-                              <div style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{analiz.en_guclu_ders.ders}</div>
-                              <div style={{ fontSize: 12, color: c.mid }}>{analiz.en_guclu_ders.net} net</div>
-                            </div>
-                          )}
-                          {analiz.en_zayif_ders && (
-                            <div style={{ flex: 1, background: "#FFF0F0", borderRadius: 10, padding: "10px 12px" }}>
-                              <div style={{ fontSize: 10, color: "#A32D2D", fontWeight: 600, marginBottom: 2 }}>GELİŞİM ALANI</div>
-                              <div style={{ fontSize: 13, fontWeight: 700, color: "#A32D2D" }}>{analiz.en_zayif_ders.ders}</div>
-                              <div style={{ fontSize: 12, color: "#E24B4A" }}>{analiz.en_zayif_ders.net} net</div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Öncelikli konular */}
-                      {oneriler.length > 0 && (
-                        <>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#888", marginBottom: 8, marginTop: 4 }}>
-                            ÖNCELİKLİ KONULAR
-                          </div>
-                          {oneriler.map((o, i) => (
-                            <div key={i} style={{
-                              display: "flex", justifyContent: "space-between", alignItems: "center",
-                              padding: "9px 0", borderTop: i === 0 ? "none" : "1px solid #f5f2ee",
-                            }}>
-                              <div>
-                                <div style={{ fontSize: 13, fontWeight: 500, color: "#222" }}>{o.oneri}</div>
-                                <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>{o.aciklama}</div>
-                              </div>
-                              <span style={{
-                                fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 99,
-                                background: o.oncelik === "yuksek" ? "#FFF0F0" : "#FFF7E6",
-                                color:      o.oncelik === "yuksek" ? "#A32D2D"  : "#854F0B",
-                              }}>{o.oncelik === "yuksek" ? "Acil" : "Orta"}</span>
-                            </div>
-                          ))}
-                        </>
-                      )}
-
-                      {/* Görev tamamlanma */}
-                      {analiz.gorev_istatistik?.toplam > 0 && (
-                        <div style={{ marginTop: 12, padding: "10px 14px", background: "#fafaf8", borderRadius: 10 }}>
-                          <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Görev tamamlanma oranı</div>
-                          <div style={{ height: 6, borderRadius: 99, background: "#f0ede8", overflow: "hidden" }}>
-                            <div style={{ width: `${analiz.gorev_istatistik.oran}%`, height: "100%", borderRadius: 99, background: c.mid, transition: "width .6s ease" }} />
-                          </div>
-                          <div style={{ fontSize: 12, color: c.text, marginTop: 4, fontWeight: 600 }}>
-                            {analiz.gorev_istatistik.tamamlanan}/{analiz.gorev_istatistik.toplam} görev · %{analiz.gorev_istatistik.oran}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Haftalık plan — görevden ayrı bir çalışma kaydı */}
-                      {analiz.plan_istatistik?.oran != null && (
-                        <div style={{ marginTop: 8, padding: "10px 14px", background: "#fafaf8", borderRadius: 10 }}>
-                          <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Haftalık plan tamamlanma oranı</div>
-                          <div style={{ height: 6, borderRadius: 99, background: "#f0ede8", overflow: "hidden" }}>
-                            <div style={{ width: `${analiz.plan_istatistik.oran}%`, height: "100%", borderRadius: 99, background: c.mid, transition: "width .6s ease" }} />
-                          </div>
-                          <div style={{ fontSize: 12, color: c.text, marginTop: 4, fontWeight: 600 }}>
-                            {analiz.plan_istatistik.yapilan}/{analiz.plan_istatistik.toplam} blok · %{analiz.plan_istatistik.oran}
-                            {analiz.plan_istatistik.calisilan_dk > 0 &&
-                              ` · ${sureMetni(analiz.plan_istatistik.calisilan_dk)} çalışıldı`}
-                          </div>
-                        </div>
-                      )}
-                    </Card>
-          ) : null },
-        ]} />
-
-        {/* Çalışma grafikleri — dördü ayrı ayrı kart olsaydı yan blok
-            dört kart uzardı; aynı soruyu farklı açılardan yanıtladıkları
-            için tek bölümde sekme sekme duruyorlar. */}
-        <Bolum baslik="Çalışma Grafiklerim" color={c} id="bolum-grafik" sekmeler={[
-          { ad: "Çalışma süresi", icerik: <CalismaSuresiGrafigi studentId={userId} color={c} /> },
-          { ad: "Haftalık soru", icerik: <HaftalikSoruGrafigi tests={testSessions} color={c} /> },
-          { ad: "Serim",         icerik: <CalismaSerisi tests={testSessions} tasks={tasks} color={c} /> },
-          { ad: "Doğruluk",      icerik: <DogrulukTrendi tests={testSessions} color={c} /> },
-          { ad: "Ders dağılımı", icerik: <DersDagilimi tests={testSessions} color={c} /> },
-        ]} />
-
-        <Bolum baslik="Başarılarım" color={c} sekmeler={[
-          { ad: "Seviyem", icerik: <SeviyeAvatar studentId={userId} color={c} /> },
-          { ad: "Rozetlerim", id: "bolum-rozet",
-            icerik: <div id="bolum-rozet"><Rozetler studentId={userId} color={c} /></div> },
-        ]} />
-
-        {/* Çalışma asistanı — mesajların hemen üstünde: ikisi de
-            "birine sor" işi, biri insana biri yapay zekâya. */}
-        <Asistan color={c} baslik="Çalışma Asistanım" />
-
-        {/* bolum-mesaj kimliği EKSİKTİ: mesaj bildirimine tıklayan
-            öğrenci hiçbir yere gitmiyordu ve hata da görünmüyordu. */}
-        <div id="bolum-mesaj">
-          <Mesajlar userId={userId} color={c} baslik="Mesajlar" kisiler={[
-        ...teachers.map(t => ({ ...t, etiket: kocEtiketi(t) })),
-        ...veliler.map(v => ({ ...v, etiket: "· veliniz" })),
-      ]} />
-        </div>
-
-        <Bolum baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
-          { ad: "Koçlarım", icerik: <div id="bolum-baglanti"><BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} /></div> },
-          { ad: "Haftalık Program", icerik: <HaftalikProgram tasks={tasks} programOgeleri={programOgeleri}
-              planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart" /> },
-          // Öğrenci kendi kaynağını ekliyor; koçun eklediklerini de
-          // burada salt okunur görüyor.
-          { ad: "Kaynaklarım", id: "bolum-soru-bankasi",
-            icerik: <SoruBankasi userId={userId} color={c} rol="student" /> },
-          // Dijital test: yalnız koçun açtığı kitaplarda çıkıyor,
-          // hiç test yoksa kart kendini göstermiyor.
-          { ad: "Testler", id: "bolum-testler",
-            icerik: <Testlerim color={c} /> },
-          // Gelişim envanterleri: platformun hazır envanterleri +
-          // koçun kendi yüklediği envanterler.
-          { ad: "Envanterler", id: "bolum-envanter",
-            icerik: <Envanterlerim userId={userId} color={c} /> },
-          // Okuma: koçun verdiği kitaplar, kalan gün, sayfa ilerlemesi.
-          // Ataması olmayan öğrencide kart kendini göstermiyor.
-          { ad: "Okuma", id: "bolum-okuma",
-            icerik: <OkumaKartim userId={userId} color={c} /> },
-        ]} />
-      </>}
+      ana={anaModuller.length ? <>{ciz(anaModuller)}</> : null}
+      yan={yanModuller.length ? <>{ciz(yanModuller)}</> : null}
     />
     </>
   );
