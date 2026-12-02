@@ -314,7 +314,12 @@ kaydı tutuyor, `useSayfa` adres parçasıyla geçmişe yazıyor (Android
 geri tuşu artık uygulamadan çıkmıyor, önceki sayfaya dönüyor),
 `SayfaGezinme` geniş ekranda üstte / telefonda alt şeritte çiziyor.
 Öğrenci paneli dört sayfa: Bugün / Çalışma / Gelişim / İletişim.
-**Koç paneli (1297 satır) henüz dönüştürülmedi** — aynı desen, ayrı iş.
+Koç paneli beş sayfa: Öğrenciler / Planlama / Ölçme / İletişim / Profil
+— beşinci sayfanın sebebi profil ve yönetimin alakasız bir bölümün
+altına sıkışmaması.
+
+Veli paneli (454 satır) tek sayfa kaldı: bölünmesini gerektirecek
+kadar uzun değil.
 
 ### Önerilen zemin: modül kaydı
 

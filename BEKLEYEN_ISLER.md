@@ -19,11 +19,14 @@ karalama donuyor. Kayıttan önce noktalar seyreltiliyor — yoğun bir
 kalmadı.** Kalan parça mağaza engeli değil: koç tarafında salt okunur
 gösterim (bkz. `YOL_HARITASI.md` 4.5).
 
-**Modül kaydı + sayfa gezinmesi (öğrenci paneli).** Panel tek ekrandı;
-bölümler dört sayfaya dağıldı (Bugün / Çalışma / Gelişim / İletişim).
-`src/lib/moduller.js` her bölümü bir kayıt satırı yapıyor; sürüm 2'nin
-5 (sıralama) ve 1 (paketler) maddeleri aynı listeden okuyacak.
-Koç paneli henüz dönüştürülmedi.
+**Modül kaydı + sayfa gezinmesi.** İki panel de tek ekrandı; bölümler
+sayfalara dağıldı — öğrencide dört (Bugün / Çalışma / Gelişim /
+İletişim), koçta beş (Öğrenciler / Planlama / Ölçme / İletişim /
+Profil). `src/lib/moduller.js` her bölümü bir kayıt satırı yapıyor;
+sürüm 2'nin 5 (sıralama) ve 1 (paketler) maddeleri aynı listeden
+okuyacak. Android geri tuşu artık uygulamadan çıkmıyor, önceki
+sayfaya dönüyor. Veli paneli tek sayfa kaldı (454 satır, bölünmesi
+gerekmiyor).
 
 ---
 

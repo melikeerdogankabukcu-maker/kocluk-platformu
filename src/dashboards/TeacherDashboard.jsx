@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { supabase } from "../supabase";
 import { calistir, hatalariBildir } from "../lib/db";
 import { API_URL } from "../lib/config";
@@ -44,10 +44,44 @@ import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
 import OdevOnerisi from "../components/OdevOnerisi";
 import PanelDuzen from "../components/PanelDuzen";
+import SayfaGezinme, { ALT_SERIT_YUKSEKLIGI } from "../components/SayfaGezinme";
+import { useSayfa } from "../hooks/useSayfa";
+import {
+  KOC_SAYFALARI, modulleriSuz, sayfaModulleri, doluSayfalar, sayfalariKaydet,
+} from "../lib/moduller";
 import CalismaPlani from "../components/CalismaPlani";
 import { useHaftalikPlanlar } from "../hooks/useHaftalikPlanlar";
 import { ogrencilerinBloklari, blokSayisi } from "../lib/planVerisi";
 import { GUN_KISA, DILIMLER, TURLER, ilerleme, sureMetni, saatAraligi, blokAltBilgi } from "../lib/calismaPlani";
+
+// ── KOÇ PANELİNİN MODÜL KAYDI ───────────────────────────────────
+// Öğrenci panelindeki desenin aynısı (bkz. StudentDashboard ve
+// src/lib/moduller.js): hangi sayfa, hangi sütun, hangi bildirim
+// kimliklerinin sahibi.
+//
+// `roller` burada ÖZELLİKLE boş: yönetici koçun üst kümesi ve aynı
+// paneli görüyor. Yönetim sekmelerinin rol kapısı Bolum'un içinde,
+// sekme bazında duruyor — modül düzeyine taşınsaydı koçta "Profil"
+// sayfası tamamen kaybolurdu.
+const KOC_MODULLERI = [
+  { id: "ozet",         sayfa: "ogrenciler", sutun: "ana" },
+  { id: "ogrenciler",   sayfa: "ogrenciler", sutun: "ana", hedefler: ["bolum-ogrenciler"] },
+  { id: "baglantilar",  sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-baglanti"] },
+
+  { id: "plan",         sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-plan"] },
+  { id: "takvim",       sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-ders"] },
+  { id: "odev-onerisi", sayfa: "planlama",   sutun: "yan" },
+  { id: "icerik",       sayfa: "planlama",   sutun: "yan", hedefler: ["bolum-soru-bankasi"] },
+
+  { id: "olcme",        sayfa: "olcme",      sutun: "ana",
+    hedefler: ["bolum-sinav", "bolum-test", "bolum-envanter", "bolum-okuma"] },
+
+  { id: "mesajlar",     sayfa: "iletisim",   sutun: "ana", hedefler: ["bolum-mesaj"] },
+  { id: "asistan",      sayfa: "iletisim",   sutun: "yan" },
+
+  { id: "yonetim",      sayfa: "yonetim",    sutun: "ana",
+    hedefler: ["bolum-kurum", "bolum-rol"] },
+];
 
 export default function TeacherDashboard({ userId, userName, role }) {
   // Renk kullanıcının seçiminden geliyor; seçim yoksa rolün
@@ -497,20 +531,20 @@ export default function TeacherDashboard({ userId, userName, role }) {
             </Card>
   ) : null;
 
-  return (
-    <PanelDuzen
-      ana={<>
-              {/* Header */}
-              <div style={{ background: c.bg, borderRadius: 18, padding: "22px 24px" }}>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginBottom: 4 }}>Merhaba, {userName}</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: "#fff", marginBottom: 12, lineHeight: 1.2 }}>
-                  {students.length} öğrenci<br />toplam {totalTasks} görev atandı
-                </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <AlertChip type="success" text={`${doneTasks} görev tamamlandı`} />
-                  <AlertChip type="warn"    text={`${totalTasks - doneTasks} bekliyor`} />
-                </div>
-              </div>
+  // ── SAYFALAR ──────────────────────────────────────────────────
+  // Panel tek ekrandı (1297 satır). Bölümler beş sayfaya dağılıyor;
+  // adres parçası geçmişe yazıldığı için Android geri tuşu
+  // uygulamadan çıkmak yerine önceki sayfaya dönüyor.
+  const [sayfa, sayfayaGit] = useSayfa(KOC_SAYFALARI);
+
+  // Bildirim hedefleri hangi sayfada: bolumeGit önce sayfayı açıyor.
+  useEffect(() => sayfalariKaydet(KOC_MODULLERI, sayfayaGit), [sayfayaGit]);
+
+  // Modül içerikleri. Kayıt (KOC_MODULLERI) hangi bölümün nerede
+  // duracağını söylüyor; içerik burada kuruluyor çünkü panelin
+  // bütün state'ine burada erişiliyor.
+  const icerikler = {
+    "ozet": (<>
               {/* Stats — dar ekranda alt satıra sarıyor */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: 10 }}>
                 <StatCard label="Öğrenci"     value={students.length} sub="kayıtlı"   color={c.mid} />
@@ -523,7 +557,8 @@ export default function TeacherDashboard({ userId, userName, role }) {
                     sub="yapıldı" color={c.mid} />
                 )}
               </div>
-
+    </>),
+    "ogrenciler": (<>
         {/* Öğrenciler — panelin ana işi, geniş blokta */}
               {/* Öğrenci listesi */}
               <Card id="bolum-ogrenciler">
@@ -1061,17 +1096,125 @@ export default function TeacherDashboard({ userId, userName, role }) {
                   );
                 })}
               </Card>
-
+    </>),
+    "plan": (<>
         {/* Haftalık çalışma planı — öğrenci listesinin hemen altında.
             Görev atamanın YERİNE değil YANINDA: görev tek seferlik,
             tarihli iş; plan haftanın ızgarasına yerleşen çalışma blokları. */}
               <CalismaPlani rol="koc" ogrenciler={students} color={c} onDegisti={planlariTazele} tazele={planSurumu} />
+    </>),
+    "takvim": (<>
+        {/* Takvim ve ders planlama */}
+              {/* Takvim + Ders Planlama */}
+              <div id="bolum-ders"><LessonPlanner userId={userId} role="teacher" counterparts={students} color={c} /></div>
+    </>),
+    "baglantilar": (<>
+        {/* Aynı alana ait üç kart tek bölümde: kim benim öğrencim,
+            velisi kim, hangi grupta. Önceden üçü ayrı ayrı alt alta
+            duruyordu. */}
+        <Bolum baslik="Bağlantılar" color={c} id="bolum-baglanti" sekmeler={[
+          { ad: "Öğrencilerim",
+            icerik: bagKurulabilir
+              ? <BaglantiYonetimi userId={userId} rol="teacher" color={c} onDegisti={loadData} />
+              : null },
+          { ad: "Veliler", icerik: <VeliBaglantilari userId={userId} rol={role} color={c} /> },
+          { ad: "Gruplar", icerik: <GrupYonetimi userId={userId} students={students} color={c} onDegisti={gruplariTazele} /> },
+        ]} />
+    </>),
+    "olcme": (<>
+        {/* Ölçme: sınav girişi, haftalık seri ve son testler aynı alan */}
+        <Bolum baslik="Sınav ve Gelişim" color={c} sekmeler={[
+          { ad: "Sınav Gir", id: "bolum-sinav",
+            icerik: <div id="bolum-sinav"><SinavGirisFormu students={students} profileMap={profileMap} color={c} onKaydedildi={loadData} /></div> },
+          { ad: "Haftalık Gelişim",
+            icerik: students.length > 0
+              ? <HaftalikOzet students={students} color={c} yenilenebilir baslik="Haftalık Gelişim" />
+              : null },
+          { ad: "Son Testler", id: "bolum-test", rozet: recentTests.length, icerik: sonTestKarti },
+          // Envanter bu bölümde: sınav ve test gibi ÖLÇME işi, ayrı bir
+          // bölüm açmak paneli bir kart daha uzatırdı.
+          { ad: "Envanterler", id: "bolum-envanter",
+            icerik: <EnvanterYonetimi userId={userId} students={students} color={c} /> },
+          { ad: "Okuma", id: "bolum-okuma",
+            icerik: <OkumaYonetimi userId={userId} students={students} color={c} /> },
+        ]} />
+    </>),
+    "odev-onerisi": (<>
+        {/* Ödev önerisi — kaynakların hemen üstünde: öneriler o
+            kitaplardan çıkıyor, ikisi birlikte okunsun. */}
+        <OdevOnerisi userId={userId} students={students} color={c} onAtandi={loadData} />
+    </>),
+    "icerik": (<>
+        <Bolum baslik="İçerik" color={c} sekmeler={[
+          { ad: "Programlar", icerik: <ProgramDuzenleyici userId={userId} students={students} color={c}
+              onPlanaAktarildi={() => { setPlanSurumu(v => v + 1); planlariTazele(); }} /> },
+          { ad: "Müfredat", icerik: <KonuYonetimi userId={userId} color={c} /> },
+          { ad: "Soru Bankası", id: "bolum-soru-bankasi",
+            icerik: <SoruBankasi userId={userId} students={students} color={c} /> },
+        ]} />
+    </>),
+    "asistan": (<>
+        {/* Koç yardımcısı — öğrenci seçicili */}
+        {students.length > 0 && (
+          <Asistan students={students} color={c} baslik="Koç Yardımcısı" />
+        )}
+    </>),
+    "mesajlar": (<>
+        <div id="bolum-mesaj">
+          <Mesajlar userId={userId} color={c} kisiler={[
+            ...students.map(s => ({ ...s, etiket: "· öğrenci" })),
+            ...veliler, ...koclar,
+          ]} />
+        </div>
+    </>),
+    "yonetim": (<>
+        {/* Profil herkeste, yönetim sekmeleri yalnızca yöneticide.
+            Bolum boş sekmeleri eliyor: koçta tek sekmeli, yöneticide
+            dört sekmeli bir kart olarak çıkıyor. */}
+        <Bolum baslik="Profil ve Yönetim" color={c} sekmeler={[
+          { ad: "Profilim", icerik: <OgretmenProfili userId={userId} color={c} /> },
+          { ad: "Kurumum", id: "bolum-kurum",
+            icerik: kurum.kurumGorunsun ? <KurumPaneli color={c} kurum={kurum} /> : null },
+          { ad: "Kurumlar", icerik: role === "admin" ? <KurumYonetimi color={c} /> : null },
+          { ad: "Kullanıcılar", id: "bolum-rol",
+            icerik: role === "admin" ? <RolYonetimi userId={userId} color={c} /> : null },
+          { ad: "Denetim", icerik: role === "admin" ? <DenetimKaydi color={c} /> : null },
+        ]} />
+    </>),
+  };
 
-        {/* Görev atama formu — artık sayfada durmuyor, açılır pencerede.
-            Öğrenci listesinin başlığındaki "+ Görev Ata" ve bir görevin
-            "Kopyala" düğmesi buraya açıyor. Modal position:fixed olduğu
-            için ağaçtaki yeri görünümü etkilemiyor; okunurluk için görev
-            işlerinin yanında bırakıldı. */}
+
+  const moduller = modulleriSuz(
+    KOC_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
+    { rol: role }
+  );
+  const serit = doluSayfalar(KOC_SAYFALARI, moduller);
+  const { ana: anaModuller, yan: yanModuller } = sayfaModulleri(moduller, sayfa);
+  const ciz = (liste) => liste.map(m => <Fragment key={m.id}>{m.icerik}</Fragment>);
+
+  return (
+    <PanelDuzen altBosluk={ALT_SERIT_YUKSEKLIGI}
+      ust={<>
+              {/* Başlık her sayfada görünüyor. */}
+              <div style={{ background: c.bg, borderRadius: 18, padding: "22px 24px" }}>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginBottom: 4 }}>Merhaba, {userName}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: "#fff", marginBottom: 12, lineHeight: 1.2 }}>
+                  {students.length} öğrenci<br />toplam {totalTasks} görev atandı
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <AlertChip type="success" text={`${doneTasks} görev tamamlandı`} />
+                  <AlertChip type="warn"    text={`${totalTasks - doneTasks} bekliyor`} />
+                </div>
+              </div>
+
+              <SayfaGezinme sayfalar={serit} secili={sayfa} onSec={sayfayaGit} color={c} />
+
+              {/* Görev atama penceresi HER SAYFADA çiziliyor: açan düğme
+                  öğrenci listesinde ama pencere position:fixed, yerleşimi
+                  etkilemiyor. Tek sayfaya bağlansaydı başka sayfadan
+                  açıldığında hiç görünmezdi. */}
+        {/* Öğrenci listesinin başlığındaki "+ Görev Ata" ve bir görevin
+            "Kopyala" düğmesi bunu açıyor. */}
               {showForm && (
                 <Modal title="Görev Ata" onClose={() => setShowForm(false)}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -1219,79 +1362,10 @@ export default function TeacherDashboard({ userId, userName, role }) {
                   </div>
                 </Modal>
               )}
-
-        {/* Takvim ve ders planlama */}
-              {/* Takvim + Ders Planlama */}
-              <div id="bolum-ders"><LessonPlanner userId={userId} role="teacher" counterparts={students} color={c} /></div>
       </>}
 
-      yan={<>
-        {/* Aynı alana ait üç kart tek bölümde: kim benim öğrencim,
-            velisi kim, hangi grupta. Önceden üçü ayrı ayrı alt alta
-            duruyordu. */}
-        <Bolum baslik="Bağlantılar" color={c} id="bolum-baglanti" sekmeler={[
-          { ad: "Öğrencilerim",
-            icerik: bagKurulabilir
-              ? <BaglantiYonetimi userId={userId} rol="teacher" color={c} onDegisti={loadData} />
-              : null },
-          { ad: "Veliler", icerik: <VeliBaglantilari userId={userId} rol={role} color={c} /> },
-          { ad: "Gruplar", icerik: <GrupYonetimi userId={userId} students={students} color={c} onDegisti={gruplariTazele} /> },
-        ]} />
-
-        {/* Ölçme: sınav girişi, haftalık seri ve son testler aynı alan */}
-        <Bolum baslik="Sınav ve Gelişim" color={c} sekmeler={[
-          { ad: "Sınav Gir", id: "bolum-sinav",
-            icerik: <div id="bolum-sinav"><SinavGirisFormu students={students} profileMap={profileMap} color={c} onKaydedildi={loadData} /></div> },
-          { ad: "Haftalık Gelişim",
-            icerik: students.length > 0
-              ? <HaftalikOzet students={students} color={c} yenilenebilir baslik="Haftalık Gelişim" />
-              : null },
-          { ad: "Son Testler", id: "bolum-test", rozet: recentTests.length, icerik: sonTestKarti },
-          // Envanter bu bölümde: sınav ve test gibi ÖLÇME işi, ayrı bir
-          // bölüm açmak paneli bir kart daha uzatırdı.
-          { ad: "Envanterler", id: "bolum-envanter",
-            icerik: <EnvanterYonetimi userId={userId} students={students} color={c} /> },
-          { ad: "Okuma", id: "bolum-okuma",
-            icerik: <OkumaYonetimi userId={userId} students={students} color={c} /> },
-        ]} />
-
-        {/* Ödev önerisi — kaynakların hemen üstünde: öneriler o
-            kitaplardan çıkıyor, ikisi birlikte okunsun. */}
-        <OdevOnerisi userId={userId} students={students} color={c} onAtandi={loadData} />
-
-        <Bolum baslik="İçerik" color={c} sekmeler={[
-          { ad: "Programlar", icerik: <ProgramDuzenleyici userId={userId} students={students} color={c}
-              onPlanaAktarildi={() => { setPlanSurumu(v => v + 1); planlariTazele(); }} /> },
-          { ad: "Müfredat", icerik: <KonuYonetimi userId={userId} color={c} /> },
-          { ad: "Soru Bankası", id: "bolum-soru-bankasi",
-            icerik: <SoruBankasi userId={userId} students={students} color={c} /> },
-        ]} />
-
-        {/* Koç yardımcısı — öğrenci seçicili */}
-        {students.length > 0 && (
-          <Asistan students={students} color={c} baslik="Koç Yardımcısı" />
-        )}
-
-        <div id="bolum-mesaj">
-          <Mesajlar userId={userId} color={c} kisiler={[
-            ...students.map(s => ({ ...s, etiket: "· öğrenci" })),
-            ...veliler, ...koclar,
-          ]} />
-        </div>
-
-        {/* Profil herkeste, yönetim sekmeleri yalnızca yöneticide.
-            Bolum boş sekmeleri eliyor: koçta tek sekmeli, yöneticide
-            dört sekmeli bir kart olarak çıkıyor. */}
-        <Bolum baslik="Profil ve Yönetim" color={c} sekmeler={[
-          { ad: "Profilim", icerik: <OgretmenProfili userId={userId} color={c} /> },
-          { ad: "Kurumum", id: "bolum-kurum",
-            icerik: kurum.kurumGorunsun ? <KurumPaneli color={c} kurum={kurum} /> : null },
-          { ad: "Kurumlar", icerik: role === "admin" ? <KurumYonetimi color={c} /> : null },
-          { ad: "Kullanıcılar", id: "bolum-rol",
-            icerik: role === "admin" ? <RolYonetimi userId={userId} color={c} /> : null },
-          { ad: "Denetim", icerik: role === "admin" ? <DenetimKaydi color={c} /> : null },
-        ]} />
-      </>}
+      ana={anaModuller.length ? <>{ciz(anaModuller)}</> : null}
+      yan={yanModuller.length ? <>{ciz(yanModuller)}</> : null}
     />
   );
 }
