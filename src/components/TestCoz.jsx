@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { SIKLAR, sayfalaraBol } from "../lib/soruSayfasi";
 import { imzaliUrlListesi } from "../lib/depo";
+import { kayitIcin } from "../lib/karalama";
 import SayfaKaralama from "./SayfaKaralama";
 import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
 import Modal from "./Modal";
@@ -28,8 +29,15 @@ import Modal from "./Modal";
 //
 // ── FOTOĞRAFIN ÜSTÜNE YAZILIYOR ─────────────────────────────────
 // Kâğıt kitapta öğrenci sayfanın üstünde işlem yapıyor; ekranda da
-// yapabiliyor (SayfaKaralama). Karalama şimdilik yalnız bu pencerede
-// duruyor, sunucuya gitmiyor.
+// yapabiliyor (SayfaKaralama). Çizgiler artık sunucuya da gidiyor:
+// yarıda bırakılan test açılınca işlemler geri geliyor ve koç
+// öğrencinin yanlışı nerede yaptığını görebiliyor.
+//
+// Cevaplardan farklı olarak karalama ANINDA yazılmıyor. Parmak her
+// kalktığında istek atmak, bir sayfada onlarca istek demekti; çizim
+// durduktan sonra bekleyip yazıyoruz. Beklerken test bitirilirse
+// yazılmamış çizgi kalmasın diye `bitir` önce kuyruğu boşaltıyor —
+// oturum 'bitti'ye geçtikten sonra tetikleyici yazmayı reddediyor.
 //
 // ── CEVAP ANINDA KAYDEDİLİYOR ───────────────────────────────────
 // Her işaretleme doğrudan veritabanına yazılıyor. Telefon kapanırsa,
@@ -50,11 +58,15 @@ export default function TestCoz({ oturumId, baslik, color: c, onKapat, onBitti }
   const [islemde, setIslemde] = useState(false);
   const [sonuc, setSonuc] = useState(null);          // [{soru_id, numara, sonuc}]
   // Sayfa fotoğrafı üzerindeki karalama: görsel yolu -> çizgiler.
-  // Burada (bellekte) tutuluyor ki sayfalar arasında gidip gelmek
-  // çizimi silmesin. Sunucuya KAYDEDİLMİYOR; yayına almadan önce
-  // kaydedilecek (YOL_HARITASI.md).
   const [karalamalar, setKaralamalar] = useState({});
+  const [karalamaHatasi, setKaralamaHatasi] = useState(false);
   const [hata, setHata] = useState(null);
+
+  // Bekleyen karalama yazımları: yol -> zamanlayıcı kimliği.
+  const bekleyen = useRef({});
+  // Yazılacak son hâl. State'ten okumak yerine ref: zamanlayıcı
+  // tetiklendiğinde kapanıştaki eski değeri değil güncelini yazsın.
+  const sonKaralama = useRef({});
 
   useEffect(() => {
     let iptal = false;
@@ -87,14 +99,77 @@ export default function TestCoz({ oturumId, baslik, color: c, onKapat, onBitti }
     return () => { iptal = true; };
   }, [oturumId]);
 
+  // Daha önce yazılmış karalamalar. Sorulardan ayrı bir istek:
+  // başarısız olursa test yine de çözülebilsin, yalnız eski çizgiler
+  // gelmemiş olur.
+  useEffect(() => {
+    let iptal = false;
+    calistir(
+      supabase.from("oturum_karalamalari")
+        .select("gorsel_url, cizgiler").eq("oturum_id", oturumId),
+      "Karalama yukleme", { sessiz: true }
+    ).then(({ veri, hata: h }) => {
+      if (iptal || h) return;
+      const o = {};
+      (veri ?? []).forEach(s => { o[s.gorsel_url] = s.cizgiler ?? []; });
+      sonKaralama.current = o;
+      setKaralamalar(o);
+    });
+    return () => { iptal = true; };
+  }, [oturumId]);
+
   const gruplar = useMemo(() => sayfalaraBol(sorular), [sorular]);
+
+  const karalamaKaydet = useCallback(async (yol) => {
+    delete bekleyen.current[yol];
+    const { hata: h } = await calistir(
+      supabase.from("oturum_karalamalari")
+        .upsert({ oturum_id: oturumId, gorsel_url: yol,
+                  cizgiler: kayitIcin(sonKaralama.current[yol] ?? []) },
+                { onConflict: "oturum_id,gorsel_url" }),
+      "Karalama kaydetme", { sessiz: true }
+    );
+    setKaralamaHatasi(!!h);
+  }, [oturumId]);
+
+  // Bekleyen bütün yazımları hemen çalıştırır. Test bitmeden ve
+  // pencere kapanmadan önce çağrılıyor.
+  const karalamaBosalt = useCallback(async () => {
+    const yollar = Object.keys(bekleyen.current);
+    yollar.forEach(y => clearTimeout(bekleyen.current[y]));
+    bekleyen.current = {};
+    await Promise.all(yollar.map(y => karalamaKaydet(y)));
+  }, [karalamaKaydet]);
 
   // SayfaKaralama hem değer hem güncelleyici fonksiyon gönderebiliyor
   // (parmak kalkınca [...prev, aktif]); ikisi de karşılanıyor.
-  const karalamaYaz = useCallback((yol) => (yeni) => setKaralamalar(o => ({
-    ...o,
-    [yol]: typeof yeni === "function" ? yeni(o[yol] ?? []) : yeni,
-  })), []);
+  const karalamaYaz = useCallback((yol) => (yeni) => {
+    setKaralamalar(o => {
+      const guncel = typeof yeni === "function" ? yeni(o[yol] ?? []) : yeni;
+      sonKaralama.current = { ...sonKaralama.current, [yol]: guncel };
+      return { ...o, [yol]: guncel };
+    });
+    // Çizim sürerken her parmak kalkışında istek atmıyoruz; son
+    // hareketten 1,5 saniye sonra tek istekle yazılıyor.
+    clearTimeout(bekleyen.current[yol]);
+    bekleyen.current[yol] = setTimeout(() => karalamaKaydet(yol), 1500);
+  }, [karalamaKaydet]);
+
+  // Pencere beklenmedik şekilde kapanırsa (üst bileşen kaldırdı,
+  // yönlendirme oldu) bekleyen çizgiler atılmasın: zamanlayıcıyı
+  // iptal edip isteği hemen yolluyoruz. Sonucu bekleyemiyoruz —
+  // bileşen gitti — ama istek yola çıkmış oluyor.
+  useEffect(() => () => {
+    Object.entries(bekleyen.current).forEach(([yol, zamanlayici]) => {
+      clearTimeout(zamanlayici);
+      supabase.from("oturum_karalamalari")
+        .upsert({ oturum_id: oturumId, gorsel_url: yol,
+                  cizgiler: kayitIcin(sonKaralama.current[yol] ?? []) },
+                { onConflict: "oturum_id,gorsel_url" })
+        .then(() => {}, () => {});
+    });
+    bekleyen.current = {};
+  }, [oturumId]);
 
   const isaretle = useCallback(async (soruId, harf) => {
     // Aynı şıkka tekrar basmak işareti kaldırıyor (boş bırakmak da
@@ -120,6 +195,9 @@ export default function TestCoz({ oturumId, baslik, color: c, onKapat, onBitti }
     const bosSayisi = sorular.filter(s => !cevaplar[s.soru_id]).length;
     if (bosSayisi > 0 && !confirm(`${bosSayisi} soru boş. Testi bitirmek istiyor musunuz?`)) return;
     setIslemde(true);
+    // Önce karalama: oturum 'bitti'ye geçtikten sonra tetikleyici
+    // yazmayı reddediyor, son çizgiler kaybolurdu.
+    await karalamaBosalt();
     const { veri, hata: h } = await calistir(
       supabase.rpc("testi_bitir", { p_oturum: oturumId }), "Testi bitirme");
     setIslemde(false);
@@ -238,6 +316,18 @@ export default function TestCoz({ oturumId, baslik, color: c, onKapat, onBitti }
                   onCizgiler={karalamaYaz(g.gorsel_url)}
                   color={c}
                 />
+                {/* Cevap kaydedilemediğinde işaret geri alınıyor ama
+                    karalamada öyle yapamayız: öğrencinin çizdiğini
+                    ekrandan silmek daha kötü. Onun yerine açıkça
+                    söylüyoruz — kaydedildiğini sanmasın. */}
+                {karalamaHatasi && (
+                  <div style={{
+                    marginTop: 4, fontSize: YAZI.mikro, color: RENK.uyari.metin,
+                  }}>
+                    Karalama kaydedilemedi — bağlantınızı kontrol edin.
+                    Çizdikleriniz ekranda duruyor.
+                  </div>
+                )}
                 <a href={imzalar[g.gorsel_url]} target="_blank" rel="noreferrer" style={{
                   display: "inline-block", marginTop: 4, marginBottom: BOSLUK.s,
                   fontSize: YAZI.mikro, color: c.text,
