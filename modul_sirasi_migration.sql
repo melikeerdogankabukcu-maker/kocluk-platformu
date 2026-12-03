@@ -33,19 +33,39 @@ ALTER TABLE kullanici_tercihleri
 -- Dizi olmayan değer panelin sırasını bozar. İstemci de kontrol
 -- ediyor ama son söz burada: istemciye güvenmek, istemciyi atlayan
 -- her isteğe güvenmek demek.
+--
+-- Üst sınır da aynı kısıtta. Panelde bugün 11 modül var; 100 bol bir
+-- pay. Sınırsız bir JSONB sütunu, depoyu şişirmenin bedava yoluydu —
+-- bu projede kota krizi bir kez yaşandı, ikincisini davet etmeyelim.
+--
+-- ── NEDEN TEK KISIT VE NEDEN CASE ───────────────────────────
+-- İlk hâli iki ayrı kısıttı: biri diziliği, diğeri uzunluğu kontrol
+-- ediyordu. Göç ÇALIŞMADI:
+--
+--   ERROR 22023: cannot get array length of a non-array
+--
+-- Sebep, PostgreSQL'in kısıtları (ve bir AND zincirinin parçalarını)
+-- HANGİ SIRADA değerlendireceğini garanti etmemesi. Uzunluk kısıtı,
+-- dizilik kısıtının geçtiğini varsayamıyor: bir nesne verildiğinde
+-- `jsonb_array_length` false dönmüyor, HATA ATIYOR — ve atılan hata
+-- kısıt ihlali değil, sorgunun tamamının çökmesi oluyor.
+--
+-- Aynı sebeple `jsonb_typeof(...) = 'array' AND jsonb_array_length(...)`
+-- yazmak da yetmiyor: AND de kısa devre garantisi vermiyor. CASE veriyor
+-- — dalları sırayla değerlendirmesi belgelenmiş. O yüzden iki kontrol
+-- tek kısıtta ve tehlikeli çağrı CASE'in THEN dalında.
 ALTER TABLE kullanici_tercihleri DROP CONSTRAINT IF EXISTS modul_sirasi_dizi;
-ALTER TABLE kullanici_tercihleri ADD CONSTRAINT modul_sirasi_dizi
-  CHECK (modul_sirasi IS NULL OR jsonb_typeof(modul_sirasi) = 'array');
-
--- Üst sınır. Panelde bugün 11 modül var; 100 bol bir pay. Sınırsız bir
--- JSONB sütunu, depoyu şişirmenin bedava yoluydu — bu projede kota
--- krizi bir kez yaşandı, ikincisini davet etmeyelim.
 ALTER TABLE kullanici_tercihleri DROP CONSTRAINT IF EXISTS modul_sirasi_boyut;
-ALTER TABLE kullanici_tercihleri ADD CONSTRAINT modul_sirasi_boyut
-  CHECK (modul_sirasi IS NULL OR (
-    jsonb_array_length(modul_sirasi) <= 100
-    AND pg_column_size(modul_sirasi) <= 4096
-  ));
+ALTER TABLE kullanici_tercihleri DROP CONSTRAINT IF EXISTS modul_sirasi_gecerli;
+ALTER TABLE kullanici_tercihleri ADD CONSTRAINT modul_sirasi_gecerli
+  CHECK (
+    modul_sirasi IS NULL OR
+    CASE WHEN jsonb_typeof(modul_sirasi) = 'array'
+         THEN jsonb_array_length(modul_sirasi) <= 100
+              AND pg_column_size(modul_sirasi) <= 4096
+         ELSE false
+    END
+  );
 
 -- Eleman TÜRÜ burada zorlanamıyor: CHECK içinde alt sorgu
 -- (jsonb_array_elements) kullanılamıyor. Gerek de yok — dizideki bir
@@ -95,7 +115,11 @@ BEGIN
   END IF;
   gecen := gecen + 1;
 
-  -- c) dizi olmayan değer REDDEDİLİYOR
+  -- c) dizi olmayan değer REDDEDİLİYOR — ve HATA ATMADAN reddediliyor.
+  --    Bu sınama göçün ilk hâlini yakaladı: kısıt "kabul etmiyor" ama
+  --    22023 ile sorguyu çökertiyordu, yani kısıt ihlali değil arıza
+  --    üretiyordu. Beklenen tür check_violation; 22023 buraya
+  --    düşmediği için blok hatayla duruyor ve sorun görünür oluyor.
   red := false;
   BEGIN
     UPDATE kullanici_tercihleri SET modul_sirasi = '{"a":1}'::jsonb WHERE id = ogr;
@@ -103,16 +127,27 @@ BEGIN
   IF NOT red THEN RAISE EXCEPTION 'SINAMA c: dizi olmayan modul_sirasi kabul edildi'; END IF;
   gecen := gecen + 1;
 
-  -- d) öğrenci KOÇUN sırasını yazamaz — panel sırası kişinin kendi
+  -- d) fazla uzun dizi REDDEDİLİYOR. Aynı kısıtın ikinci yarısı:
+  --    tür kontrolü geçtikten sonra uzunluk gerçekten bakılıyor mu?
+  red := false;
+  BEGIN
+    UPDATE kullanici_tercihleri
+       SET modul_sirasi = (SELECT jsonb_agg(i::text) FROM generate_series(1, 101) i)
+     WHERE id = ogr;
+  EXCEPTION WHEN check_violation THEN red := true; END;
+  IF NOT red THEN RAISE EXCEPTION 'SINAMA d: 101 ogeli modul_sirasi kabul edildi'; END IF;
+  gecen := gecen + 1;
+
+  -- e) öğrenci KOÇUN sırasını yazamaz — panel sırası kişinin kendi
   --    kararı, koç da öğrencinin panelini yeniden dizemez.
   red := false;
   BEGIN
     INSERT INTO kullanici_tercihleri (id, modul_sirasi) VALUES (koc, '["ozet"]'::jsonb);
   EXCEPTION WHEN insufficient_privilege THEN red := true; END;
-  IF NOT red THEN RAISE EXCEPTION 'SINAMA d: ogrenci kocun modul sirasini yazabildi'; END IF;
+  IF NOT red THEN RAISE EXCEPTION 'SINAMA e: ogrenci kocun modul sirasini yazabildi'; END IF;
   gecen := gecen + 1;
 
-  -- e) koç öğrencinin sırasını DEĞİŞTİREMEZ. Yazma politikası yalnız
+  -- f) koç öğrencinin sırasını DEĞİŞTİREMEZ. Yazma politikası yalnız
   --    kişinin kendisine açık; koçun UPDATE'i hiç satır bulamıyor.
   PERFORM set_config('request.jwt.claims', json_build_object('sub', koc)::text, true);
   red := false;
@@ -120,7 +155,7 @@ BEGIN
     UPDATE kullanici_tercihleri SET modul_sirasi = '["ozet"]'::jsonb WHERE id = ogr;
     IF NOT FOUND THEN red := true; END IF;
   EXCEPTION WHEN insufficient_privilege THEN red := true; END;
-  IF NOT red THEN RAISE EXCEPTION 'SINAMA e: koc ogrencinin modul sirasini degistirebildi'; END IF;
+  IF NOT red THEN RAISE EXCEPTION 'SINAMA f: koc ogrencinin modul sirasini degistirebildi'; END IF;
   gecen := gecen + 1;
 
   -- Temizlik rol geri alındıktan SONRA: silmeyi de RLS engelliyor.
