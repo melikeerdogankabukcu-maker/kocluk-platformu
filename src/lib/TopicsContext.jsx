@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "./db";
+import { mufredattaMi } from "./mufredat";
 import { EXAM_TOPICS as YEDEK_TOPICS } from "./examTopics";
 import { STATIK_DERSLER, dersleriSirala } from "./examSubjects";
 
@@ -56,9 +57,14 @@ export function TopicsProvider({ userId, children }) {
 
   const yukle = useCallback(async () => {
     setLoading(true);
+    // ── `select("*")` BİLEREK ──────────────────────────────────
+    // Sütun adları tek tek yazılsaydı, göç çalıştırılana kadar
+    // `mufredat` olmayan tabloda sorgu 42703 ile düşer ve konu
+    // listesinin TAMAMI koddaki yedeğe geçerdi. Yeni bir sütun,
+    // çalışan bir listeyi boşaltmamalı.
     const { data, error } = await supabase
       .from("exam_topics")
-      .select("id, exam_type, subject, topic, sira, aktif")
+      .select("*")
       .order("exam_type", { ascending: true })
       .order("subject",   { ascending: true })
       .order("sira",      { ascending: true });
@@ -84,6 +90,13 @@ export function TopicsProvider({ userId, children }) {
 
     const harita = {};
     data.forEach(r => {
+      // ── YALNIZ ETKİN MÜFREDAT ───────────────────────────────
+      // Geçiş yılında tabloda iki sürüm birden duruyor (2027 ve
+      // 2028). Süzülmezse iki müfredatın konuları tek listede
+      // birleşir ve öğrenci kendi programında olmayan konuyu seçer.
+      // Süzme sunucuda değil burada: `.eq("mufredat", ...)` göç
+      // çalıştırılmadan önce sorguyu düşürürdü (bkz. select("*")).
+      if (!mufredattaMi(r)) return;
       // Etkin aktiflik: koçun tercihi varsa o, yoksa tablodaki taban.
       if ((tercih[r.id] ?? r.aktif) === false) return;
       (harita[r.exam_type] ??= {});
