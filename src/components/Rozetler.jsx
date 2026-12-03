@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { rozetBilgi, tumRozetler } from "../lib/badges";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Kazanılan rozetler. Kazanılmayanlar da soluk gösterilir ki hedef görünsün.
@@ -57,7 +58,7 @@ export default function Rozetler({ studentId, color: c, baslik = "Rozetlerim" })
 
   return (
     <Card id="bolum-rozet">
-      <SectionTitle title={`${baslik} (${kazanilan.length}/${tumu.length})`} color={c.mid} />
+      <SectionTitle simge={SIMGE.basari} title={`${baslik} (${kazanilan.length}/${tumu.length})`} color={c.mid} />
 
       {kazanilan.length === 0 ? (
         <div style={{ fontSize: 12.5, color: "#aaa", textAlign: "center", padding: "6px 0 12px" }}>

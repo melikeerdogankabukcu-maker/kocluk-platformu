@@ -17,19 +17,34 @@ import { RENK, BOSLUK, YAZI } from "../lib/tasarim";
 // "Kapat". İkisi de kartın içeriğiyle ilgisi olmayan, yalnızca yer kaplayan
 // öğelerdi; kapatmak için ayrıca kartın sonuna kadar kaydırmak gerekiyordu.
 // Kontrol artık zaten var olan başlığın üstünde.
-export default function SectionTitle({ title, action, onAction, color, acik, onToggle }) {
+export default function SectionTitle({ title, simge, action, onAction, color, acik, onToggle }) {
   const icerde = useBolumIcinde();
   const katlanir = typeof onToggle === "function";
+
+  // ── SİMGE SEKME İÇİNDE ÇİZİLMİYOR ─────────────────────────────
+  // İçerde başlık 11 punto, büyük harf ve soluk: bilinçli olarak geri
+  // çekilmiş, çünkü sekmenin adı zaten başlığı söylüyor. Oraya emoji
+  // koymak o kararı bozardı — küçük puntoda okunmuyor, soluk metnin
+  // yanında tam renkli duruyor ve geri çekilmiş bir satırı sayfanın en
+  // dikkat çeken öğesi yapıyor.
+  const simgeCizilsin = simge && !icerde;
 
   const baslik = (
     <h3 style={{
       margin: 0,
+      display: "flex", alignItems: "center", gap: BOSLUK.s,
       fontSize: icerde ? YAZI.kucuk : YAZI.vurgu,
       fontWeight: icerde ? 600 : 700,
       color: icerde ? RENK.metinCokSoluk : RENK.metinBaslik,
       letterSpacing: icerde ? 0.3 : 0,
       textTransform: icerde ? "uppercase" : "none",
-    }}>{title}</h3>
+    }}>
+      {/* Dekoratif: başlık metni ne olduğunu zaten söylüyor. */}
+      {simgeCizilsin && (
+        <span aria-hidden="true" style={{ fontSize: YAZI.baslik, lineHeight: 1, flexShrink: 0 }}>{simge}</span>
+      )}
+      {title}
+    </h3>
   );
 
   return (

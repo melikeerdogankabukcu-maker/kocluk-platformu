@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "./Modal";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Haftalık görev programının yazdırılabilir görünümü.
@@ -291,7 +292,7 @@ export default function HaftalikProgram({
         }}>🗓️ Haftalık Program</button>
       ) : (
         <Card id="bolum-haftalik">
-          <SectionTitle title={baslik} color={c.mid} />
+          <SectionTitle simge={SIMGE.takvim} title={baslik} color={c.mid} />
           <button onClick={() => setAcik(true)} style={{
             width: "100%", padding: "11px 0", borderRadius: 12,
             border: `1.5px dashed ${c.mid}`, background: "transparent",

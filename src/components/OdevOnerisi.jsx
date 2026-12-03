@@ -9,7 +9,7 @@ import { haftaBasi, haftaKaydir, tarihMetni } from "../lib/calismaPlani";
 // Plan geçmişinden kaç hafta okunuyor. Uzun tutulmuyor: iki ay önce
 // planda yapılmamış bir konu, bugünkü önceliği anlatmıyor.
 const PLAN_GECMIS_HAFTA = 4;
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 
@@ -216,7 +216,7 @@ export default function OdevOnerisi({ userId, students = [], color: c, onAtandi 
 
   return (
     <Card id="bolum-oneri">
-      <SectionTitle title="Ödev Öner" color={c.mid}
+      <SectionTitle simge={SIMGE.yapayZeka} title="Ödev Öner" color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : students.length === 0 ? (

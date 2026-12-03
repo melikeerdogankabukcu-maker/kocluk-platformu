@@ -5,7 +5,7 @@ import { imzaliUrlListesi } from "../lib/depo";
 import { dosyaGecerli } from "../lib/soruSayfasi";
 import { gorseliKucult } from "../lib/gorselKucult";
 import { sureMetni, kalanGun, ilerlemeYuzdesi, geridemi } from "../lib/okuma";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import GuvenliGorsel from "./GuvenliGorsel";
@@ -153,7 +153,7 @@ export default function OkumaYonetimi({ userId, students = [], color: c, baslik 
 
   return (
     <Card id="bolum-okuma">
-      <SectionTitle title={baslik} color={c.mid} />
+      <SectionTitle simge={SIMGE.okuma} title={baslik} color={c.mid} />
 
       <div style={{
         display: "flex", justifyContent: "space-between", alignItems: "center",

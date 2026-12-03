@@ -6,6 +6,7 @@ import { soruLimiti, alanaGoreSuz } from "../lib/examLimits";
 import { netHesapla, netKuraliMetni } from "../lib/netHelpers";
 import { haritayiAc, kayittanDersler, ayrintiEksikMi } from "../lib/sinavKaydi";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Sınav türleri müfredattan geliyor (TYT/AYT/LGS/KPSS/DGS); "Okul Sınavı"
@@ -267,7 +268,7 @@ export default function SinavGirisFormu({ students, profileMap = {}, color: c, o
 
   return (
     <Card>
-      <SectionTitle title={duzenlenen ? "Sınav Kaydını Düzenle" : "Sınav Sonucu Gir"} color={c.mid} />
+      <SectionTitle simge={SIMGE.sinav} title={duzenlenen ? "Sınav Kaydını Düzenle" : "Sınav Sonucu Gir"} color={c.mid} />
 
       {!acik ? (
         <>

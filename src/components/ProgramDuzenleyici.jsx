@@ -6,6 +6,7 @@ import { useGruplar } from "../hooks/useGruplar";
 import { programGorevSatirlari } from "../lib/studyPrograms";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import Modal from "./Modal";
 import ProgramdanEkle from "./ProgramdanEkle";
@@ -240,7 +241,7 @@ export default function ProgramDuzenleyici({ userId, students = [], color: c, on
 
   return (
     <Card id="bolum-program-kutuphane">
-      <SectionTitle title={`Program Kütüphanesi (${programlar.length})`} color={c.mid}
+      <SectionTitle simge={SIMGE.program} title={`Program Kütüphanesi (${programlar.length})`} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : (

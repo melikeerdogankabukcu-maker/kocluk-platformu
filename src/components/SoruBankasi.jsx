@@ -4,7 +4,7 @@ import { calistir } from "../lib/db";
 import { useTopics } from "../lib/TopicsContext";
 import { sayfaSayisi } from "../lib/icindekiler";
 import { sadelestir } from "../lib/konuEslestir";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import { isbnCoz, isbnYaz } from "../lib/isbn";
 import { kitapAra } from "../lib/kitapBilgisi";
 import { taramaVarMi } from "../lib/kodOkuyucu";
@@ -317,7 +317,7 @@ export default function SoruBankasi({ userId, students = [], color: c, rol = "te
 
   return (
     <Card id="bolum-soru-bankasi">
-      <SectionTitle title={`Soru Bankası${bankalar.length ? ` (${bankalar.length})` : ""}`}
+      <SectionTitle simge={SIMGE.kaynak} title={`Soru Bankası${bankalar.length ? ` (${bankalar.length})` : ""}`}
         color={c.mid} acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : yukleniyor ? (

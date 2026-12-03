@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import SifreSifirlaDugmesi from "./SifreSifirlaDugmesi";
 
@@ -316,7 +317,7 @@ export default function RolYonetimi({ userId, color: c }) {
       {/* Onay bekleyen hesap sayısı BAŞLIKTA. Önceden yalnızca kapalı
           karttaki düğmenin üstünde yazıyordu; kart katlanınca yöneticinin
           bekleyen kaydı görebileceği tek işaret ortadan kalkardı. */}
-      <SectionTitle
+      <SectionTitle simge={SIMGE.kullanici}
         title={`Kullanıcı Yönetimi${
           onayBekleyen > 0 ? ` · ${onayBekleyen} hesap onay bekliyor`
           : bekleyen.length > 0 ? ` · ${bekleyen.length} bekleyen talep` : ""}`}

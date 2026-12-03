@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { analizGetir, analizGonder } from "../lib/servisApi";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 
@@ -92,7 +92,7 @@ export default function Asistan({ students = null, color: c, baslik = "Asistan" 
 
   return (
     <Card id="bolum-asistan">
-      <SectionTitle title={`✨ ${baslik}`} color={c.mid}
+      <SectionTitle simge={SIMGE.yapayZeka} title={baslik} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : durum === null ? (

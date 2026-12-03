@@ -24,7 +24,7 @@ import { sekmeSahibi } from "../lib/bolumBaglam";
 // biri unutulunca iç içe iki kart çıkardı. Onun yerine Card bir bağlam
 // okuyor: bir Bolum'un içindeyse çerçevesini çizmiyor. Böylece alt
 // bileşenler hiç değişmeden hem tek başına hem sekme içinde çalışıyor.
-export default function Bolum({ baslik, sekmeler, color: c, id, varsayilan = 0 }) {
+export default function Bolum({ baslik, simge, sekmeler, color: c, id, varsayilan = 0 }) {
   // Boş sekmeler (yetkisi olmayan kullanıcıda gizlenenler) elenmeli,
   // yoksa tıklanınca boş bir bölüm açılırdı.
   const aktifSekmeler = sekmeler.filter(s => s && s.icerik);
@@ -60,8 +60,17 @@ export default function Bolum({ baslik, sekmeler, color: c, id, varsayilan = 0 }
         {baslik && (
           <h2 style={{
             margin: 0, marginBottom: tek ? 0 : BOSLUK.s,
+            display: "flex", alignItems: "center", gap: BOSLUK.s,
             fontSize: YAZI.vurgu, fontWeight: 700, color: RENK.metinBaslik,
-          }}>{baslik}</h2>
+          }}>
+            {/* Simge DEKORATİF: başlık metni zaten ne olduğunu söylüyor,
+                ekran okuyucuya emojinin adını da okutmak ("grafik yukarı
+                eğilimli grafik Gelişimim") tekrar olurdu. */}
+            {simge && (
+              <span aria-hidden="true" style={{ fontSize: YAZI.baslik, lineHeight: 1, flexShrink: 0 }}>{simge}</span>
+            )}
+            {baslik}
+          </h2>
         )}
 
         {!tek && (

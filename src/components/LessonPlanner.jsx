@@ -4,6 +4,7 @@ import { fmtTime, lessonStatusStyle, lessonTypeLabel, toDateStr,
   saatEkle, VARSAYILAN_DERS_DK } from "../lib/lessonHelpers";
 import { testOzetMetni } from "../lib/testHelpers";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import CalendarMonth from "./CalendarMonth";
 import Modal from "./Modal";
@@ -500,7 +501,7 @@ export default function LessonPlanner({ userId, role, counterparts, color: c,
           bir şey kalmadı; koç planladığı anda ders onaylı. */}
       {role === "teacher" && pendingForMe.length > 0 && (
         <Card>
-          <SectionTitle title={`Onayını Bekleyen Talepler (${pendingForMe.length})`} color={c.mid} />
+          <SectionTitle simge={SIMGE.bekleyen} title={`Onayını Bekleyen Talepler (${pendingForMe.length})`} color={c.mid} />
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {pendingForMe.map(renderLesson)}
           </div>
@@ -510,7 +511,7 @@ export default function LessonPlanner({ userId, role, counterparts, color: c,
       {/* Öğretmen: veli ödeme bildirimlerini onayla */}
       {role === "teacher" && paymentToConfirm.length > 0 && (
         <Card>
-          <SectionTitle title={`Ödeme Onayları (${paymentToConfirm.length})`} color={c.mid} />
+          <SectionTitle simge={SIMGE.odeme} title={`Ödeme Onayları (${paymentToConfirm.length})`} color={c.mid} />
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {paymentToConfirm.map(l => (
               <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 10, background: "#fafaf8" }}>
@@ -539,7 +540,7 @@ export default function LessonPlanner({ userId, role, counterparts, color: c,
 
       {/* Takvim */}
       <Card>
-        <SectionTitle title="Takvimim" color={c.mid} />
+        <SectionTitle simge={SIMGE.takvim} title="Takvimim" color={c.mid} />
 
         <button onClick={() => setShowForm(true)} style={{
           display: "block", marginBottom: 12, padding: "6px 12px", borderRadius: 99,

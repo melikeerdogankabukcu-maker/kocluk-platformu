@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { useTopics } from "../lib/TopicsContext";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Öğretmenin müfredat konularını yönettiği ekran (exam_topics tablosu).
@@ -132,7 +133,7 @@ export default function KonuYonetimi({ userId, color: c }) {
 
   return (
     <Card>
-      <SectionTitle title="Konu Yönetimi" color={c.mid}
+      <SectionTitle simge={SIMGE.konu} title="Konu Yönetimi" color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : (

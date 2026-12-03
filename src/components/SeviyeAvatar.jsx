@@ -4,6 +4,7 @@ import {
   seviyeHesapla, avatarDurumu, AVATAR_TURLERI, XP_ETIKET,
 } from "../lib/gamification";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Öğrencinin seviyesi, XP'si ve büyüttüğü avatarı.
@@ -49,7 +50,7 @@ export default function SeviyeAvatar({ studentId, color: c, salt = false, baslik
 
   return (
     <Card id="bolum-seviye">
-      <SectionTitle title={baslik} color={c.mid} />
+      <SectionTitle simge={SIMGE.seviye} title={baslik} color={c.mid} />
 
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         {/* Avatar */}

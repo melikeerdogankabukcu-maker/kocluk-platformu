@@ -9,7 +9,7 @@ import {
   tarihMetni, bugununGunu, hucreBloklari, ilerleme, sureMetni, blokAltBilgi,
   saatAraligi, sayacGecen,
 } from "../lib/calismaPlani";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import Modal from "./Modal";
@@ -199,7 +199,7 @@ export default function CalismaPlani({
 
   return (
     <Card id="bolum-plan">
-      <SectionTitle title={baslik} color={c.mid} acik={acik} onToggle={() => setAcik(v => !v)} />
+      <SectionTitle simge={SIMGE.plan} title={baslik} color={c.mid} acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {acik && (
         <div ref={kapRef} style={{ display: "flex", flexDirection: "column", gap: BOSLUK.m }}>

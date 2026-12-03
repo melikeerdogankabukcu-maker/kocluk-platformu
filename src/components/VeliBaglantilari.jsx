@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Veli ↔ öğrenci bağlarını elle yönetir.
@@ -105,7 +106,7 @@ export default function VeliBaglantilari({ userId, rol, color: c }) {
 
   return (
     <Card id="bolum-veli">
-      <SectionTitle title={`Veli Bağlantıları${baglar.length ? ` (${baglar.length})` : ""}`} color={c.mid}
+      <SectionTitle simge={SIMGE.veli} title={`Veli Bağlantıları${baglar.length ? ` (${baglar.length})` : ""}`} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : loading ? (

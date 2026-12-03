@@ -4,6 +4,7 @@ import { useMesajlar } from "../hooks/useMesajlar";
 import { odevDosyalari, yeniDosyaYolu, DOSYA_SINIRI, BOYUT_SINIRI_MB } from "../lib/odevDosyalari";
 import { listeyiKucult } from "../lib/gorselKucult";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import GuvenliBaglanti from "./GuvenliBaglanti";
 import GuvenliGorsel from "./GuvenliGorsel";
@@ -105,7 +106,7 @@ export default function Mesajlar({ userId, kisiler = [], color: c, baslik = "Mes
 
   return (
     <Card id="bolum-mesaj">
-      <SectionTitle
+      <SectionTitle simge={SIMGE.mesaj}
         title={`${baslik}${toplamOkunmamis > 0 ? ` (${toplamOkunmamis})` : ""}`}
         color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
