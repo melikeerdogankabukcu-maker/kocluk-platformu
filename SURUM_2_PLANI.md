@@ -355,6 +355,22 @@ gezinmeli. Tek rotada geri tuşu uygulamayı kapatıyor.
 
 ## 5. Modüllerin yeri değiştirilebilsin
 
+**Durum (3 Aralık): kuruldu.** `modul_sirasi` sütunu
+`kullanici_tercihleri`ne eklendi (göç: `modul_sirasi_migration.sql`),
+şeritteki "⇅ Sırala" düğmesi modülleri katlayıp yukarı/aşağı
+düğmeleriyle taşımaya açıyor, sıra her taşımada kaydediliyor.
+
+Sürükleme YAPILMADI, bilerek: sayfa başına en fazla dört modül var ve
+bu uzunlukta düğme sürüklemeden hızlı, klavyeyle de çalışıyor. Dokunmatikte
+sürükleme sayfa kaydırmasıyla çakıştığı için ayrıca iki ayrı yol yazmak
+gerekirdi. Listeler uzarsa yeniden değerlendirilir.
+
+Modül sütun ya da sayfa DEĞİŞTİRMİYOR, yalnız sırası değişiyor. Telefonda
+sayfanın bütün modülleri tek liste olduğu için bu bir kısıt değil; geniş
+ekranda sütun başına ayrı liste çıkıyor.
+
+Aşağısı özelliğin öncesinde yazılmış çözümleme:
+
 En küçük madde, çünkü iki parçası da hazır:
 
 - **Sürükleme** — `@dnd-kit/core` zaten bağımlı (`CalismaPlani.jsx`
