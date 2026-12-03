@@ -109,11 +109,14 @@ export const OGRENCI_SAYFALARI = [
   { id: "calisma",  ad: "Çalışma",  simge: "📚" },
   { id: "gelisim",  ad: "Gelişim",  simge: "📈" },
   { id: "iletisim", ad: "İletişim", simge: "💬" },
+  { id: "profil",   ad: "Profil",   simge: "👤" },
 ];
 
-// Koçta beş sayfa: profil ve yönetim ayrı duruyor. Öğrencilerin ya da
-// mesajların altına sıkıştırılsaydı koç kendi profilini (ve içindeki
-// hesap silmeyi) alakasız bir yerde arardı.
+// Koçta da beş sayfa ve sonuncusu yine profil. İki panelde aynı
+// yerde durması önemli: profil (ve içindeki hesap silme) öğrencide
+// sayfa, koçta açılır pencere olsaydı aynı şey iki ayrı yerde
+// aranırdı. Koçta sayfa yönetim sekmelerini de taşıyor, çünkü
+// yöneticinin kurum/kullanıcı/denetim işleri de "ayarlar" demek.
 export const KOC_SAYFALARI = [
   { id: "ogrenciler", ad: "Öğrenciler", simge: "👥" },
   { id: "planlama",   ad: "Planlama",   simge: "🗓️" },

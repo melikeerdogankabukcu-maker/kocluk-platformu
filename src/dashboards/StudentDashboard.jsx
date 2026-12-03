@@ -76,6 +76,11 @@ const OGRENCI_MODULLERI = [
 
   { id: "mesajlar",  sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
   { id: "asistan",   sayfa: "iletisim", sutun: "yan" },
+
+  // Profil tek başına bir sayfa: yanına koyacak ikinci bir şey yok
+  // ve hesap silme burada. Başka bir sayfanın altına sıkıştırılsaydı
+  // kullanıcı kendi bilgilerini alakasız bir yerde arardı.
+  { id: "profil",    sayfa: "profil",   sutun: "ana" },
 ];
 
 export default function StudentDashboard({ userId, userName }) {
@@ -96,7 +101,6 @@ export default function StudentDashboard({ userId, userName }) {
   // doldurulduğu için tanımı yukarıda olmak zorunda.
   const [veliler,         setVeliler]         = useState([]);
   const [profile,      setProfile]      = useState(null);
-  const [showProfileModal, setShowProfileModal] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [savingProfile,   setSavingProfile]   = useState(false);
   const [tamamlananlarAcik, setTamamlananlarAcik] = useState(false);
@@ -690,7 +694,7 @@ export default function StudentDashboard({ userId, userName }) {
                   yerinde. Girilmemişse hatırlatma olarak çıkıyor ve
                   doğrudan hedef alanlarının olduğu forma götürüyor. */}
               <SinavHedefi profil={profile} enIyiNet={enIyiNet} color={c}
-                onDuzenle={() => { setShowProfileForm(true); setShowProfileModal(true); }} />
+                onDuzenle={() => { setShowProfileForm(true); sayfayaGit("profil"); }} />
 
               {/* Haftanın sözü — istatistiklerin üstünde. Panele her
                   girişte görülen ama sıranın önüne geçmeyen bir yer. */}
@@ -1180,22 +1184,18 @@ export default function StudentDashboard({ userId, userName }) {
             icerik: <OkumaKartim userId={userId} color={c} /> },
         ]} />
     </>),
-  };
-
-
-  const moduller = modulleriSuz(
-    OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
-    { rol: "student" }
-  );
-  const serit = doluSayfalar(OGRENCI_SAYFALARI, moduller);
-  const { ana: anaModuller, yan: yanModuller } = sayfaModulleri(moduller, sayfa);
-  const ciz = (liste) => liste.map(m => <Fragment key={m.id}>{m.icerik}</Fragment>);
-
-  return (
-    <>
-            {/* Profil Modalı — hero'daki avatar butonuna basınca açılır */}
-            {showProfileModal && (
-              <Modal title="Profilim" onClose={() => { setShowProfileModal(false); setShowProfileForm(false); }}>
+    // ── PROFİL SAYFASI ────────────────────────────────────────
+    // Eskiden hero'daki avatar düğmesinin açtığı bir modaldı.
+    // Koç panelinde profil kendi sayfasında duruyor; iki panelde
+    // aynı şeyin iki ayrı yerde (biri sayfa, biri açılır pencere)
+    // aranmaması için öğrencide de sayfaya alındı.
+    //
+    // Düzenleme formu yine aynı yerde kalıyor: `showProfileForm`
+    // görüntüleme ile form arasında geçiş yapıyor, sayfa değişmiyor.
+    // Form uzun; modal yüksekliğinde değil sayfada daha rahat.
+    "profil": (<>
+        <Card>
+          <SectionTitle title="Profilim" />
               {/* Gizli dosya seçici — "Fotoğraf ekle" düğmesi bunu tetikliyor */}
               <input ref={fotoInputRef} type="file" accept="image/*" onChange={fotoSec}
                 style={{ display: "none" }} />
@@ -1452,8 +1452,21 @@ export default function StudentDashboard({ userId, userName }) {
                   doldururken "hesabı sil" düğmesi yanlış yere basma
                   riski. */}
               {!showProfileForm && <HesabiSil />}
-              </Modal>
-            )}
+        </Card>
+    </>),
+  };
+
+
+  const moduller = modulleriSuz(
+    OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
+    { rol: "student" }
+  );
+  const serit = doluSayfalar(OGRENCI_SAYFALARI, moduller);
+  const { ana: anaModuller, yan: yanModuller } = sayfaModulleri(moduller, sayfa);
+  const ciz = (liste) => liste.map(m => <Fragment key={m.id}>{m.icerik}</Fragment>);
+
+  return (
+    <>
             {showProgressModal && (
               <Modal title="Konu İlerlemesi" onClose={() => setShowProgressModal(false)}>
                 {loading ? <div style={{ fontSize: 13, color: "#aaa", padding: "12px 0" }}>Yükleniyor...</div>
@@ -1484,7 +1497,7 @@ export default function StudentDashboard({ userId, userName }) {
                     {!profileComplete && <AlertChip type="warn" text="Profilini tamamla 👤" />}
                   </div>
                 </div>
-                <button onClick={() => { setShowProfileForm(false); setShowProfileModal(true); }} title="Profilim" style={{
+                <button onClick={() => { setShowProfileForm(false); sayfayaGit("profil"); }} title="Profilim" style={{
                   width: 64, borderRadius: 16, background: "transparent",
                   border: "none", cursor: "pointer", padding: 0, flexShrink: 0,
                   display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
