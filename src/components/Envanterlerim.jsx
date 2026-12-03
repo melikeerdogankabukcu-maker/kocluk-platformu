@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { ENVANTERLER, envanterBul } from "../lib/envanterler";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import EnvanterDoldur from "./EnvanterDoldur";
@@ -77,7 +77,7 @@ export default function Envanterlerim({ userId, color: c, baslik = "Gelişim Env
   return (
     <>
       <Card id="bolum-envanter">
-        <SectionTitle title={baslik} color={c.mid} />
+        <SectionTitle simge={SIMGE.envanter} title={baslik} color={c.mid} />
 
         {yukleniyor ? (
           <div style={{ fontSize: YAZI.ikincil, color: RENK.metinSoluk }}>Yükleniyor...</div>

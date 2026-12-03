@@ -55,3 +55,66 @@ export const YAZI = {
 
 // Sayfanın iki bloğa ayrıldığı eşik. Altında tek sütun.
 export const IKI_BLOK_ESIGI = 1040;
+
+// ── SİMGE SÖZLÜĞÜ ───────────────────────────────────────────────
+// Kart başlıklarının ve sayfa şeridinin simgeleri.
+//
+// Tek yerde duruyor çünkü işin asıl amacı TUTARLILIK: "gelişim" koç
+// panelinde de öğrenci panelinde de aynı simgeyi almalı. Çağrı
+// yerlerine tek tek emoji yazılsaydı aynı şey üç dosyada üç farklı
+// simgeyle çıkar ve bir süre sonra kimse hangisinin doğru olduğunu
+// bilemezdi.
+//
+// AYNI DEĞERİN BİRDEN FAZLA ANAHTARDA OLMASI NORMAL: anahtar anlamı,
+// değer çizimi söylüyor. "Ölçme" sayfası ile "grafik" bölümü bugün
+// aynı simgeyi kullanıyor; biri değişmek istediğinde diğerine
+// dokunulmuyor. Anahtarları birleştirsek bu ayrım kaybolurdu.
+//
+// Emoji kullanılıyor, SVG değil: platform kendi setini çiziyor, yani
+// ek dosya inmiyor, koyu/açık tema için ayrı sürüm gerekmiyor ve
+// yazıyla aynı satıra oturuyor.
+export const SIMGE = {
+  // Sayfalar
+  bugun:       "🏠",
+  calisma:     "📚",
+  gelisim:     "📈",
+  iletisim:    "💬",
+  profil:      "👤",
+  ogrenciler:  "👥",
+  planlama:    "🗓️",
+  olcme:       "📊",
+  yonetim:     "⚙️",
+
+  // Bölüm ve kart başlıkları
+  basari:      "🏆",
+  grafik:      "📊",
+  baglanti:    "🤝",
+  veli:        "👪",
+  takvim:      "🗓️",
+  plan:        "📋",
+  program:     "🗃️",
+  konu:        "🗂️",
+  kurum:       "🏫",
+  kullanici:   "🔑",
+  denetim:     "🛡️",
+  mesaj:       "💬",
+  grup:        "👥",
+  gorev:       "✅",
+  test:        "✏️",
+  sinav:       "📝",
+  okuma:       "📖",
+  envanter:    "🧭",
+  kaynak:      "📚",
+  hafta:       "📅",
+  odeme:       "💳",
+  bekleyen:    "⏳",
+  seviye:      "⭐",
+  sure:        "⏱️",
+  seri:        "🔥",
+  dogruluk:    "🎯",
+  dagilim:     "🧩",
+
+  // Yapay zekânın ürettiği her şey aynı simgeyi taşıyor: kullanıcı
+  // neyin kendi verisi, neyin model çıktısı olduğunu baştan görsün.
+  yapayZeka:   "✨",
+};

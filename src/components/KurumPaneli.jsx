@@ -4,7 +4,7 @@ import { calistir } from "../lib/db";
 import { imzaliUrl } from "../lib/depo";
 import { gorseliKucult } from "../lib/gorselKucult";
 import { dosyaGecerli } from "../lib/soruSayfasi";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 
@@ -109,7 +109,7 @@ function KurumYoneticiPaneli({ color: c, baslik, kurum }) {
 
   return (
     <Card id="bolum-kurum">
-      <SectionTitle title={baslik} color={c.mid} />
+      <SectionTitle simge={SIMGE.kurum} title={baslik} color={c.mid} />
 
       {yukleniyor ? (
         <div style={{ fontSize: YAZI.ikincil, color: RENK.metinSoluk }}>Yükleniyor...</div>
@@ -285,7 +285,7 @@ function KurumUyeGorunumu({ color: c, kurum, baslik }) {
 
   return (
     <Card id="bolum-kurum">
-      <SectionTitle title={baslik} color={c.mid} />
+      <SectionTitle simge={SIMGE.kurum} title={baslik} color={c.mid} />
 
       <div style={{
         padding: "11px 13px", borderRadius: KOSE.m, background: c.light,

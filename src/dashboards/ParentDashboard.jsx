@@ -10,6 +10,7 @@ import { fmtTime, lessonStatusStyle, lessonTypeLabel } from "../lib/lessonHelper
 import { useAnaliz } from "../hooks/useAnaliz";
 import { useLessons } from "../hooks/useLessons";
 import Card from "../components/Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "../components/SectionTitle";
 import StatCard from "../components/StatCard";
 import ProgressBar from "../components/ProgressBar";
@@ -294,7 +295,7 @@ export default function ParentDashboard({ userId, userName }) {
                 const stil = genelDegerlendirmeStil(gd.durum);
                 return (
                   <Card>
-                    <SectionTitle title="Genel Değerlendirme" color={c.mid} />
+                    <SectionTitle simge={SIMGE.yapayZeka} title="Genel Değerlendirme" color={c.mid} />
                     <div style={{
                       padding: "14px 16px", borderRadius: 12,
                       background: stil.bg, border: `1px solid ${stil.renk}22`,
@@ -332,14 +333,14 @@ export default function ParentDashboard({ userId, userName }) {
 
         {/* Takvim — velinin en sık baktığı yer */}
               <Card id="bolum-ders">
-                <SectionTitle title="Ders Takvimi" color={c.mid} />
+                <SectionTitle simge={SIMGE.takvim} title="Ders Takvimi" color={c.mid} />
                 <CalendarMonth lessons={lessons} tasks={tasks} programItems={programOgeleri}
                   color={c} renderLesson={renderLesson} renderTask={renderTask} renderProgram={renderProgramOge} />
               </Card>
 
               {/* Son görevler */}
               <Card>
-                <SectionTitle title={`${child.full_name.split(" ")[0]}'in Görevleri`} color={c.mid} />
+                <SectionTitle simge={SIMGE.gorev} title={`${child.full_name.split(" ")[0]}'in Görevleri`} color={c.mid} />
                 {tasks.length === 0 ? (
                   <div style={{ fontSize: 13, color: "#aaa", padding: "12px 0", textAlign: "center" }}>Henüz görev atanmadı 📭</div>
                 ) : tasks.slice(0, 6).map((t, i) => (
@@ -376,13 +377,13 @@ export default function ParentDashboard({ userId, userName }) {
         {/* Çocuğun gelişimi tek bölümde: hafta hafta seri, sınav analizi
             ve konu ilerlemesi aynı soruyu farklı açılardan yanıtlıyor —
             üçü ayrı kart olarak alt alta durmasın. */}
-        <Bolum baslik="Gelişim" color={c} sekmeler={[
+        <Bolum simge={SIMGE.gelisim} baslik="Gelişim" color={c} sekmeler={[
           { ad: "Haftalık", icerik: <HaftalikOzet studentId={child.id} color={c} baslik="Haftalık Gelişim" /> },
           { ad: "Sınav Analizi", id: "bolum-sinav",
             icerik: <div id="bolum-sinav"><SinavAnalizi studentId={child.id} color={c} baslik={`${child.full_name.split(" ")[0]} — Sınav Analizi`} /></div> },
           { ad: "Konu İlerlemesi", icerik: (
                   <Card>
-                    <SectionTitle title="Konu ilerlemesi" color={c.mid} />
+                    <SectionTitle simge={SIMGE.gelisim} title="Konu ilerlemesi" color={c.mid} />
                     {progressList.length === 0 ? (
                       <div style={{ fontSize: 13, color: "#aaa", padding: "12px 0", textAlign: "center" }}>Henüz ilerleme kaydedilmedi 📊</div>
                     ) : progressList.map(p => (
@@ -398,7 +399,7 @@ export default function ParentDashboard({ userId, userName }) {
           ) },
         ]} />
 
-        <Bolum baslik="Başarılar" color={c} sekmeler={[
+        <Bolum simge={SIMGE.basari} baslik="Başarılar" color={c} sekmeler={[
           { ad: "Seviye", icerik: <SeviyeAvatar studentId={child.id} color={c} salt baslik={`${child.full_name.split(" ")[0]} — Seviye`} /> },
           { ad: "Rozetler", id: "bolum-rozet",
             icerik: <div id="bolum-rozet"><Rozetler studentId={child.id} color={c} baslik={`${child.full_name.split(" ")[0]} — Rozetler`} /></div> },
@@ -407,7 +408,7 @@ export default function ParentDashboard({ userId, userName }) {
 
               {/* Ödeme Durumu */}
               <Card id="bolum-odeme">
-                <SectionTitle title="Ödeme Durumu" color={c.mid} />
+                <SectionTitle simge={SIMGE.odeme} title="Ödeme Durumu" color={c.mid} />
                 <div style={{ display: "flex", gap: 10, marginBottom: completedLessons.length ? 14 : 0 }}>
                   <StatCard label="Yapılan ders" value={completedLessons.length}     sub="toplam" color={c.mid} />
                   <StatCard label="Ödenen"       value={paidCount}                   sub="ders"   color={c.mid} />

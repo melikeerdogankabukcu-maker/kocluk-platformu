@@ -15,6 +15,7 @@ import { testOzeti, testOzetMetni } from "../lib/testHelpers";
 import { fmtTime } from "../lib/lessonHelpers";
 import { useAnaliz } from "../hooks/useAnaliz";
 import Card from "../components/Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "../components/SectionTitle";
 import StatCard from "../components/StatCard";
 import TaskItem from "../components/TaskItem";
@@ -737,7 +738,7 @@ export default function StudentDashboard({ userId, userName }) {
     </>),
     "test-ekle": (<>
               <Card id="bolum-test">
-                <SectionTitle title="Test Çözdüm" color={c.mid} />
+                <SectionTitle simge={SIMGE.test} title="Test Çözdüm" color={c.mid} />
                 {!showTestForm ? (
                   <button onClick={() => { testFormuKapat(); setShowTestForm(true); }} style={{ width: "100%", padding: "11px 0", borderRadius: 12, border: `1.5px dashed ${c.mid}`, background: "transparent", color: c.mid, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
                     + Test Ekle
@@ -984,7 +985,7 @@ export default function StudentDashboard({ userId, userName }) {
         {/* Gelişimim: hafta hafta seri, sınav analizi, konu ilerlemesi
             ve akıllı analiz aynı soruyu farklı açılardan yanıtlıyor —
             dördü ayrı kart olarak alt alta durmasın. */}
-        <Bolum baslik="Gelişimim" color={c} sekmeler={[
+        <Bolum simge={SIMGE.gelisim} baslik="Gelişimim" color={c} sekmeler={[
           { ad: "Haftalık", icerik: <HaftalikOzet studentId={userId} color={c} baslik="Haftalık Gelişimim" /> },
           { ad: "Sınav Analizi", id: "bolum-sinav",
             icerik: <div id="bolum-sinav"><SinavAnalizi studentId={userId} color={c} /></div> },
@@ -1007,7 +1008,7 @@ export default function StudentDashboard({ userId, userName }) {
           ) },
           { ad: "Akıllı Analiz", icerik: analiz ? (
             <Card>
-                      <SectionTitle title="Akıllı Analiz" color={c.mid} />
+                      <SectionTitle simge={SIMGE.yapayZeka} title="Akıllı Analiz" color={c.mid} />
 
                       {/* Genel değerlendirme: çaba (görev tamamlama) + sonuç (sınav trendi) birleşimi */}
                       {analiz.genel_degerlendirme && (() => {
@@ -1131,7 +1132,7 @@ export default function StudentDashboard({ userId, userName }) {
         {/* Çalışma grafikleri — dördü ayrı ayrı kart olsaydı yan blok
             dört kart uzardı; aynı soruyu farklı açılardan yanıtladıkları
             için tek bölümde sekme sekme duruyorlar. */}
-        <Bolum baslik="Çalışma Grafiklerim" color={c} id="bolum-grafik" sekmeler={[
+        <Bolum simge={SIMGE.grafik} baslik="Çalışma Grafiklerim" color={c} id="bolum-grafik" sekmeler={[
           { ad: "Çalışma süresi", icerik: <CalismaSuresiGrafigi studentId={userId} color={c} /> },
           { ad: "Haftalık soru", icerik: <HaftalikSoruGrafigi tests={testSessions} color={c} /> },
           { ad: "Serim",         icerik: <CalismaSerisi tests={testSessions} tasks={tasks} color={c} /> },
@@ -1140,7 +1141,7 @@ export default function StudentDashboard({ userId, userName }) {
         ]} />
     </>),
     "basarilar": (<>
-        <Bolum baslik="Başarılarım" color={c} sekmeler={[
+        <Bolum simge={SIMGE.basari} baslik="Başarılarım" color={c} sekmeler={[
           { ad: "Seviyem", icerik: <SeviyeAvatar studentId={userId} color={c} /> },
           { ad: "Rozetlerim", id: "bolum-rozet",
             icerik: <div id="bolum-rozet"><Rozetler studentId={userId} color={c} /></div> },
@@ -1162,7 +1163,7 @@ export default function StudentDashboard({ userId, userName }) {
         </div>
     </>),
     "kaynaklar": (<>
-        <Bolum baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
+        <Bolum simge={SIMGE.baglanti} baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
           { ad: "Koçlarım", icerik: <div id="bolum-baglanti"><BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} /></div> },
           { ad: "Haftalık Program", icerik: <HaftalikProgram tasks={tasks} programOgeleri={programOgeleri}
               planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart" /> },
@@ -1195,7 +1196,7 @@ export default function StudentDashboard({ userId, userName }) {
     // Form uzun; modal yüksekliğinde değil sayfada daha rahat.
     "profil": (<>
         <Card>
-          <SectionTitle title="Profilim" />
+          <SectionTitle simge={SIMGE.profil} title="Profilim" />
               {/* Gizli dosya seçici — "Fotoğraf ekle" düğmesi bunu tetikliyor */}
               <input ref={fotoInputRef} type="file" accept="image/*" onChange={fotoSec}
                 style={{ display: "none" }} />

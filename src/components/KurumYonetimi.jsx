@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Kurum yönetimi — yalnızca platform yöneticisi.
@@ -116,7 +117,7 @@ export default function KurumYonetimi({ color: c }) {
 
   return (
     <Card id="bolum-kurum">
-      <SectionTitle title={`Kurumlar${kurumlar.length ? ` (${kurumlar.length})` : ""}`} color={c.mid}
+      <SectionTitle simge={SIMGE.kurum} title={`Kurumlar${kurumlar.length ? ` (${kurumlar.length})` : ""}`} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : loading ? (

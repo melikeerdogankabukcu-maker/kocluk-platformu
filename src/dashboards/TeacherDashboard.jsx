@@ -31,6 +31,7 @@ import { useGruplar } from "../hooks/useGruplar";
 import ProgramDuzenleyici from "../components/ProgramDuzenleyici";
 import { useAnalizCache } from "../hooks/useAnaliz";
 import Card from "../components/Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "../components/SectionTitle";
 import StatCard from "../components/StatCard";
 import AlertChip from "../components/AlertChip";
@@ -493,7 +494,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
   // o sekmeyi hiç göstermiyor.
   const sonTestKarti = recentTests.length > 0 ? (
     <Card id="bolum-test">
-              <SectionTitle title={`Son Çözülen Testler (${recentTests.length})`} color={c.mid} />
+              <SectionTitle simge={SIMGE.test} title={`Son Çözülen Testler (${recentTests.length})`} color={c.mid} />
               {recentTests.map((t, i) => {
                 const student = students.find(s => s.id === t.student_id);
                 const oran = t.question_count > 0 ? Math.round((t.correct_count / t.question_count) * 100) : null;
@@ -562,7 +563,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
         {/* Öğrenciler — panelin ana işi, geniş blokta */}
               {/* Öğrenci listesi */}
               <Card id="bolum-ogrenciler">
-                <SectionTitle title="Öğrenci durumu" action="+ Görev Ata"
+                <SectionTitle simge={SIMGE.gorev} title="Öğrenci durumu" action="+ Görev Ata"
                   onAction={gorevAtamayaBasla} color={c.mid} />
                 {loading ? (
                   <div style={{ fontSize: 13, color: "#aaa", padding: "12px 0" }}>Yükleniyor...</div>
@@ -1112,7 +1113,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
         {/* Aynı alana ait üç kart tek bölümde: kim benim öğrencim,
             velisi kim, hangi grupta. Önceden üçü ayrı ayrı alt alta
             duruyordu. */}
-        <Bolum baslik="Bağlantılar" color={c} id="bolum-baglanti" sekmeler={[
+        <Bolum simge={SIMGE.baglanti} baslik="Bağlantılar" color={c} id="bolum-baglanti" sekmeler={[
           { ad: "Öğrencilerim",
             icerik: bagKurulabilir
               ? <BaglantiYonetimi userId={userId} rol="teacher" color={c} onDegisti={loadData} />
@@ -1123,7 +1124,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
     </>),
     "olcme": (<>
         {/* Ölçme: sınav girişi, haftalık seri ve son testler aynı alan */}
-        <Bolum baslik="Sınav ve Gelişim" color={c} sekmeler={[
+        <Bolum simge={SIMGE.gelisim} baslik="Sınav ve Gelişim" color={c} sekmeler={[
           { ad: "Sınav Gir", id: "bolum-sinav",
             icerik: <div id="bolum-sinav"><SinavGirisFormu students={students} profileMap={profileMap} color={c} onKaydedildi={loadData} /></div> },
           { ad: "Haftalık Gelişim",
@@ -1145,7 +1146,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
         <OdevOnerisi userId={userId} students={students} color={c} onAtandi={loadData} />
     </>),
     "icerik": (<>
-        <Bolum baslik="İçerik" color={c} sekmeler={[
+        <Bolum simge={SIMGE.kaynak} baslik="İçerik" color={c} sekmeler={[
           { ad: "Programlar", icerik: <ProgramDuzenleyici userId={userId} students={students} color={c}
               onPlanaAktarildi={() => { setPlanSurumu(v => v + 1); planlariTazele(); }} /> },
           { ad: "Müfredat", icerik: <KonuYonetimi userId={userId} color={c} /> },
@@ -1171,7 +1172,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
         {/* Profil herkeste, yönetim sekmeleri yalnızca yöneticide.
             Bolum boş sekmeleri eliyor: koçta tek sekmeli, yöneticide
             dört sekmeli bir kart olarak çıkıyor. */}
-        <Bolum baslik="Profil ve Yönetim" color={c} sekmeler={[
+        <Bolum simge={SIMGE.yonetim} baslik="Profil ve Yönetim" color={c} sekmeler={[
           { ad: "Profilim", icerik: <OgretmenProfili userId={userId} color={c} /> },
           { ad: "Kurumum", id: "bolum-kurum",
             icerik: kurum.kurumGorunsun ? <KurumPaneli color={c} kurum={kurum} /> : null },

@@ -3,7 +3,7 @@ import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { imzaliUrlListesi } from "../lib/depo";
 import { sureMetni, kalanGun, ilerlemeYuzdesi, gunlukHedef } from "../lib/okuma";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import GuvenliGorsel from "./GuvenliGorsel";
@@ -73,7 +73,7 @@ export default function OkumaKartim({ userId, color: c, baslik = "Okuma" }) {
 
   return (
     <Card id="bolum-okuma">
-      <SectionTitle title={baslik} color={c.mid} />
+      <SectionTitle simge={SIMGE.okuma} title={baslik} color={c.mid} />
 
       {yukleniyor ? (
         <div style={{ fontSize: YAZI.ikincil, color: RENK.metinSoluk }}>Yükleniyor...</div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import SifreSifirlaDugmesi from "./SifreSifirlaDugmesi";
 
@@ -114,7 +115,7 @@ export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
 
   return (
     <Card>
-      <SectionTitle
+      <SectionTitle simge={SIMGE.baglanti}
         title={`${baslik}${onayli.length ? ` (${onayli.length})` : ""}${gelen.length ? ` · ${gelen.length} istek` : ""}`}
         color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />

@@ -27,6 +27,11 @@
 //
 // Panel, hangi hedef kimliğinin hangi sayfada olduğunu buraya yazıyor;
 // `bolumeGit` önce sayfayı açıyor, sonra sekmeyi, sonra kaydırıyor.
+// Simgeler tek sozlukten: kart baslıklarıyla aynı yerden okunuyor,
+// yoksa "gelişim" sayfa şeridinde bir, kart başlığında başka bir
+// simgeyle çıkabilirdi.
+import { SIMGE } from "./tasarim";
+
 export const sayfaSahibi = new Map();   // hedefId -> sayfayı açan fonksiyon
 
 export function modulSayfasiniAc(hedefId) {
@@ -105,11 +110,11 @@ export function doluSayfalar(sayfalar, moduller) {
 // sekme başına ~75 piksel bırakıyor, "Öğrenciler" oraya sığan en uzun
 // kelime. Daha uzun bir etiket üç nokta ile kesilir.
 export const OGRENCI_SAYFALARI = [
-  { id: "bugun",    ad: "Bugün",    simge: "🏠" },
-  { id: "calisma",  ad: "Çalışma",  simge: "📚" },
-  { id: "gelisim",  ad: "Gelişim",  simge: "📈" },
-  { id: "iletisim", ad: "İletişim", simge: "💬" },
-  { id: "profil",   ad: "Profil",   simge: "👤" },
+  { id: "bugun",    ad: "Bugün",    simge: SIMGE.bugun },
+  { id: "calisma",  ad: "Çalışma",  simge: SIMGE.calisma },
+  { id: "gelisim",  ad: "Gelişim",  simge: SIMGE.gelisim },
+  { id: "iletisim", ad: "İletişim", simge: SIMGE.iletisim },
+  { id: "profil",   ad: "Profil",   simge: SIMGE.profil },
 ];
 
 // Koçta da beş sayfa ve sonuncusu yine profil. İki panelde aynı
@@ -118,9 +123,9 @@ export const OGRENCI_SAYFALARI = [
 // aranırdı. Koçta sayfa yönetim sekmelerini de taşıyor, çünkü
 // yöneticinin kurum/kullanıcı/denetim işleri de "ayarlar" demek.
 export const KOC_SAYFALARI = [
-  { id: "ogrenciler", ad: "Öğrenciler", simge: "👥" },
-  { id: "planlama",   ad: "Planlama",   simge: "🗓️" },
-  { id: "olcme",      ad: "Ölçme",      simge: "📊" },
-  { id: "iletisim",   ad: "İletişim",   simge: "💬" },
-  { id: "yonetim",    ad: "Profil",     simge: "⚙️" },
+  { id: "ogrenciler", ad: "Öğrenciler", simge: SIMGE.ogrenciler },
+  { id: "planlama",   ad: "Planlama",   simge: SIMGE.planlama },
+  { id: "olcme",      ad: "Ölçme",      simge: SIMGE.olcme },
+  { id: "iletisim",   ad: "İletişim",   simge: SIMGE.iletisim },
+  { id: "yonetim",    ad: "Profil",     simge: SIMGE.yonetim },
 ];

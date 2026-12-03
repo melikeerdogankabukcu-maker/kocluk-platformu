@@ -8,6 +8,7 @@ import { genelDegerlendirmeStil } from "../lib/analizHelpers";
 import { seviyeHesapla } from "../lib/gamification";
 import { rozetBilgi } from "../lib/badges";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import Modal from "./Modal";
 
@@ -137,7 +138,7 @@ export default function VeliRaporu({ studentId, studentName, color: c, baslik = 
         }}>📄 Çalışma Kaydı</button>
       ) : (
         <Card id="bolum-rapor">
-          <SectionTitle title={baslik} color={c.mid} />
+          <SectionTitle simge={SIMGE.veli} title={baslik} color={c.mid} />
           <button onClick={() => setAcik(true)} style={{
             width: "100%", padding: "11px 0", borderRadius: 12,
             border: `1.5px dashed ${c.mid}`, background: "transparent",

@@ -9,6 +9,23 @@ listede tıkanmaların çoğu kod değil: izin, hesap, bütçe ve karar.
 
 ---
 
+## ✅ 3 Aralık 2026'da bitenler
+
+**Öğrenci profili de kendi sayfasında.** Koçta profil beşinci sayfaydı,
+öğrencide hero'daki avatar düğmesinin açtığı bir modal. Aynı şeyin iki
+panelde iki ayrı yerde aranmaması için öğrencide de sayfaya alındı; iki
+panel de beş sayfa ve sonuncusu her ikisinde profil. Hesap silme
+profilin içinde kaldı.
+
+**Bölüm başlıkları simgeli.** `tasarim.js` içinde bir simge sözlüğü
+(`SIMGE`, 37 anahtar) var; 10 bölüm kartı ve 51 kart başlığı oradan
+okuyor, sayfa şeridi de aynı sözlükten. Tek yerde durmasının sebebi
+tutarlılık: "gelişim" koç panelinde de öğrencide de aynı simgeyi
+alıyor. Sekme içindeki başlıklara simge BİLEREK konmuyor — oradaki
+başlık küçük, soluk ve büyük harf, yani kasıtlı olarak geri çekilmiş.
+
+---
+
 ## ✅ 2 Aralık 2026'da bitenler
 
 **Karalama sunucuya kaydediliyor.** `oturum_karalamalari` tablosu
@@ -20,9 +37,9 @@ kalmadı.** Kalan parça mağaza engeli değil: koç tarafında salt okunur
 gösterim (bkz. `YOL_HARITASI.md` 4.5).
 
 **Modül kaydı + sayfa gezinmesi.** İki panel de tek ekrandı; bölümler
-sayfalara dağıldı — öğrencide dört (Bugün / Çalışma / Gelişim /
-İletişim), koçta beş (Öğrenciler / Planlama / Ölçme / İletişim /
-Profil). `src/lib/moduller.js` her bölümü bir kayıt satırı yapıyor;
+sayfalara dağıldı — öğrencide Bugün / Çalışma / Gelişim / İletişim,
+koçta Öğrenciler / Planlama / Ölçme / İletişim / Profil (profil
+öğrenciye 3 Aralık'ta eklendi). `src/lib/moduller.js` her bölümü bir kayıt satırı yapıyor;
 sürüm 2'nin 5 (sıralama) ve 1 (paketler) maddeleri aynı listeden
 okuyacak. Android geri tuşu artık uygulamadan çıkmıyor, önceki
 sayfaya dönüyor. Veli paneli tek sayfa kaldı (454 satır, bölünmesi

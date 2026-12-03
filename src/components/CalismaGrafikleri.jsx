@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 
 // Öğrenciyi kendi ilerlemesiyle karşılaştıran dört görsel.
 //
@@ -77,7 +77,7 @@ export function HaftalikSoruGrafigi({ tests = [], color: c, hafta = 10 }) {
   if (toplam === 0) {
     return (
       <Card>
-        <SectionTitle title="Haftalık çözülen soru" color={c.mid} />
+        <SectionTitle simge={SIMGE.grafik} title="Haftalık çözülen soru" color={c.mid} />
         {bosDurum("Test eklemeye başlayınca haftaların burada yan yana görünecek.")}
       </Card>
     );
@@ -89,7 +89,7 @@ export function HaftalikSoruGrafigi({ tests = [], color: c, hafta = 10 }) {
 
   return (
     <Card>
-      <SectionTitle title="Haftalık çözülen soru" color={c.mid} />
+      <SectionTitle simge={SIMGE.grafik} title="Haftalık çözülen soru" color={c.mid} />
 
       {/* Tek cümlelik özet: grafiği okumadan da cevabı versin */}
       <div style={{
@@ -184,7 +184,7 @@ export function CalismaSerisi({ tests = [], tasks = [], color: c, gun = 28 }) {
   if (gunler.size === 0) {
     return (
       <Card>
-        <SectionTitle title="Çalışma serim" color={c.mid} />
+        <SectionTitle simge={SIMGE.seri} title="Çalışma serim" color={c.mid} />
         {bosDurum("Görev tamamladıkça ve test ekledikçe serin burada birikecek.")}
       </Card>
     );
@@ -194,7 +194,7 @@ export function CalismaSerisi({ tests = [], tasks = [], color: c, gun = 28 }) {
 
   return (
     <Card>
-      <SectionTitle title="Çalışma serim" color={c.mid} />
+      <SectionTitle simge={SIMGE.seri} title="Çalışma serim" color={c.mid} />
 
       <div style={{ display: "flex", gap: BOSLUK.s, marginBottom: BOSLUK.l }}>
         <div style={{ flex: 1, background: c.light, borderRadius: KOSE.m, padding: "12px 14px" }}>
@@ -277,7 +277,7 @@ export function DogrulukTrendi({ tests = [], color: c, hafta = 10 }) {
   if (noktalar.length < 2) {
     return (
       <Card>
-        <SectionTitle title="Doğruluk trendim" color={c.mid} />
+        <SectionTitle simge={SIMGE.dogruluk} title="Doğruluk trendim" color={c.mid} />
         {bosDurum(noktalar.length === 0
           ? "Doğru sayısı girilmiş test eklendikçe trend oluşacak."
           : "Trend için en az iki farklı hafta gerekiyor — bir hafta daha kayıt gir.")}
@@ -302,7 +302,7 @@ export function DogrulukTrendi({ tests = [], color: c, hafta = 10 }) {
 
   return (
     <Card>
-      <SectionTitle title="Doğruluk trendim" color={c.mid} />
+      <SectionTitle simge={SIMGE.dogruluk} title="Doğruluk trendim" color={c.mid} />
 
       <div style={{ fontSize: YAZI.ikincil, color: RENK.metinIkincil, marginBottom: BOSLUK.m, lineHeight: 1.5 }}>
         Son hafta <b style={{ color: c.text }}>%{son.oran}</b> doğruluk.{" "}
@@ -364,7 +364,7 @@ export function DersDagilimi({ tests = [], color: c, ustSinir = 7 }) {
   if (satirlar.length === 0) {
     return (
       <Card>
-        <SectionTitle title="Ders dağılımım" color={c.mid} />
+        <SectionTitle simge={SIMGE.dagilim} title="Ders dağılımım" color={c.mid} />
         {bosDurum("Ders seçilmiş test eklendikçe hangi derse ne kadar çalıştığın burada görünecek.")}
       </Card>
     );
@@ -382,7 +382,7 @@ export function DersDagilimi({ tests = [], color: c, ustSinir = 7 }) {
 
   return (
     <Card>
-      <SectionTitle title="Ders dağılımım" color={c.mid} />
+      <SectionTitle simge={SIMGE.dagilim} title="Ders dağılımım" color={c.mid} />
 
       <div style={{ fontSize: YAZI.ikincil, color: RENK.metinIkincil, marginBottom: BOSLUK.m, lineHeight: 1.5 }}>
         Toplam <b style={{ color: c.text }}>{genelToplam}</b> soru,{" "}
@@ -457,14 +457,14 @@ export function CalismaSuresiGrafigi({ studentId, color: c, hafta = 8 }) {
   }, [studentId, hafta]);
 
   if (satirlar === null) {
-    return <Card><SectionTitle title="Çalışma sürem" color={c.mid} />{bosDurum("Yükleniyor...")}</Card>;
+    return <Card><SectionTitle simge={SIMGE.sure} title="Çalışma sürem" color={c.mid} />{bosDurum("Yükleniyor...")}</Card>;
   }
 
   const planli = satirlar.filter(r => (r.plan_blok ?? 0) > 0 || (r.calisilan_dk ?? 0) > 0);
   if (planli.length === 0) {
     return (
       <Card>
-        <SectionTitle title="Çalışma sürem" color={c.mid} />
+        <SectionTitle simge={SIMGE.sure} title="Çalışma sürem" color={c.mid} />
         {bosDurum("Çalışma planındaki blokları işaretleyip süreni girdikçe haftaların burada birikecek.")}
       </Card>
     );
@@ -477,7 +477,7 @@ export function CalismaSuresiGrafigi({ studentId, color: c, hafta = 8 }) {
 
   return (
     <Card>
-      <SectionTitle title="Çalışma sürem" color={c.mid} />
+      <SectionTitle simge={SIMGE.sure} title="Çalışma sürem" color={c.mid} />
 
       <div style={{ fontSize: YAZI.ikincil, color: RENK.metinIkincil, marginBottom: BOSLUK.m, lineHeight: 1.5 }}>
         {uyum != null ? (

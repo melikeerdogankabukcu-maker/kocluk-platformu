@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useGruplar } from "../hooks/useGruplar";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 const RENKLER = ["#5B8DEF", "#E0A526", "#9B59B6", "#1A6B3C", "#E24B4A", "#4A5B73"];
@@ -57,7 +58,7 @@ export default function GrupYonetimi({ userId, students, color: c, onDegisti }) 
 
   return (
     <Card id="bolum-grup">
-      <SectionTitle title={`Gruplar${gruplar.length ? ` (${gruplar.length})` : ""}`} color={c.mid}
+      <SectionTitle simge={SIMGE.grup} title={`Gruplar${gruplar.length ? ` (${gruplar.length})` : ""}`} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : (

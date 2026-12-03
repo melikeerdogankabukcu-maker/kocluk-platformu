@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import TestCoz from "./TestCoz";
@@ -56,7 +56,7 @@ export default function Testlerim({ color: c, baslik = "Testler" }) {
   return (
     <>
       <Card id="bolum-testler">
-        <SectionTitle title={baslik} color={c.mid} />
+        <SectionTitle simge={SIMGE.test} title={baslik} color={c.mid} />
         {yuklemeHatasi && (
           <div style={{
             background: RENK.hata.zemin, color: RENK.hata.metin, fontSize: 12,

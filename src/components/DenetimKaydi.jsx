@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Denetim kaydı görüntüleyici — yalnızca admin.
@@ -92,7 +93,7 @@ export default function DenetimKaydi({ color: c }) {
 
   return (
     <Card id="bolum-denetim">
-      <SectionTitle title="Denetim Kaydı" color={c.mid}
+      <SectionTitle simge={SIMGE.denetim} title="Denetim Kaydı" color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : (

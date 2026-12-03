@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import Card from "./Card";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Haftalık öğrenci özeti — ogrenci_haftalik tablosundan okur.
@@ -76,7 +77,7 @@ export default function HaftalikOzet({ studentId, students = null, color: c,
 
   return (
     <Card id="bolum-haftalik">
-      <SectionTitle title={baslik} color={c.mid}
+      <SectionTitle simge={SIMGE.hafta} title={baslik} color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />
 
       {!acik ? null : loading ? (

@@ -4,6 +4,7 @@ import { calistir } from "../lib/db";
 import { BRANSLAR, UNVANLAR } from "../lib/branslar";
 import Card from "./Card";
 import HesabiSil from "./HesabiSil";
+import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 
 // Öğretmenin kendi mesleki profili. Öğrenciler koçlarının branşını
@@ -78,7 +79,7 @@ export default function OgretmenProfili({ userId, color: c }) {
 
   return (
     <Card id="bolum-ogretmen-profil">
-      <SectionTitle
+      <SectionTitle simge={SIMGE.profil}
         title={`Profilim${ozet?.brans ? ` · ${ozet.brans}` : ""}`}
         color={c.mid}
         acik={acik} onToggle={() => setAcik(v => !v)} />

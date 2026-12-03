@@ -3,7 +3,7 @@ import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { SIKLIK, envanterBul, envanterDegerlendir } from "../lib/envanterler";
 import { kocEnvanteriOzeti } from "../lib/envanterSablonu";
-import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import Modal from "./Modal";
@@ -72,7 +72,7 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
   return (
     <>
       <Card id="bolum-envanter">
-        <SectionTitle title={baslik} color={c.mid} />
+        <SectionTitle simge={SIMGE.envanter} title={baslik} color={c.mid} />
 
         <div style={{
           display: "flex", justifyContent: "space-between", alignItems: "center",
