@@ -4,6 +4,7 @@ import { calistir } from "../lib/db";
 import { useTopics } from "../lib/TopicsContext";
 import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
+import { AKTIF_MUFREDAT, mufredattaMi } from "../lib/mufredat";
 import SectionTitle from "./SectionTitle";
 
 // Öğretmenin müfredat konularını yönettiği ekran (exam_topics tablosu).
@@ -43,7 +44,10 @@ export default function KonuYonetimi({ userId, color: c }) {
     // ikisinin birleşiminden çıkıyor (tercih varsa o, yoksa tablodaki taban).
     const { veri: satirlar } = await calistir(
       supabase.from("exam_topics")
-        .select("id, topic, aktif").eq("exam_type", tur).eq("subject", d).order("sira"),
+        // select("*") ve süzme istemcide: `.eq("mufredat", ...)` göç
+        // çalıştırılmadan önce sorguyu düşürürdü. Süzülmezse geçiş
+        // yılında iki müfredatın konuları aynı listede birleşir.
+        .select("*").eq("exam_type", tur).eq("subject", d).order("sira"),
       "Konulari yukleme", { sessiz: true }
     );
     const { veri: tercihler } = await calistir(
@@ -53,8 +57,9 @@ export default function KonuYonetimi({ userId, color: c }) {
     );
     const harita = {};
     (tercihler ?? []).forEach(r => { if (r.aktif != null) harita[r.exam_topic_id] = r.aktif; });
-    setKonuIdleri(Object.fromEntries((satirlar ?? []).map(r => [r.topic, r.id])));
-    setPasifler((satirlar ?? [])
+    const buSurum = (satirlar ?? []).filter(mufredattaMi);
+    setKonuIdleri(Object.fromEntries(buSurum.map(r => [r.topic, r.id])));
+    setPasifler(buSurum
       .filter(r => (harita[r.id] ?? r.aktif) === false)
       .map(r => r.topic));
   };
@@ -68,7 +73,12 @@ export default function KonuYonetimi({ userId, color: c }) {
     const ad = yeniKonu.trim();
     if (!ad || !ders) return;
     setIslemde(true);
+    // mufredat AÇIKÇA yazılıyor. Sütunun varsayılanı '2027'; etkin
+    // müfredat 2028'e geçtiğinde varsayılana güvenmek, koçun eklediği
+    // konunun listede hiç görünmemesine yol açardı — yazılan sürüm ile
+    // okunan sürüm ayrışır ve hata hiçbir yerde görünmez.
     const { error } = await supabase.from("exam_topics").insert({
+      mufredat: AKTIF_MUFREDAT,
       exam_type: examType, subject: ders, topic: ad, sira: konular.length,
     });
     setIslemde(false);
@@ -86,7 +96,8 @@ export default function KonuYonetimi({ userId, color: c }) {
     // sahip_id kolonunun varsayılanı auth.uid(); koç kendi konusunun sahibi
     // olur ve RLS'teki "sahip_id = auth.uid()" koşulu sağlanır.
     const { hata } = await calistir(
-      supabase.from("exam_topics").insert({ exam_type: tur, subject: d, topic: k, sira: 0 }),
+      supabase.from("exam_topics").insert({
+        mufredat: AKTIF_MUFREDAT, exam_type: tur, subject: d, topic: k, sira: 0 }),
       "Yeni ders ekleme"
     );
     setIslemde(false);

@@ -343,6 +343,35 @@ panelinde kişilik kartı. Etiket bir kez yapışıyor ve yanlış olduğunda
 
 ---
 
+## J. Müfredat sürümü — 3 Aralık 2026, ikisi de SONRAYA BIRAKILDI
+
+Şema kuruldu (`mufredat_surumu_migration.sql`): `exam_topics` artık
+`mufredat` ve `sinif` taşıyor, gömülü 315 konu **2027 müfredatı**
+olarak etiketlendi. Etkin sürüm `src/lib/mufredat.js` içinde.
+
+Yeni müfredatın araştırması bitti ve çıkan tema listeleri
+`YENI_MUFREDAT.md`'de duruyor. **Konu listesi eklenmedi**, çünkü yeni
+program konu değil tema veriyor: 82 geniş tema, TYT/AYT ayrımı yok,
+Geometri ayrı ders değil. Tahminle liste yazmak konu analizini uydurma
+başlıklar üzerine kurmak olurdu.
+
+Kullanıcı 3 Aralık'ta ikisini de sonraya bıraktı:
+
+- **Ortaokul (LGS) tema listeleri çıkarılmadı.** Ortaokul 5-8
+  programları da Maarif Modeli'ne geçiyor ve aynı tema yapısını
+  kullanıyor, yani aynı sonuç çıkacak. `exam_topics`'teki LGS konuları
+  da 2027 olarak etiketli; sürümleme onları da kapsıyor.
+- **2028 konu listesi üretilmedi.** Üç yol var: ÖSYM'nin 2028
+  kılavuzunu beklemek (en doğru, tarih belli değil), yayınevi konu
+  listelerini beklemek, ya da temaların altındaki öğrenme
+  çıktılarından konu adlarını elle türetmek (editöryal iş, alan
+  bilgisi gerektiriyor).
+
+**Bu iki madde hatırlatılmadan açılmayacak.** Şema beklemeye hazır:
+ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
+
+---
+
 ## H. Bilerek ertelenenler — gerekçeler hâlâ geçerli
 
 Bunlar "yapılacak iş" değil, **verilmiş kararlar**. Üçünün gerekçesi

@@ -190,9 +190,9 @@ ELLE_ESLEME = {
     ("AYT", "Biyoloji", "Mayoz bölünme"):            ("TYT", "Mayoz ve Eşeyli Üreme"),
     ("AYT", "Biyoloji", "Kalıtım ileri"):            ("TYT", "Kalıtım"),
     ("AYT", "Biyoloji", "Mutasyon"):                 ("TYT", "Kalıtım"),
-    # Biyoteknoloji ve evrim exam_topics'te hiç yok.
-    ("AYT", "Biyoloji", "Biyoteknoloji"):            None,
-    ("AYT", "Biyoloji", "Evrim"):                    None,
+    # 3 Aralık'ta mufredat_surumu_migration.sql ile eklendi.
+    ("AYT", "Biyoloji", "Biyoteknoloji"):            ("AYT", "Biyoteknoloji ve Genetik Mühendisliği"),
+    ("AYT", "Biyoloji", "Evrim"):                    ("AYT", "Evrim"),
 
     # ── Geometri ──
     ("TYT", "Geometri", "Temel kavramlar"):          ("TYT", "Doğruda Açılar"),
@@ -213,12 +213,12 @@ ELLE_ESLEME = {
     ("AYT", "Geometri", "Çembere dışarıdan"):        ("AYT", "Çemberde Uzun"),
     ("AYT", "Geometri", "Analitik üçgen"):           ("AYT", "Analitik Geometri"),
     ("AYT", "Geometri", "Koordinat geometrisi opt"): ("AYT", "Analitik Geometri"),
-    # Geometri müfredatında vektör, konik ve karmaşık sayı yok.
-    ("AYT", "Geometri", "Vektörler:"):               None,
-    ("AYT", "Geometri", "Vektörle alan"):            None,
-    ("AYT", "Geometri", "İkinci derece eğriler"):    None,
-    ("AYT", "Geometri", "Konikler (devam)"):         None,
-    ("AYT", "Geometri", "Karmaşık sayıların"):       None,
+    # 3 Aralık'ta mufredat_surumu_migration.sql ile eklendi.
+    ("AYT", "Geometri", "Vektörler:"):               ("AYT", "Vektörler"),
+    ("AYT", "Geometri", "Vektörle alan"):            ("AYT", "Vektörler"),
+    ("AYT", "Geometri", "İkinci derece eğriler"):    ("AYT", "Konikler"),
+    ("AYT", "Geometri", "Konikler (devam)"):         ("AYT", "Konikler"),
+    ("AYT", "Geometri", "Karmaşık sayıların"):       ("AYT", "Karmaşık Sayıların Geometrik Yorumu"),
 
     # ── Matematik ──
     # "Fonskiyonlar" ve "Logoritma" tohumdaki yazımıyla: kazanım adı
@@ -232,9 +232,9 @@ ELLE_ESLEME = {
     ("AYT", "Matematik", "2. dereceden fonksiyon"):  ("AYT", "Parabol"),
     ("AYT", "Matematik", "Logaritma"):               ("AYT", "Logoritma"),
     ("AYT", "Matematik", "Türevin geometrik"):       ("AYT", "Türev"),
-    # Matematik müfredatında matris ve analitik geometri yok.
-    ("AYT", "Matematik", "Matrisler"):               None,
-    ("AYT", "Matematik", "Analitik geometri"):       None,
+    # 3 Aralık'ta mufredat_surumu_migration.sql ile eklendi.
+    ("AYT", "Matematik", "Matrisler"):               ("AYT", "Matrisler ve Determinantlar"),
+    ("AYT", "Matematik", "Analitik geometri"):       ("AYT", "Analitik Geometri"),
 
     # ── Türkçe & Edebiyat ──
     ("TYT", "Türkçe", "Denotasyon"):                 ("TYT", "Sözcükte Anlam"),
@@ -348,8 +348,13 @@ def mufredati_oku(yol):
     """exam_topics tohumundan (sınav, ders) → [konu] çıkarır."""
     metin = io.open(yol, encoding="utf-8").read()
     out = {}
+    # İki satır biçimi var ve ikisi de okunmalı:
+    #   ('TYT', 'Fizik', 'Basınç', ...)                 — ilk tohum
+    #   ('2027', 'AYT', 'Geometri', 'Konikler', ...)     — sürümlü göç
+    # Başta dört haneli bir yıl varsa atlanıyor; müfredat sürümü bu
+    # betiğin işi değil, kazanım ADININ var olup olmadığı önemli.
     for sinav, ders, konu in re.findall(
-            r"\('(TYT|AYT)',\s*'([^']*)',\s*'((?:[^']|'')*)'", metin):
+            r"\((?:'[0-9]{4}',\s*)?'(TYT|AYT)',\s*'([^']*)',\s*'((?:[^']|'')*)'", metin):
         out.setdefault((sinav, ders), []).append(konu.replace("''", "'"))
     return out
 
@@ -622,6 +627,24 @@ def icerik_uret(p):
             konuluYuva[(i * len(yuvalar)) // len(maddeler)] = m
 
         hedefMetni = p["soruHedefi"].get(b["sinav"])
+        # ── `ders` BLOKTAN, DOSYA ADINDAN DEĞİL ───────────────────
+        # İlk hâli dosya başlığını kullanıyordu ("FİZİK") ve iki ayrı
+        # hata üretiyordu:
+        #
+        # 1. BÜYÜK HARF. Koçun atadığı görevler dersi konu
+        #    listesinden alıyor, yani "Fizik". İki biçim bir arada
+        #    olunca öğrencinin "Konu ilerlemesi" listesinde aynı ders
+        #    ve aynı konu İKİ AYRI satır olarak çıkıyor
+        #    (computeTopicProgress (subject, topic) ile gruplandırıyor).
+        #
+        # 2. TÜRKÇE & EDEBİYAT. Dosya tek ama müfredatta iki ders var:
+        #    TYT bölümü "Türkçe", AYT bölümü "Edebiyat". Dosya adı
+        #    kullanıldığında o programın hiçbir satırı hiçbir derse
+        #    denk gelmiyordu.
+        #
+        # Bölüm başlığından okunan `ders` ikisini birden çözüyor:
+        # exam_topics.subject ile birebir aynı yazım.
+        dersAdi = b["ders"]
         for i, yuva in enumerate(yuvalar):
             madde = konuluYuva.get(i)
             if madde:
@@ -638,7 +661,7 @@ def icerik_uret(p):
                 # satır belirir ve hiçbir sınav verisiyle kesişmezdi.
                 # Öğrencinin gördüğü metin `baslik`ten geliyor.
                 yerlesim[yuva] = {
-                    "ders": p["dosyaDersi"],
+                    "ders": dersAdi,
                     "konu": kazanim[1] if kazanim else "",
                     "baslik": madde,
                     "sure": "",
@@ -650,7 +673,7 @@ def icerik_uret(p):
                 # kendi günlük soru hedefi geliyor. `konu` boş —
                 # soru çözümü bir müfredat konusu değil.
                 yerlesim[yuva] = {
-                    "ders": p["dosyaDersi"],
+                    "ders": dersAdi,
                     "konu": "",
                     "baslik": "Soru çözümü",
                     "sure": "",
@@ -771,17 +794,31 @@ def dogrula(programlar, mufredat):
         for s, d, onek in bosta:
             print('    ("%s", "%s", "%s")' % (s, d, onek))
 
-    # Kazanım adı denetimi: (sınav, kazanım) çifti müfredatta var mı?
-    # Ders kontrolü yapılmıyor — bir kazanımı başka bir dersin
-    # programına bağlamak bilinçli olabiliyor (AYT Geometri'deki
-    # "Vektörler" maddesi gibi), ama ADI yanlışsa her zaman hata.
-    tumKazanim = {(sinav, k) for (sinav, _ders), ks in mufredat.items() for k in ks}
-    yok = sorted({v for v in ELLE_ESLEME.values() if v and v not in tumKazanim})
+    # ── KAZANIM DENETİMİ: DERS DE SORULUYOR ───────────────────────
+    # İlk hâli yalnız (sınav, kazanım) çiftini arıyordu ve ders
+    # kontrolünü "bilinçli olabilir" diye atlıyordu. Yanlıştı:
+    # programın `ders` alanı MATEMATİK ama bağlandığı kazanım
+    # Geometri altında duruyorsa konu analizi o ikisini hiç
+    # birleştirmiyor — (ders, konu) çifti tabloda yok. Yani
+    # bağlanmış GÖRÜNEN ama hiç işlemeyen bir satır çıkıyor.
+    #
+    # Aynı sınıf hata göçün sınamasında da vardı: kazanımı yalnız
+    # ada göre sayıyordu ve bu adların altısı başka derslerde zaten
+    # olduğu için 7 yerine 12 bulup düştü.
+    #
+    # Ders, sözlük ANAHTARINDAN geliyor (programın kendi dersi);
+    # sınav türü değerden, çünkü kazanım başka sınav türünde
+    # durabiliyor — TYT döneminde çalışılan bir konu müfredatta
+    # AYT'de olabiliyor ve o serbestlik kasıtlı.
+    yok = set()
+    for (_donem, ders, _onek), v in ELLE_ESLEME.items():
+        if v and v[1] not in mufredat.get((v[0], ders), []):
+            yok.add((v[0], ders, v[1]))
     if yok:
         hata += len(yok)
-        print("\n── exam_topics'TE OLMAYAN KAZANIM ADLARI ──")
-        for s, k in yok:
-            print("    %s / %s" % (s, k))
+        print("\n── exam_topics'TE OLMAYAN (SINAV, DERS, KAZANIM) ──")
+        for s, d, k in sorted(yok):
+            print("    %-5s %-12s %s" % (s, d, k))
 
     if not hata:
         print("\nDOĞRULAMA GEÇTİ: %d sözlük anahtarının hepsi bir maddeye "
@@ -793,7 +830,12 @@ def main():
     ap = argparse.ArgumentParser(add_help=True)
     ap.add_argument("--kaynak", default=os.path.expanduser(
         r"~/Documents/KENDİ İŞİMİN PATRONUYUM/koçluk platformu"))
-    ap.add_argument("--mufredat", default="exam_topics_migration.sql")
+    # Müfredat tohumu birden fazla dosyaya yayılmış olabiliyor:
+    # çekirdek liste exam_topics_migration.sql'de, sonradan eklenen
+    # kazanımlar başka göçlerde. Doğrulama hepsini okumak zorunda,
+    # yoksa gerçekten var olan bir kazanımı "yok" sayar.
+    ap.add_argument("--mufredat", action="append", default=None,
+                    help="exam_topics tohum dosyası (birden çok verilebilir)")
     ap.add_argument("--esik", type=float, default=0.34)
     ap.add_argument("--eslesmeyen", action="store_true")
     ap.add_argument("--tumu", action="store_true",
@@ -803,7 +845,12 @@ def main():
     ap.add_argument("--sql")
     a = ap.parse_args()
 
-    mufredat = mufredati_oku(a.mufredat)
+    kaynaklar = a.mufredat or ["exam_topics_migration.sql",
+                               "mufredat_surumu_migration.sql"]
+    mufredat = {}
+    for yol in kaynaklar:
+        for k, v in mufredati_oku(yol).items():
+            mufredat.setdefault(k, []).extend(v)
 
     dosyalar = sorted(glob.glob(os.path.join(a.kaynak, "*ÇALIŞMA PROGRAMI.md")))
     if not dosyalar:
