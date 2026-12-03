@@ -627,6 +627,24 @@ def icerik_uret(p):
             konuluYuva[(i * len(yuvalar)) // len(maddeler)] = m
 
         hedefMetni = p["soruHedefi"].get(b["sinav"])
+        # ── `ders` BLOKTAN, DOSYA ADINDAN DEĞİL ───────────────────
+        # İlk hâli dosya başlığını kullanıyordu ("FİZİK") ve iki ayrı
+        # hata üretiyordu:
+        #
+        # 1. BÜYÜK HARF. Koçun atadığı görevler dersi konu
+        #    listesinden alıyor, yani "Fizik". İki biçim bir arada
+        #    olunca öğrencinin "Konu ilerlemesi" listesinde aynı ders
+        #    ve aynı konu İKİ AYRI satır olarak çıkıyor
+        #    (computeTopicProgress (subject, topic) ile gruplandırıyor).
+        #
+        # 2. TÜRKÇE & EDEBİYAT. Dosya tek ama müfredatta iki ders var:
+        #    TYT bölümü "Türkçe", AYT bölümü "Edebiyat". Dosya adı
+        #    kullanıldığında o programın hiçbir satırı hiçbir derse
+        #    denk gelmiyordu.
+        #
+        # Bölüm başlığından okunan `ders` ikisini birden çözüyor:
+        # exam_topics.subject ile birebir aynı yazım.
+        dersAdi = b["ders"]
         for i, yuva in enumerate(yuvalar):
             madde = konuluYuva.get(i)
             if madde:
@@ -643,7 +661,7 @@ def icerik_uret(p):
                 # satır belirir ve hiçbir sınav verisiyle kesişmezdi.
                 # Öğrencinin gördüğü metin `baslik`ten geliyor.
                 yerlesim[yuva] = {
-                    "ders": p["dosyaDersi"],
+                    "ders": dersAdi,
                     "konu": kazanim[1] if kazanim else "",
                     "baslik": madde,
                     "sure": "",
@@ -655,7 +673,7 @@ def icerik_uret(p):
                 # kendi günlük soru hedefi geliyor. `konu` boş —
                 # soru çözümü bir müfredat konusu değil.
                 yerlesim[yuva] = {
-                    "ders": p["dosyaDersi"],
+                    "ders": dersAdi,
                     "konu": "",
                     "baslik": "Soru çözümü",
                     "sure": "",
@@ -776,17 +794,31 @@ def dogrula(programlar, mufredat):
         for s, d, onek in bosta:
             print('    ("%s", "%s", "%s")' % (s, d, onek))
 
-    # Kazanım adı denetimi: (sınav, kazanım) çifti müfredatta var mı?
-    # Ders kontrolü yapılmıyor — bir kazanımı başka bir dersin
-    # programına bağlamak bilinçli olabiliyor (AYT Geometri'deki
-    # "Vektörler" maddesi gibi), ama ADI yanlışsa her zaman hata.
-    tumKazanim = {(sinav, k) for (sinav, _ders), ks in mufredat.items() for k in ks}
-    yok = sorted({v for v in ELLE_ESLEME.values() if v and v not in tumKazanim})
+    # ── KAZANIM DENETİMİ: DERS DE SORULUYOR ───────────────────────
+    # İlk hâli yalnız (sınav, kazanım) çiftini arıyordu ve ders
+    # kontrolünü "bilinçli olabilir" diye atlıyordu. Yanlıştı:
+    # programın `ders` alanı MATEMATİK ama bağlandığı kazanım
+    # Geometri altında duruyorsa konu analizi o ikisini hiç
+    # birleştirmiyor — (ders, konu) çifti tabloda yok. Yani
+    # bağlanmış GÖRÜNEN ama hiç işlemeyen bir satır çıkıyor.
+    #
+    # Aynı sınıf hata göçün sınamasında da vardı: kazanımı yalnız
+    # ada göre sayıyordu ve bu adların altısı başka derslerde zaten
+    # olduğu için 7 yerine 12 bulup düştü.
+    #
+    # Ders, sözlük ANAHTARINDAN geliyor (programın kendi dersi);
+    # sınav türü değerden, çünkü kazanım başka sınav türünde
+    # durabiliyor — TYT döneminde çalışılan bir konu müfredatta
+    # AYT'de olabiliyor ve o serbestlik kasıtlı.
+    yok = set()
+    for (_donem, ders, _onek), v in ELLE_ESLEME.items():
+        if v and v[1] not in mufredat.get((v[0], ders), []):
+            yok.add((v[0], ders, v[1]))
     if yok:
         hata += len(yok)
-        print("\n── exam_topics'TE OLMAYAN KAZANIM ADLARI ──")
-        for s, k in yok:
-            print("    %s / %s" % (s, k))
+        print("\n── exam_topics'TE OLMAYAN (SINAV, DERS, KAZANIM) ──")
+        for s, d, k in sorted(yok):
+            print("    %-5s %-12s %s" % (s, d, k))
 
     if not hata:
         print("\nDOĞRULAMA GEÇTİ: %d sözlük anahtarının hepsi bir maddeye "

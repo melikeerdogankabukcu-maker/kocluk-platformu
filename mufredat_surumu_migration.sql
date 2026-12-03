@@ -66,6 +66,19 @@ ALTER TABLE exam_topics ADD CONSTRAINT exam_topics_sinif_araligi
 --
 -- Kısıt adı CREATE TABLE'daki UNIQUE'ten otomatik gelmişti; adı
 -- değişmiş olabileceği için sütunlarından bulunup düşürülüyor.
+--
+-- ── SÜTUN ADLARI METNE ÇEVRİLİYOR ───────────────────────────
+-- İlk hâli sütun adlarını dizi olarak karşılaştırıyordu:
+--
+--   array_agg(a.attname ...) = ARRAY['exam_type','subject','topic']
+--
+-- Göç ÇALIŞMADI. Sebep: `pg_attribute.attname` `name` türünde, yani
+-- soldaki `name[]`, sağdaki `text[]` oluyor. PostgreSQL `name` → `text`
+-- için örtük dönüşüme izin veriyor ama DİZİ türleri arasında
+-- vermiyor, dolayısıyla eşitlik operatörü hiç bulunamıyor.
+--
+-- Virgülle birleştirilmiş tek metin bu sorunu tamamen atlıyor:
+-- `attname::text` açık dönüşüm, karşılaştırma da metin ile metin.
 DO $$
 DECLARE k TEXT;
 BEGIN
@@ -73,10 +86,11 @@ BEGIN
     SELECT c.conname FROM pg_constraint c
     WHERE c.conrelid = 'public.exam_topics'::regclass
       AND c.contype = 'u'
-      AND (SELECT array_agg(a.attname ORDER BY a.attname)
+      AND c.conname <> 'exam_topics_surum_tekil'
+      AND (SELECT string_agg(a.attname::text, ',' ORDER BY a.attname::text)
              FROM unnest(c.conkey) ck
              JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ck)
-          = ARRAY['exam_type','subject','topic']
+          = 'exam_type,subject,topic'
   LOOP
     EXECUTE format('ALTER TABLE exam_topics DROP CONSTRAINT %I', k);
   END LOOP;
@@ -174,13 +188,34 @@ BEGIN
   IF NOT red THEN RAISE EXCEPTION 'SINAMA f: gecersiz sinif kabul edildi'; END IF;
   gecen := gecen + 1;
 
-  -- g) eklenen 7 kazanım yerinde
-  SELECT count(*) INTO n FROM exam_topics
-   WHERE mufredat = '2027' AND topic IN (
-     'Biyoteknoloji ve Genetik Mühendisliği', 'Evrim', 'Vektörler', 'Konikler',
-     'Karmaşık Sayıların Geometrik Yorumu', 'Matrisler ve Determinantlar',
-     'Analitik Geometri');
-  IF n <> 7 THEN RAISE EXCEPTION 'SINAMA g: eklenen kazanim sayisi % (7 olmali)', n; END IF;
+  -- g) eklenen 7 kazanım yerinde.
+  --
+  -- ── NEDEN DERS VE SINAV DA SORULUYOR ──────────────────────────
+  -- İlk hâli yalnız `topic IN (...)` ile sayıyordu ve göç 12 bulup
+  -- düştü. Sebep kısıtlar değil sınamanın kendisiydi: bu adların
+  -- altısı BAŞKA derslerde zaten var — AYT Fizik/Vektörler, AYT
+  -- Matematik/Vektörler ve TYT, AYT, KPSS, DGS Geometri'de
+  -- "Analitik Geometri". Konu adı tek başına bir satırı
+  -- tanımlamıyor; tanımlayan üçlü (sınav, ders, konu).
+  --
+  -- Aynı sebeple sayım artık eklenen satırların ÜÇLÜSÜNÜ arıyor,
+  -- yani tabloya başka ne eklenirse eklensin sonuç değişmiyor.
+  SELECT count(*) INTO n
+    FROM (VALUES
+      ('AYT', 'Biyoloji',  'Biyoteknoloji ve Genetik Mühendisliği'),
+      ('AYT', 'Biyoloji',  'Evrim'),
+      ('AYT', 'Geometri',  'Vektörler'),
+      ('AYT', 'Geometri',  'Konikler'),
+      ('AYT', 'Geometri',  'Karmaşık Sayıların Geometrik Yorumu'),
+      ('AYT', 'Matematik', 'Matrisler ve Determinantlar'),
+      ('AYT', 'Matematik', 'Analitik Geometri')
+    ) AS v(tur, ders, konu)
+    JOIN exam_topics e
+      ON e.mufredat = '2027' AND e.exam_type = v.tur
+     AND e.subject = v.ders  AND e.topic = v.konu;
+  IF n <> 7 THEN
+    RAISE EXCEPTION 'SINAMA g: eklenen 7 kazanimdan % tanesi bulundu', n;
+  END IF;
   gecen := gecen + 1;
 
   -- Sınama satırları temizleniyor; kalıcı veri değiller.
