@@ -225,10 +225,21 @@ export default function LessonPlanner({ userId, role, counterparts, color: c,
           color: o.tamamlandi ? "#9bb0a5" : "#222",
           textDecoration: o.tamamlandi ? "line-through" : "none",
         }}>
-          <span style={{ marginRight: 4 }}>{o.oncelik}</span>{o.ders} — {o.konu}
+          {/* Başlık önce `baslik`ten: `konu` alanı yalnız MÜFREDAT
+              kazanımının adını taşıyor ve her satırda dolu değil.
+              Soru çözümü günleri ile "genel tekrar" adımlarının
+              müfredatta karşılığı yok; `konu` okunsaydı onlarda
+              "FİZİK — " diye yarım bir satır çıkardı. Aynı sıra
+              HaftalikProgram'da da kullanılıyor. */}
+          <span style={{ marginRight: 4 }}>{o.oncelik}</span>
+          {o.ders} — {o.baslik?.trim() || o.konu}
         </div>
         <div style={{ fontSize: 10.5, color: "#a08c6a", marginTop: 1 }}>
-          {o.hafta}. hafta · {o.sure}{o.aciklama ? ` · ${o.aciklama}` : ""}
+          {/* Süre boş olabiliyor: hazır tek derslik programlar konu
+              başına saat vermiyor (kaynak dosyada yok, uydurulmadı).
+              Şablon sabit "· " yazıyordu ve o satırlarda askıda bir
+              ayraç kalıyordu. */}
+          {[`${o.hafta}. hafta`, o.sure, o.aciklama].filter(x => x && String(x).trim()).join(" · ")}
         </div>
       </div>
     </div>

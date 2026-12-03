@@ -198,6 +198,44 @@ yazmalı. Sahte kesinlik kurmayalım.
 
 ## 2. Hazır çalışma programları — altı ayrı tek derslik
 
+**Durum (3 Aralık): kuruldu.** `araclar/program_ice_aktar.py` altı
+Markdown dosyasını okuyup `hazir_programlar_migration.sql` üretiyor.
+Üretilmiş dosya; kaynak değişince betik yeniden çalıştırılır.
+
+| | |
+|---|---|
+| Program | 6, her biri 28 hafta |
+| Konu maddesi | 262, hepsi birer kez |
+| Müfredata bağlı | 230 satır / 139 ayrı kazanım (%96) |
+| Soru çözümü günü | 298 |
+
+**Günler.** Dosyaların dördü de "rotasyon: Pzt–Çar–Cum" yazıyor; olduğu
+gibi alınsaydı dört fen dersi aynı üç güne binerdi. Ders sayısı
+dosyadan, günler platform kararı: Fizik+Biyoloji Pzt/Çar/Cum,
+Kimya+Geometri Sal/Per/Cmt. Dört ders × 3 gün = 12 ders-günü, altı güne
+bölününce **günde tam 2 fen dersi** çıkıyor ve her derse haftada üç gün
+düşüyor. Dosyaların rotasyon tablosu okunmuyor: o tablo her derse ayda
+~3 gün veriyor ve dosyanın kendi "haftada ~3 gün" başlığıyla çelişiyor.
+
+**Boş çalışma günü yok.** Bir blokta ("Hafta 1–2") 2–3 konu, 6 çalışma
+günü var. Konular blok boyunca eşit aralıkla yerleşiyor; kalan günlere
+dosyanın kendi günlük soru hedefi (`20–25 soru/ders günü`) geliyor.
+Uydurma değil, dosyanın "Günlük Hedefler" tablosundan.
+
+**`konu` yalnız gerçek kazanım.** Bu alan göreve `topic` olarak geçiyor
+ve konu analizi buradan birleşiyor. Soru çözümü günlerinde, "genel
+tekrar" adımlarında ve müfredatta karşılığı olmayan 9 maddede boş
+kalıyor; öğrencinin gördüğü metin `baslik`ten geliyor. Madde metnini
+`konu`ya yazmak konu analizine müfredatta olmayan satırlar sokardı.
+
+**Müfredatta olmayan 9 konu** — biyoteknoloji, evrim, konikler (2),
+vektörler (2), karmaşık sayılar, matrisler, analitik geometri
+(Matematik altında). Bilerek bağlanmadı; müfredat sürümlemesiyle
+birlikte eklenecek.
+
+Aşağısı özelliğin öncesinde yazılmış çözümleme:
+
+
 **Kaynak.** `Documents/.../koçluk platformu/` altındaki altı dosya:
 Fizik, Kimya, Biyoloji, Matematik, Geometri, Türkçe & Edebiyat.
 Toplam 891 satır, **altısı da aynı yapıda**: ders → TYT/AYT → "Hafta
