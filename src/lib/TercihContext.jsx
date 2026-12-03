@@ -16,7 +16,29 @@ import { paletCoz } from "./theme";
 // düşürmemeli.
 const TercihCtx = createContext(null);
 
-const BOS = { tema: null, avatar: null };
+const BOS = { tema: null, avatar: null, modul_sirasi: null };
+
+// ── GELEN SATIR HER ZAMAN AYNI BİÇİME SOKULUYOR ─────────────────
+// Kaynak üç tane: sunucu, cihaz ve hiçbiri. Üçü de bu fonksiyondan
+// geçiyor, yani state'in biçimi tek yerde tanımlı. Sunucudan `select
+// *` ile okunduğu için satırda `id` ve `updated_at` de geliyor;
+// onları state'te tutmanın bir anlamı yok.
+//
+// `select *` BİLEREK: sütun adı tek tek yazılsaydı, göç çalıştırılana
+// kadar `modul_sirasi` olmayan tabloda sorgu 42703 ile düşer ve
+// tercihin TAMAMI (rengi de) okunamaz hâle gelirdi. Yeni bir sütun,
+// çalışan bir paneli düşürmemeli.
+function duzelt(ham) {
+  if (!ham || typeof ham !== "object") return BOS;
+  return {
+    tema:   ham.tema   ?? null,
+    avatar: ham.avatar ?? null,
+    // Sıra bir dizi olmalı; bozuk ya da elle düzenlenmiş değer "sıra
+    // yok" sayılıyor. Dizi olmayan bir şey modulleriSirala'ya girerse
+    // panelin sırası değil, panelin kendisi bozulur.
+    modul_sirasi: Array.isArray(ham.modul_sirasi) ? ham.modul_sirasi : null,
+  };
+}
 
 // ── RENK SIÇRAMASI (5 Kasım 2026) ───────────────────────────────
 // Tercih sunucudan geldiği için ilk render'da `tema` boştu ve rolün
@@ -41,7 +63,7 @@ function yerelOku(userId) {
     if (!ham) return null;
     const v = JSON.parse(ham);
     // Bozuk ya da elle düzenlenmiş kayıt: yok sayılıyor.
-    return v && typeof v === "object" ? { tema: v.tema ?? null, avatar: v.avatar ?? null } : null;
+    return v && typeof v === "object" ? duzelt(v) : null;
   } catch { return null; }
 }
 
@@ -64,7 +86,7 @@ export function TercihSaglayici({ userId, rol, children }) {
     setTercih(yerelOku(userId) ?? BOS);
 
     supabase.from("kullanici_tercihleri")
-      .select("tema, avatar").eq("id", userId).maybeSingle()
+      .select("*").eq("id", userId).maybeSingle()
       .then(({ data, error }) => {
         if (iptal) return;
         // Tablo yok (42P01 / PGRST205) ya da okunamadı: varsayılanla devam.
@@ -75,7 +97,7 @@ export function TercihSaglayici({ userId, rol, children }) {
         // ulaşılamadı diye kullanıcının rengini sıfırlamak, çevrimdışı
         // açılışta her seferinde yanlış renk demek olurdu.
         if (error) { setYuklendi(true); return; }
-        const gelen = data ?? BOS;
+        const gelen = duzelt(data);
         setTercih(gelen);
         yerelYaz(userId, gelen);
         setYuklendi(true);
@@ -96,8 +118,14 @@ export function TercihSaglayici({ userId, rol, children }) {
     // kullanıcı seçtiği rengi görmeye devam etsin.
     yerelYaz(userId, birlesik);
 
+    // ── YALNIZ DEĞİŞEN SÜTUN GÖNDERİLİYOR ───────────────────────
+    // Önce birleşik nesnenin tamamı gönderiliyordu. Sonucu aynıydı ama
+    // state'te olan her alanın tabloda da olmasını şart koşuyordu:
+    // göç çalıştırılmadan önce renk kaydetmek `modul_sirasi` sütunu
+    // yüzünden 42703 ile düşerdi. Eksik sütunlar INSERT'te zaten
+    // varsayılanını (NULL) alıyor, yani davranış değişmiyor.
     const { error } = await supabase.from("kullanici_tercihleri")
-      .upsert({ id: userId, ...birlesik }, { onConflict: "id" });
+      .upsert({ id: userId, ...yeni }, { onConflict: "id" });
 
     if (error) {
       console.error("[Tercih kaydetme]", error);

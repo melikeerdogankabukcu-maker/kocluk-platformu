@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { RENK, BOSLUK, KOSE, YAZI, IKI_BLOK_ESIGI } from "../lib/tasarim";
+import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
+import { useGenisEkran } from "../hooks/useGenisEkran";
 
 // Panel sayfaları arasında gezinme.
 //
@@ -15,15 +15,7 @@ import { RENK, BOSLUK, KOSE, YAZI, IKI_BLOK_ESIGI } from "../lib/tasarim";
 export const ALT_SERIT_YUKSEKLIGI = 58;
 
 export default function SayfaGezinme({ sayfalar, secili, onSec, color: c }) {
-  const [genis, setGenis] = useState(
-    typeof window !== "undefined" && window.innerWidth >= IKI_BLOK_ESIGI
-  );
-
-  useEffect(() => {
-    const olc = () => setGenis(window.innerWidth >= IKI_BLOK_ESIGI);
-    window.addEventListener("resize", olc);
-    return () => window.removeEventListener("resize", olc);
-  }, []);
+  const genis = useGenisEkran();
 
   if (!sayfalar?.length || sayfalar.length < 2) return null;
 

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { BOSLUK, IKI_BLOK_ESIGI } from "../lib/tasarim";
+import { BOSLUK } from "../lib/tasarim";
+import { useGenisEkran } from "../hooks/useGenisEkran";
 
 // Panel yerleşimi: geniş ekranda İKİ BLOK, dar ekranda tek sütun.
 //
@@ -13,9 +13,8 @@ import { BOSLUK, IKI_BLOK_ESIGI } from "../lib/tasarim";
 // belirleniyor: "asıl iş solda, destek sağda" kararı kod okunurken de
 // görünüyor.
 //
-// ── ÖLÇÜ JS'TEN, MEDIA QUERY'DEN DEĞİL ──────────────────────────
-// Stiller satır içi olduğu için @media kullanılamıyor. Genişlik
-// dinlenip iki yerleşimden biri seçiliyor.
+// Genişlik ölçümü useGenisEkran'da; aynı eşik şeritte ve panelde de
+// kullanılıyor, üç ayrı dinleyici tutulmasın.
 //
 // ── ÜST BLOK SÜTUNLARIN DIŞINDA ─────────────────────────────────
 // `ust` (hero + sayfa şeridi) iki sütunun ÜSTÜNDE, tam genişlikte
@@ -23,20 +22,18 @@ import { BOSLUK, IKI_BLOK_ESIGI } from "../lib/tasarim";
 // şeridi soldaki 1.6fr sütuna sıkışır, sayfadan sayfaya yeri
 // değişiyormuş gibi görünürdü.
 //
+// ── ALT BLOK DA SÜTUNLARIN DIŞINDA ──────────────────────────────
+// `altBlok` (bugün: "sırayı varsayılana döndür") sütunların ALTINDA,
+// tam genişlikte. `ust`a konsaydı listeyi görmeden önce çıkardı;
+// sütunun içine konsaydı iki sütunlu sayfada hangi sütuna ait
+// olduğu belirsiz kalırdı — oysa ikisini birden sıfırlıyor.
+//
 // ── TEK SÜTUNA DÜŞME ────────────────────────────────────────────
 // Panel sayfalara bölününce her sayfada iki blok dolmuyor: "Bugün"ün
 // yan bloğu yok. İki sütunda ısrar edilseydi sayfanın yarısı boş
 // kalırdı. Bir blok boşsa tek sütuna düşüp ortalanıyor.
-export default function PanelDuzen({ ana, yan, ust, altBosluk = 0 }) {
-  const [genis, setGenis] = useState(
-    typeof window !== "undefined" && window.innerWidth >= IKI_BLOK_ESIGI
-  );
-
-  useEffect(() => {
-    const olc = () => setGenis(window.innerWidth >= IKI_BLOK_ESIGI);
-    window.addEventListener("resize", olc);
-    return () => window.removeEventListener("resize", olc);
-  }, []);
+export default function PanelDuzen({ ana, yan, ust, altBlok, altBosluk = 0 }) {
+  const genis = useGenisEkran();
 
   const sutun = { display: "flex", flexDirection: "column", gap: BOSLUK.l, minWidth: 0 };
   const tekBlok = !ana || !yan;
@@ -66,6 +63,7 @@ export default function PanelDuzen({ ana, yan, ust, altBosluk = 0 }) {
     <div style={{ ...dis, margin: "0 auto" }}>
       {ust && <div style={{ ...sutun, marginBottom: BOSLUK.l }}>{ust}</div>}
       {govde}
+      {altBlok && <div style={{ ...sutun, marginTop: BOSLUK.l }}>{altBlok}</div>}
     </div>
   );
 }

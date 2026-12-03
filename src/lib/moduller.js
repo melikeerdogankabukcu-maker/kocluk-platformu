@@ -88,6 +88,51 @@ export function modulleriSirala(moduller, sira) {
   });
 }
 
+// ── SIRA DÜZENLEME ──────────────────────────────────────────────
+// Kaydedilen sıra TEK bir düz liste: bütün sayfaların modülleri aynı
+// dizide. Sayfa başına ayrı liste tutulmadı çünkü `modulleriSirala`
+// zaten düz bir liste bekliyor ve `sayfaModulleri` sonradan sayfaya
+// göre süzüyor — düz sıra her sayfaya kendiliğinden yansıyor. Sayfa
+// başına nesne tutsaydık aynı bilgi iki biçimde dolaşırdı.
+//
+// Geniş ekranda aynı düz sıra İKİ SÜTUNA yansıyor: modül sütun
+// değiştirmiyor, sütununun içinde yer değiştiriyor. Telefonda tek
+// sütun olduğu için sıra göründüğü gibi.
+
+// Listede bir öğeyi bir basamak taşır. Sınırda listeyi aynen
+// döndürüyor; "ilk mi, son mu" kontrolü her çağrı yerinde
+// tekrarlanmasın.
+export function tasi(liste, indeks, yon) {
+  const hedef = indeks + yon;
+  if (indeks < 0 || indeks >= liste.length) return liste;
+  if (hedef < 0 || hedef >= liste.length) return liste;
+  const yeni = [...liste];
+  [yeni[indeks], yeni[hedef]] = [yeni[hedef], yeni[indeks]];
+  return yeni;
+}
+
+// Bir sayfanın yeni sırasını TAM listeye işler.
+//
+// Sayfanın modülleri tam listede nerede başlıyorsa yeni sıra oraya
+// blok olarak yazılıyor; başka sayfaların modüllerine dokunulmuyor.
+// Yeni sırayı listenin sonuna eklemek daha kolaydı ama o zaman bir
+// sayfayı düzenlemek, hiç düzenlenmemiş sayfaların sırasını da
+// değiştirirdi.
+export function sayfaSirasiniUygula(tamSira, yeniSayfaSirasi) {
+  const kume = new Set(yeniSayfaSirasi);
+  const sonuc = [];
+  let yazildi = false;
+  (tamSira ?? []).forEach(id => {
+    if (!kume.has(id)) { sonuc.push(id); return; }
+    // Sayfanın ilk modülünün yerine bütün blok konuyor, kalan
+    // girdileri atlanıyor.
+    if (!yazildi) { sonuc.push(...yeniSayfaSirasi); yazildi = true; }
+  });
+  // Tam sırada bu sayfadan hiç modül yoksa (ilk düzenleme) sona.
+  if (!yazildi) sonuc.push(...yeniSayfaSirasi);
+  return sonuc;
+}
+
 // Modülleri sayfaya ve sütuna göre ayırır.
 export function sayfaModulleri(moduller, sayfaId) {
   const buSayfa = moduller.filter(m => m.sayfa === sayfaId);

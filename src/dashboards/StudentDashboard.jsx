@@ -15,7 +15,7 @@ import { testOzeti, testOzetMetni } from "../lib/testHelpers";
 import { fmtTime } from "../lib/lessonHelpers";
 import { useAnaliz } from "../hooks/useAnaliz";
 import Card from "../components/Card";
-import { SIMGE } from "../lib/tasarim";
+import { RENK, SIMGE } from "../lib/tasarim";
 import SectionTitle from "../components/SectionTitle";
 import StatCard from "../components/StatCard";
 import TaskItem from "../components/TaskItem";
@@ -33,8 +33,11 @@ import PanelDuzen from "../components/PanelDuzen";
 import SayfaGezinme, { ALT_SERIT_YUKSEKLIGI } from "../components/SayfaGezinme";
 import { useSayfa } from "../hooks/useSayfa";
 import {
-  OGRENCI_SAYFALARI, modulleriSuz, sayfaModulleri, doluSayfalar, sayfalariKaydet,
+  OGRENCI_SAYFALARI, modulleriSuz, modulleriSirala, sayfaModulleri,
+  doluSayfalar, sayfalariKaydet, sayfaSirasiniUygula,
 } from "../lib/moduller";
+import { DuzenDugmesi, ModulListesi, SirayiSifirla } from "../components/ModulDuzeni";
+import { useGenisEkran } from "../hooks/useGenisEkran";
 import CalismaPlani from "../components/CalismaPlani";
 import BaglantiYonetimi from "../components/BaglantiYonetimi";
 import Rozetler from "../components/Rozetler";
@@ -61,33 +64,37 @@ import { programTakvimOgeleri, atamaProgrami } from "../lib/studyPrograms";
 // `hedefler` olmadan bildirim kırılır: başka sayfadaki bir bölüm
 // DOM'da bulunmadığı için bolumeGit sessizce hiçbir şey yapmaz.
 // Yeni bir bölüm eklerken kimliklerini buraya yazmak şart.
+// `ad` ve `simge` yalnız SIRALAMA KİPİNDE kullanılıyor: modülün
+// içeriği çizilmediğinde kullanıcı neyi taşıdığını buradan okuyor.
+// Kartın kendi başlığından türetilemezdi — başlık modülün içinde,
+// bazen bir sayaçla birlikte ("Gruplar (3)") kuruluyor.
 const OGRENCI_MODULLERI = [
-  { id: "ozet",      sayfa: "bugun",    sutun: "ana" },
-  { id: "plan",      sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-plan"] },
-  { id: "takvim",    sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-ders"] },
+  { id: "ozet",      ad: "Özet",                 simge: SIMGE.bugun,     sayfa: "bugun",    sutun: "ana" },
+  { id: "plan",      ad: "Haftalık Planım",      simge: SIMGE.plan,      sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-plan"] },
+  { id: "takvim",    ad: "Takvimim",             simge: SIMGE.takvim,    sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-ders"] },
 
-  { id: "test-ekle", sayfa: "calisma",  sutun: "ana", hedefler: ["bolum-test"] },
-  { id: "kaynaklar", sayfa: "calisma",  sutun: "yan",
+  { id: "test-ekle", ad: "Test Çözdüm",          simge: SIMGE.test,      sayfa: "calisma",  sutun: "ana", hedefler: ["bolum-test"] },
+  { id: "kaynaklar", ad: "Koçlarım ve Program",  simge: SIMGE.baglanti,  sayfa: "calisma",  sutun: "yan",
     hedefler: ["bolum-baglanti", "bolum-soru-bankasi", "bolum-testler",
                "bolum-envanter", "bolum-okuma"] },
 
-  { id: "gelisim",   sayfa: "gelisim",  sutun: "ana", hedefler: ["bolum-sinav"] },
-  { id: "grafikler", sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-grafik"] },
-  { id: "basarilar", sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-rozet"] },
+  { id: "gelisim",   ad: "Gelişimim",            simge: SIMGE.gelisim,   sayfa: "gelisim",  sutun: "ana", hedefler: ["bolum-sinav"] },
+  { id: "grafikler", ad: "Çalışma Grafiklerim",  simge: SIMGE.grafik,    sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-grafik"] },
+  { id: "basarilar", ad: "Başarılarım",          simge: SIMGE.basari,    sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-rozet"] },
 
-  { id: "mesajlar",  sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
-  { id: "asistan",   sayfa: "iletisim", sutun: "yan" },
+  { id: "mesajlar",  ad: "Mesajlar",             simge: SIMGE.mesaj,     sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
+  { id: "asistan",   ad: "Çalışma Asistanım",    simge: SIMGE.yapayZeka, sayfa: "iletisim", sutun: "yan" },
 
   // Profil tek başına bir sayfa: yanına koyacak ikinci bir şey yok
   // ve hesap silme burada. Başka bir sayfanın altına sıkıştırılsaydı
   // kullanıcı kendi bilgilerini alakasız bir yerde arardı.
-  { id: "profil",    sayfa: "profil",   sutun: "ana" },
+  { id: "profil",    ad: "Profilim",             simge: SIMGE.profil,    sayfa: "profil",   sutun: "ana" },
 ];
 
 export default function StudentDashboard({ userId, userName }) {
   // Renk kullanıcının seçiminden geliyor; seçim yoksa rolün
   // varsayılan paleti (bkz. lib/theme.js, paletCoz).
-  const { palet: c, tercih: gorunumTercihi } = useTercih("student");
+  const { palet: c, tercih: gorunumTercihi, kaydet: tercihKaydet } = useTercih("student");
   const avatarSimgem = avatarSimgesi(gorunumTercihi.avatar);
   const { sinavTurleri, examSubjectsOf, topicsOf, dersinTuru } = useTopics();
 
@@ -682,6 +689,13 @@ export default function StudentDashboard({ userId, userName }) {
   // adres parçasıyla (#gelisim) geçmişe yazılıyor — Android geri
   // tuşu uygulamadan çıkmak yerine önceki sayfaya dönüyor.
   const [sayfa, sayfayaGit] = useSayfa(OGRENCI_SAYFALARI);
+
+  // Sıralama kipi sayfa değişince kapanmıyor: açık bir kip, kullanıcı
+  // "Bitti"ye basana kadar sürüyor. Sayfalar arası gezinip birkaç
+  // sayfayı üst üste düzenlemek böyle mümkün.
+  const [siralamaKipi, setSiralamaKipi] = useState(false);
+  const [siraHatasi, setSiraHatasi] = useState(null);
+  const genisEkran = useGenisEkran();
 
   // Bildirim hedefleri hangi sayfada: bolumeGit önce sayfayı açıyor.
   useEffect(() => sayfalariKaydet(OGRENCI_MODULLERI, sayfayaGit), [sayfayaGit]);
@@ -1458,13 +1472,47 @@ export default function StudentDashboard({ userId, userName }) {
   };
 
 
-  const moduller = modulleriSuz(
-    OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
-    { rol: "student" }
+  // Kullanıcının kendi sırası varsa uygulanıyor. Sıra kısmi olabilir:
+  // kaydedilmiş sırada adı geçmeyen (sonradan eklenmiş) bir modül
+  // kendi yerinde kalıyor, listenin sonuna atılmıyor.
+  const moduller = modulleriSirala(
+    modulleriSuz(
+      OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
+      { rol: "student" }
+    ),
+    gorunumTercihi.modul_sirasi
   );
   const serit = doluSayfalar(OGRENCI_SAYFALARI, moduller);
   const { ana: anaModuller, yan: yanModuller } = sayfaModulleri(moduller, sayfa);
   const ciz = (liste) => liste.map(m => <Fragment key={m.id}>{m.icerik}</Fragment>);
+
+  // ── SIRALAMA KİPİ ───────────────────────────────────────────
+  // Dar ekranda sayfanın bütün modülleri tek liste (PanelDuzen de
+  // tek sütuna düşüyor); geniş ekranda sütun başına bir liste.
+  const duzenListesi = genisEkran ? anaModuller : [...anaModuller, ...yanModuller];
+  const siralanabilir = genisEkran
+    ? Math.max(anaModuller.length, yanModuller.length)
+    : duzenListesi.length;
+
+  // Her taşımada kaydediliyor. İyimser: TercihContext ekranı hemen
+  // güncelliyor, sunucu arkadan yetişiyor. "Kaydet" düğmesi koysaydık
+  // kullanıcı basmadan çıktığında sırası sessizce kaybolurdu.
+  const siraUygula = (yeniListe) => {
+    setSiraHatasi(null);
+    const tam = sayfaSirasiniUygula(moduller.map(m => m.id), yeniListe);
+    tercihKaydet({ modul_sirasi: tam }).then(({ hata }) => {
+      // Göç çalıştırılmadıysa sütun yok (42703) ve kayıt düşüyor.
+      // TercihContext eski değere dönüyor; kullanıcı sebebini bilsin.
+      if (hata) setSiraHatasi("Sıra kaydedilemedi, eski düzene dönüldü.");
+    });
+  };
+
+  const siraSifirla = () => {
+    setSiraHatasi(null);
+    tercihKaydet({ modul_sirasi: null }).then(({ hata }) => {
+      if (hata) setSiraHatasi("Sıra sıfırlanamadı.");
+    });
+  };
 
   return (
     <>
@@ -1523,10 +1571,35 @@ export default function StudentDashboard({ userId, userName }) {
               </div>
 
               <SayfaGezinme sayfalar={serit} secili={sayfa} onSec={sayfayaGit} color={c} />
+
+              <DuzenDugmesi acik={siralamaKipi} onDegistir={setSiralamaKipi}
+                modulSayisi={siralanabilir} color={c} />
+
+              {siraHatasi && (
+                <div style={{
+                  fontSize: 12, color: RENK.uyari.metin, background: RENK.uyari.zemin,
+                  padding: "8px 12px", borderRadius: 10,
+                }}>{siraHatasi}</div>
+              )}
       </>}
 
-      ana={anaModuller.length ? <>{ciz(anaModuller)}</> : null}
-      yan={yanModuller.length ? <>{ciz(yanModuller)}</> : null}
+      altBlok={siralamaKipi && gorunumTercihi.modul_sirasi
+        ? <SirayiSifirla onSifirla={siraSifirla} color={c} />
+        : null}
+
+      ana={siralamaKipi
+        ? (duzenListesi.length
+            ? <ModulListesi moduller={duzenListesi} onSirala={siraUygula} color={c} />
+            : null)
+        : (anaModuller.length ? <>{ciz(anaModuller)}</> : null)}
+
+      yan={siralamaKipi
+        // Geniş ekranda sağ sütun kendi listesi; dar ekranda sağ sütun
+        // yok, modülleri soldaki tek listeye katıldı.
+        ? (genisEkran && yanModuller.length
+            ? <ModulListesi moduller={yanModuller} onSirala={siraUygula} color={c} />
+            : null)
+        : (yanModuller.length ? <>{ciz(yanModuller)}</> : null)}
     />
     </>
   );
