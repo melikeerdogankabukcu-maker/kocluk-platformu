@@ -78,6 +78,19 @@ DERS_ADI = {
     "EDEBİYAT": "Edebiyat",
 }
 
+# Program adı. Elle yazılı, dosya başlığından türetilmiyor: Python'un
+# `.title()`'ı Türkçe bilmiyor ve "FİZİK"i "Fi̇zi̇k" yapıyor (noktalı İ
+# küçültülürken araya birleşik nokta giriyor). Simgeler dosyaların
+# kendi başlıklarından.
+PROGRAM_BASLIGI = {
+    "FİZİK":             "⚡ Fizik Çalışma Programı",
+    "KİMYA":             "🧪 Kimya Çalışma Programı",
+    "BİYOLOJİ":          "🌿 Biyoloji Çalışma Programı",
+    "MATEMATİK":         "📐 Matematik Çalışma Programı",
+    "GEOMETRİ":          "📐 Geometri Çalışma Programı",
+    "TÜRKÇE & EDEBİYAT": "📝 Türkçe ve Edebiyat Çalışma Programı",
+}
+
 # Program kodu (study_programs.kod — UNIQUE, göç yeniden çalıştığında
 # aynı satırı güncellemek için anahtar).
 PROGRAM_KODU = {
@@ -91,14 +104,44 @@ PROGRAM_KODU = {
 
 GUNLER = ["PAZARTESİ", "SALI", "ÇARŞAMBA", "PERŞEMBE", "CUMA", "CUMARTESİ", "PAZAR"]
 
-# Dosyadaki "Çalışma günleri" satırından çıkarılan gün indeksleri.
-# Serbest metin olduğu için kalıpla okunuyor; tanınmayan bir ifade
-# sessizce "her gün" sayılmıyor, hata veriyor (yanlış güne düşen bir
-# program, hiç olmayandan kötü).
-CALISMA_GUNLERI = {
-    "rotasyon: Pzt–Çar–Cum": [0, 2, 4],
-    "Her gün":               [0, 1, 2, 3, 4, 5],
-    "Salı – Perşembe":       [1, 3],
+# Dosyadaki "Çalışma günleri" satırından okunan GÜN SAYISI. Serbest
+# metin olduğu için kalıpla okunuyor; tanınmayan bir ifade sessizce
+# varsayılana düşmüyor, hata veriyor.
+GUN_SAYISI = {
+    "Haftada ~3 gün": 3,
+    "Haftada 6 gün":  6,
+    "Haftada 2 gün":  2,
+}
+
+# ── HANGİ DERS HANGİ GÜNLERDE ───────────────────────────────────
+# 0 = Pazartesi ... 6 = Pazar.
+#
+# Gün sayısı dosyadan geliyor, GÜNLERİN KENDİSİ buradan. Sebep: dört
+# fen dosyası da "rotasyon: Pzt–Çar–Cum" yazıyor. Olduğu gibi
+# alınsaydı dört ders de aynı üç güne binerdi — Pazartesi dört fen
+# dersi, Salı hiç. Oysa istenen, öğrencinin her fen gününde İKİ ders
+# çalışması ve her derse haftada üç gün düşmesi.
+#
+# Dört ders × 3 gün = 12 ders-günü, altı güne bölününce günde tam 2
+# çıkıyor. Yani eşleme zorunlu, tek seçim hangi dersin hangi ikilide
+# olduğu: Fizik hesap, Biyoloji okuma ağırlıklı — aynı güne denk
+# gelmeleri günü dengeliyor. Kimya ile Geometri öteki güne kalıyor.
+#
+# Dosyaların başındaki "Fen Dersleri Rotasyon Takvimi" bu yüzden
+# okunmuyor: o tablo her derse AYDA ~3 gün veriyor (4 haftada bir
+# tekrar), dosyanın kendi "haftada ~3 gün" başlığıyla çelişiyor.
+#
+# Matematik ve Türkçe rotasyonun parçası değil; günleri dosyada
+# açıkça yazdığı gibi. Salı ve Perşembe bu yüzden daha kalabalık
+# (2 fen + matematik + Türkçe); dört dersi altı güne başka türlü
+# dağıtmak günde 2 fen kuralını bozuyor.
+GUN_ATAMASI = {
+    "FİZİK":             [0, 2, 4],              # Pzt – Çar – Cum
+    "BİYOLOJİ":          [0, 2, 4],
+    "KİMYA":             [1, 3, 5],              # Sal – Per – Cmt
+    "GEOMETRİ":          [1, 3, 5],
+    "MATEMATİK":         [0, 1, 2, 3, 4, 5],     # Pzt–Cmt
+    "TÜRKÇE & EDEBİYAT": [1, 3],                 # Sal – Per
 }
 
 # ── El ile eşleme ────────────────────────────────────────────────
@@ -325,11 +368,33 @@ def dosyayi_ayristir(yol):
     if not g:
         raise SystemExit("Çalışma günleri satırı yok: " + yol)
     gunMetni = g.group(1).strip()
-    gunler = next((v for k, v in CALISMA_GUNLERI.items() if k in gunMetni), None)
-    if gunler is None:
+    sayi = next((v for k, v in GUN_SAYISI.items() if k in gunMetni), None)
+    if sayi is None:
         raise SystemExit("Çalışma günleri tanınmadı (%s): %s" % (gunMetni, yol))
 
+    gunler = GUN_ATAMASI.get(dosyaDersi)
+    if gunler is None:
+        raise SystemExit("Gün ataması yok: %s" % dosyaDersi)
+    # Gün SAYISI dosyadan, günlerin kendisi GUN_ATAMASI'ndan. İkisi
+    # ayrışırsa sessizce birini seçmek yanlış: dosya "haftada 2 gün"
+    # derken programa 3 gün koymak, dosyayı yazan kişinin kararını
+    # sessizce değiştirmek olurdu.
+    if len(gunler) != sayi:
+        raise SystemExit("Gün sayısı uyuşmuyor (%s): dosya %d, atama %d"
+                         % (dosyaDersi, sayi, len(gunler)))
+
     hedef = re.search(r"\*\*Hedef:\*\*\s*(.+?)\s*$", metin, re.M)
+
+    # ── GÜNLÜK SORU HEDEFİ ────────────────────────────────────────
+    # Dosyanın sonundaki "Günlük Hedefler" tablosu. Konu düşmeyen
+    # çalışma günlerine bu hedefle bir soru çözümü adımı konuyor —
+    # uydurma değil, dosyanın kendi yazdığı hedef. Etiket dosyaya göre
+    # değişiyor ("TYT dönemi", "TYT Türkçe dönemi"), o yüzden yalnız
+    # TYT/AYT ile başlaması yetiyor.
+    soruHedefi = {}
+    for etiket, deger in re.findall(r"^\|\s*(TYT|AYT)[^|]*\|\s*([^|]+?)\s*\|\s*$",
+                                    metin, re.M):
+        soruHedefi.setdefault(etiket, deger.strip())
 
     # Bölüm başlıkları sınav türünü ve ders adını veriyor; aradaki
     # her şey o bölümün hafta blokları.
@@ -371,6 +436,7 @@ def dosyayi_ayristir(yol):
         "hedef": hedef.group(1).strip() if hedef else None,
         "gunMetni": gunMetni,
         "gunler": gunler,
+        "soruHedefi": soruHedefi,
         "bloklar": bloklar,
     }
 
@@ -523,6 +589,164 @@ def tum_eslesmeleri_yaz(programlar):
                 print("      %s %-42s → %s" % (im, m[:42], hedef))
 
 
+def icerik_uret(p):
+    """Programı study_programs.icerik biçimine çevirir.
+
+    ── GÜN İNDEKSİ TARİHE ÇEVRİLİYOR ─────────────────────────────
+    `days` DİZİ SIRASI tarih demek: days[0] atamanın başlangıç günü,
+    days[1] bir sonraki gün (bkz. lib/studyPrograms.js, aynı formül
+    iki yerde). O yüzden her hafta YEDİ gün taşıyor; dersin olmadığı
+    günler boş `dersler` listesiyle duruyor. Yalnız çalışma günlerini
+    yazmak onları haftanın ilk günlerine kaydırırdı.
+
+    ── KONULAR BLOK BOYUNCA EŞİT ARALIKLA ────────────────────────
+    Dosya "Hafta 1–2" diyor ve o bloğa 2–3 konu koyuyor; haftada üç
+    gün çalışılan bir derste blok 6 çalışma günü demek. Konular
+    bloğun BAŞINA doldurulsaydı ikinci hafta bomboş kalırdı. Eşit
+    aralıkla yerleşiyorlar; aradaki günlere dosyanın kendi günlük
+    soru hedefi geliyor, yani her çalışma gününde iş var.
+    """
+    gunler = p["gunler"]
+    # (hafta, günIndeksi) -> çizilecek satır
+    yerlesim = {}
+
+    for b in p["bloklar"]:
+        yuvalar = [(h, g) for h in range(b["haftaBas"], b["haftaSon"] + 1)
+                   for g in gunler]
+        maddeler = b["maddeler"]
+        # Konuları yuvalara eşit aralıkla serp.
+        konuluYuva = {}
+        for i, m in enumerate(maddeler):
+            if not yuvalar:
+                break
+            konuluYuva[(i * len(yuvalar)) // len(maddeler)] = m
+
+        hedefMetni = p["soruHedefi"].get(b["sinav"])
+        for i, yuva in enumerate(yuvalar):
+            madde = konuluYuva.get(i)
+            if madde:
+                kazanim, _ = b["eslesme"][madde]
+                # ── `konu` SADECE GERÇEK KAZANIM ──────────────────
+                # `konu`, görev satırına `topic` olarak geçiyor ve
+                # konu ilerlemesi/analizi bu alandan birleşiyor. O
+                # yüzden yalnız müfredatta GERÇEKTEN olan bir kazanım
+                # adı yazılıyor; eşleşmeyen maddede boş kalıyor.
+                #
+                # Madde metnini buraya yazmak kolay olurdu ama konu
+                # analizine uydurma bir konu sokardı: öğrencinin
+                # "Konu ilerlemesi" listesinde müfredatta olmayan bir
+                # satır belirir ve hiçbir sınav verisiyle kesişmezdi.
+                # Öğrencinin gördüğü metin `baslik`ten geliyor.
+                yerlesim[yuva] = {
+                    "ders": p["dosyaDersi"],
+                    "konu": kazanim[1] if kazanim else "",
+                    "baslik": madde,
+                    "sure": "",
+                    "oncelik": "",
+                    "aciklama": "",
+                }
+            else:
+                # Konu düşmeyen çalışma günü boş kalmıyor: dosyanın
+                # kendi günlük soru hedefi geliyor. `konu` boş —
+                # soru çözümü bir müfredat konusu değil.
+                yerlesim[yuva] = {
+                    "ders": p["dosyaDersi"],
+                    "konu": "",
+                    "baslik": "Soru çözümü",
+                    "sure": "",
+                    "oncelik": "",
+                    "aciklama": hedefMetni or "",
+                }
+
+    # Blokların kapsadığı hafta aralığı
+    enSon = max(b["haftaSon"] for b in p["bloklar"])
+    etiket = {}
+    for b in p["bloklar"]:
+        ad = "%s · %d." % (b["sinav"], b["haftaBas"])
+        if b["haftaSon"] != b["haftaBas"]:
+            ad = "%s · %d–%d." % (b["sinav"], b["haftaBas"], b["haftaSon"])
+        for h in range(b["haftaBas"], b["haftaSon"] + 1):
+            # ── MUTLAK TARİH TAŞINMIYOR ───────────────────────────
+            # Dosyadaki "14–27 Ekim" etiketi başlığa YAZILMIYOR.
+            # Program hafta numarasıyla çalışıyor ve atama tarihi
+            # çapa: Mart'ta başlayan öğrenciye "14–27 Ekim" yazmak
+            # yanlış bilgi olurdu.
+            etiket[h] = ad + " hafta"
+
+    weeks = []
+    for h in range(1, enSon + 1):
+        days = []
+        for g in range(7):
+            satir = yerlesim.get((h, g))
+            days.append({"gun": GUNLER[g], "dersler": [satir] if satir else []})
+        weeks.append({"week": h, "title": etiket.get(h, ""), "days": days})
+
+    return {"weeks": weeks}
+
+
+def sql_uret(programlar):
+    """Göç SQL'i. Tekrar çalıştırılabilir: kod UNIQUE, çakışmada güncelliyor."""
+    parcalar = ["""-- ============================================================
+-- Migration: altı hazır çalışma programı (tek derslik)
+-- Supabase Dashboard > SQL Editor > yapıştır > Run
+--
+-- ÜRETİLMİŞ DOSYA — elle düzenlenmez.
+--   python araclar/program_ice_aktar.py --sql hazir_programlar_migration.sql
+-- Kaynak Markdown dosyaları değişince betik yeniden çalıştırılır.
+--
+-- ── NE YAPIYOR ──────────────────────────────────────────────
+-- study_programs'a altı satır yazıyor (hazir = true). Tablo ve
+-- politikalar study_programs_migration.sql'de kurulu; burada yalnız
+-- veri var.
+--
+-- ── TEKRAR ÇALIŞTIRILABİLİR ─────────────────────────────────
+-- kod UNIQUE ve çakışmada içerik GÜNCELLENİYOR. Atanmış programlar
+-- bozulmuyor: atama anında içerik program_atamalari.program_icerik'e
+-- kopyalanıyor, yani devam eden öğrencinin planı sabit kalıyor.
+--
+-- ── MUTLAK TARİH YOK ────────────────────────────────────────
+-- icerik hafta numarasıyla çalışıyor; gerçek tarih atama anında
+-- hesaplanıyor (baslangic + (hafta-1)*7 + günIndeksi). Programlar
+-- bu yüzden gelecek yıl da kullanılabilir.
+-- ============================================================
+"""]
+
+    for p in programlar:
+        kod = PROGRAM_KODU[p["dosyaDersi"]]
+        icerik = icerik_uret(p)
+        hafta = len(icerik["weeks"])
+        gun = len(p["gunler"])
+        baslik = PROGRAM_BASLIGI[p["dosyaDersi"]]
+        altBaslik = "%d hafta · haftada %d gün" % (hafta, gun)
+        aciklama = "Tek derslik program. %s Çalışma günleri: %s" % (
+            ("Hedef: %s." % p["hedef"]) if p["hedef"] else "", p["gunMetni"])
+
+        parcalar.append(
+            "\nINSERT INTO study_programs (kod, title, subtitle, description, icerik, hazir)\n"
+            "VALUES (\n"
+            "  $kod$%s$kod$,\n  $t$%s$t$,\n  $s$%s$s$,\n  $d$%s$d$,\n"
+            "  $icerik$%s$icerik$::jsonb,\n  true\n)\n"
+            "ON CONFLICT (kod) DO UPDATE SET\n"
+            "  title = EXCLUDED.title, subtitle = EXCLUDED.subtitle,\n"
+            "  description = EXCLUDED.description, icerik = EXCLUDED.icerik,\n"
+            "  hazir = true;\n"
+            % (kod, baslik, altBaslik, aciklama.strip(),
+               json.dumps(icerik, ensure_ascii=False, separators=(",", ":")))
+        )
+
+    parcalar.append("""
+-- Doğrulama: altı satır, her biri 28 hafta.
+SELECT kod, title, subtitle,
+       jsonb_array_length(icerik->'weeks') AS hafta,
+       (SELECT count(*) FROM jsonb_array_elements(icerik->'weeks') w,
+               jsonb_array_elements(w->'days') d,
+               jsonb_array_elements(d->'dersler') x) AS satir
+FROM study_programs WHERE hazir AND kod LIKE 'hazir-%'
+ORDER BY kod;
+""")
+    return "".join(parcalar)
+
+
 def dogrula(programlar, mufredat):
     """Sözlüğün kendisini denetler. Hata sayısını döndürür.
 
@@ -602,7 +826,13 @@ def main():
         raise SystemExit(1)
 
     if a.sql:
-        raise SystemExit("--sql henüz yazılmadı (yerleşim kararı bekliyor)")
+        # Göç yazılmadan önce sözlük denetleniyor: bozuk bir anahtar
+        # ya da olmayan bir kazanım adı, sessizce yanlış veri yazmak
+        # demek. Doğrulama hata verirse dosya hiç oluşmuyor.
+        if dogrula(programlar, mufredat):
+            raise SystemExit("DOĞRULAMA BAŞARISIZ — SQL yazılmadı")
+        io.open(a.sql, "w", encoding="utf-8", newline="\n").write(sql_uret(programlar))
+        print("\nSQL yazıldı: %s" % a.sql)
 
 
 if __name__ == "__main__":
