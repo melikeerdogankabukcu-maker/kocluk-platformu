@@ -313,8 +313,23 @@ telefonda alt şerit.
 kaydı tutuyor, `useSayfa` adres parçasıyla geçmişe yazıyor (Android
 geri tuşu artık uygulamadan çıkmıyor, önceki sayfaya dönüyor),
 `SayfaGezinme` geniş ekranda üstte / telefonda alt şeritte çiziyor.
-Öğrenci paneli dört sayfa: Bugün / Çalışma / Gelişim / İletişim.
-**Koç paneli (1297 satır) henüz dönüştürülmedi** — aynı desen, ayrı iş.
+İki panel de beş sayfa, sonuncusu her ikisinde profil:
+
+| | sayfalar |
+|---|---|
+| Öğrenci | Bugün / Çalışma / Gelişim / İletişim / **Profil** |
+| Koç | Öğrenciler / Planlama / Ölçme / İletişim / **Profil** |
+
+Profilin iki panelde de son sayfa olması bilinçli. Öğrencide profil
+hero'daki avatar düğmesinin açtığı bir modaldı; koçta sayfa olunca aynı
+şey iki panelde iki ayrı yerde aranır hâle geliyordu. Modal ayrıca uzun
+düzenleme formu için dar bir yerdi. Hesap silme de profilin içinde —
+Apple ve Google bunu uygulama içinden yapılabilir olmaya zorluyor, yani
+erişilebilir bir yerde durması şart. Hero'daki avatar düğmesi kaldı ama
+artık modal açmıyor, profil sayfasına götürüyor.
+
+Veli paneli (454 satır) tek sayfa kaldı: bölünmesini gerektirecek
+kadar uzun değil.
 
 ### Önerilen zemin: modül kaydı
 

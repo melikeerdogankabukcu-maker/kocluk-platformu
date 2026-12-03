@@ -99,12 +99,28 @@ export function doluSayfalar(sayfalar, moduller) {
   return sayfalar.filter(s => dolu.has(s.id));
 }
 
-// ── ÖĞRENCİ PANELİNİN SAYFALARI ─────────────────────────────────
-// Dört sayfa, çünkü telefonda alt şeride sığması gereken sayı bu.
-// Beşinci bir sekme dar ekranda yazıları kırıyor.
+// ── SAYFALAR ────────────────────────────────────────────────────
+// Telefonda alt şeride dört–beş sekme sığıyor; belirleyici olan sekme
+// sayısı değil ETİKET UZUNLUĞU. 375 piksel genişlikte beş sekme
+// sekme başına ~75 piksel bırakıyor, "Öğrenciler" oraya sığan en uzun
+// kelime. Daha uzun bir etiket üç nokta ile kesilir.
 export const OGRENCI_SAYFALARI = [
   { id: "bugun",    ad: "Bugün",    simge: "🏠" },
   { id: "calisma",  ad: "Çalışma",  simge: "📚" },
   { id: "gelisim",  ad: "Gelişim",  simge: "📈" },
   { id: "iletisim", ad: "İletişim", simge: "💬" },
+  { id: "profil",   ad: "Profil",   simge: "👤" },
+];
+
+// Koçta da beş sayfa ve sonuncusu yine profil. İki panelde aynı
+// yerde durması önemli: profil (ve içindeki hesap silme) öğrencide
+// sayfa, koçta açılır pencere olsaydı aynı şey iki ayrı yerde
+// aranırdı. Koçta sayfa yönetim sekmelerini de taşıyor, çünkü
+// yöneticinin kurum/kullanıcı/denetim işleri de "ayarlar" demek.
+export const KOC_SAYFALARI = [
+  { id: "ogrenciler", ad: "Öğrenciler", simge: "👥" },
+  { id: "planlama",   ad: "Planlama",   simge: "🗓️" },
+  { id: "olcme",      ad: "Ölçme",      simge: "📊" },
+  { id: "iletisim",   ad: "İletişim",   simge: "💬" },
+  { id: "yonetim",    ad: "Profil",     simge: "⚙️" },
 ];
