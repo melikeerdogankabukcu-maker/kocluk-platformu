@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { hatalariBildir } from "../lib/db";
@@ -129,6 +130,198 @@ export default function VeliRaporu({ studentId, studentName, color: c, baslik = 
     </div>
   );
 
+  // Basılacak blok. Hem modalda (ekran önizlemesi) hem de baskı
+  // kökünde çiziliyor; `id` taşımıyor çünkü iki kopya var.
+  const baskiBlogu = (
+            <div style={{ color: "#222" }}>
+              {/* Başlık */}
+              <div style={{
+                display: "flex", justifyContent: "space-between", alignItems: "flex-end",
+                borderBottom: "2px solid #222", paddingBottom: 8, marginBottom: 14,
+              }}>
+                <div>
+                  <div style={{ fontSize: 18, fontWeight: 800 }}>{studentName}</div>
+                  <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>
+                    MEKAPP · Doğrulanmış Çalışma Kaydı
+                  </div>
+                  <div style={{ fontSize: 10.5, color: "#999", marginTop: 3, fontWeight: 600 }}>
+                    Dönem: {donemMetni}
+                  </div>
+                </div>
+                <div style={{ fontSize: 10.5, color: "#777", textAlign: "right" }}>{bugun}</div>
+              </div>
+  
+              {/* Genel değerlendirme */}
+              {gd && bolum("GENEL DEĞERLENDİRME", (
+                <div style={{
+                  padding: "11px 13px", borderRadius: 9,
+                  background: stil.bg, border: `1px solid ${stil.renk}33`,
+                }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: stil.renk, marginBottom: 3 }}>
+                    {stil.emoji} {gd.baslik}
+                  </div>
+                  <div style={{ fontSize: 11.5, lineHeight: 1.55, color: "#444" }}>{gd.aciklama}</div>
+                  {gd.ek_notlar?.length > 0 && (
+                    <div style={{ marginTop: 7, paddingTop: 7, borderTop: `1px solid ${stil.renk}22` }}>
+                      {gd.ek_notlar.map((n, i) => (
+                        <div key={i} style={{ fontSize: 11, color: "#666", lineHeight: 1.45 }}>{n}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+  
+              {/* Çalışma özeti */}
+              {analiz && bolum("ÇALIŞMA ÖZETİ", (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {kutu("Görev", `%${analiz.gorev_istatistik?.oran ?? 0}`,
+                    `${analiz.gorev_istatistik?.tamamlanan ?? 0}/${analiz.gorev_istatistik?.toplam ?? 0}`)}
+                  {analiz.odev_istatistik?.oran != null &&
+                    kutu("Ödev", `%${analiz.odev_istatistik.oran}`, `${analiz.odev_istatistik.teslim_edilen} teslim`)}
+                  {/* Haftalık plan — oran yoksa (plan hiç verilmemişse) kutu
+                      da çıkmıyor; "%0" yazmak yanlış olurdu. */}
+                  {analiz.plan_istatistik?.oran != null &&
+                    kutu("Plan", `%${analiz.plan_istatistik.oran}`,
+                      `${analiz.plan_istatistik.yapilan}/${analiz.plan_istatistik.toplam} blok`)}
+                  {/* Süre kutusu yalnız kanıt bölümü YOKSA burada: ikisi de
+                      çıkarsa aynı sayı iki farklı etiketle görünüyor ve
+                      kanıt belgesinde bu özensiz durur. */}
+                  {!kanitVar && analiz.plan_istatistik?.calisilan_dk > 0 &&
+                    kutu("Çalışma", `${Math.round(analiz.plan_istatistik.calisilan_dk / 60)} sa`, "bildirilen süre")}
+                  {kutu("Ders", analiz.ders_istatistik?.tamamlanan ?? 0, "tamamlandı")}
+                  {analiz.haftalik_istatistik?.soru_sayisi > 0 &&
+                    kutu("Bu hafta", analiz.haftalik_istatistik.soru_sayisi, "soru")}
+                  {analiz.gorev_istatistik?.geciken > 0 &&
+                    kutu("Geciken", analiz.gorev_istatistik.geciken, "görev")}
+                </div>
+              ))}
+  
+              {/* Doğrulanmış çalışma kaydı */}
+              {kanitVar && bolum("DOĞRULANMIŞ ÇALIŞMA KAYDI", (
+                <>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {kutu("Sayaçla ölçülen", saatMetni(kanit.sayac_dk),
+                      kanit.sayacli_blok > 0 ? `${kanit.sayacli_blok} blokta` : "sayaç kullanılmadı")}
+                    {kutu("Öğrenci beyanı", saatMetni(kanit.bildirilen_dk), "kendi girdiği")}
+                    {kanit.yapilan_blok > 0 &&
+                      kutu("Koç onaylı", `${kanit.onayli_blok}/${kanit.yapilan_blok}`,
+                        kanit.onay_orani != null ? `%${kanit.onay_orani} blok` : "blok")}
+                    {kanit.fotografli_kayit > 0 &&
+                      kutu("Fotoğraflı", kanit.fotografli_kayit, "kayıt")}
+                    {kanit.onayli_gorev > 0 &&
+                      kutu("Onaylı ödev", `${kanit.onayli_gorev}/${kanit.teslim_gorev}`, "teslim")}
+                  </div>
+                  <div style={{
+                    marginTop: 8, padding: "9px 11px", borderRadius: 8,
+                    background: "#fafaf8", border: "1px solid #f0ede8",
+                    fontSize: 10, lineHeight: 1.6, color: "#666",
+                  }}>
+                    <div style={{ fontWeight: 700, color: "#444", marginBottom: 3 }}>
+                      Bu kayıt nasıl doğrulanıyor?
+                    </div>
+                    <div>• <b>Süre sunucuda ölçülüyor.</b> Öğrenci başlat/durdur diyor,
+                      geçen süreyi sunucunun saati hesaplıyor; tek oturumda en çok 4 saat sayılıyor.
+                      Öğrencinin kendi yazdığı süre ayrıca gösteriliyor — ikisi farklı şeydir.</div>
+                    <div>• <b>Koç onayladıktan sonra kayıt kilitlenir.</b> Onaylanmış bir blokta
+                      "yapıldı" işareti ve süre değiştirilemez; veritabanı değişikliği reddeder.</div>
+                    {kanit.fotografli_kayit > 0 &&
+                      <div>• <b>Fotoğraflı kayıt:</b> öğrencinin yüklediği çözüm ve test görselleri.</div>}
+                    {kanit.iade_blok > 0 &&
+                      <div>• Koç bu dönemde {kanit.iade_blok} bloğu <b>iade etti</b>; iade edilen iş
+                        yeniden yapılana kadar tamamlanmış sayılmıyor.</div>}
+                  </div>
+                </>
+              ))}
+  
+              {/* Sınav gelişimi */}
+              {sinav?.turler && Object.keys(sinav.turler).length > 0 && bolum("SINAV GELİŞİMİ", (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {Object.entries(sinav.turler).map(([tur, a]) => (
+                    <div key={tur} style={{ fontSize: 11.5 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
+                        <span>{tur} · {a.ozet.sinav_sayisi} deneme</span>
+                        <span>
+                          son {a.ozet.son_net ?? "—"} net
+                          {a.ozet.degisim != null && (
+                            <span style={{ color: a.ozet.degisim >= 0 ? "#1A6B3C" : "#A32D2D", marginLeft: 6 }}>
+                              ({a.ozet.degisim > 0 ? "+" : ""}{a.ozet.degisim})
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: "#888", marginTop: 2 }}>
+                        en yüksek {a.ozet.en_yuksek ?? "—"} · ortalama {a.ozet.ortalama ?? "—"}
+                        {a.seri?.length > 1 && ` · seyir: ${a.seri.map(p => p.net).join(" → ")}`}
+                      </div>
+                    </div>
+                  ))}
+                  {sinav.osym_puan && Object.keys(sinav.osym_puan).length > 0 && (
+                    <div style={{
+                      marginTop: 2, padding: "8px 11px", borderRadius: 8,
+                      background: "#fafaf8", border: "1px solid #f0ede8",
+                    }}>
+                      <div style={{ fontSize: 10, color: "#888", marginBottom: 3 }}>ÖSYM PUANI (son denemelere göre)</div>
+                      {Object.entries(sinav.osym_puan).map(([alan, p]) => (
+                        <div key={alan} style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
+                          <span>{alan}{p.yerlestirme != null ? " (yerleştirme)" : ""}</span>
+                          <span style={{ fontWeight: 700 }}>{p.yerlestirme ?? p.ham}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+  
+              {/* Odak konular */}
+              {sinav?.odak_konular?.length > 0 && bolum("ODAKLANILACAK KONULAR", (
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  {sinav.odak_konular.slice(0, 6).map((o, i) => (
+                    <div key={i} style={{ fontSize: 11.5 }}>
+                      <span style={{ fontWeight: 700 }}>{i + 1}. {o.ders} — {o.konu}</span>
+                      <span style={{
+                        fontSize: 9.5, fontWeight: 700, marginLeft: 6, padding: "1px 6px", borderRadius: 99,
+                        background: o.oncelik === "yuksek" ? "#FFF0F0" : "#FFF7E6",
+                        color:      o.oncelik === "yuksek" ? "#A32D2D" : "#854F0B",
+                      }}>{o.oncelik === "yuksek" ? "Acil" : "Orta"}</span>
+                      <div style={{ fontSize: 10.5, color: "#777", marginTop: 1 }}>{o.sinyaller.join(" · ")}</div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+  
+              {/* Program + motivasyon */}
+              {(programOran != null || s) && bolum("PROGRAM VE MOTİVASYON", (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {programOran != null && kutu("Program", `%${programOran}`, programAdi)}
+                  {s && kutu("Seviye", s.seviye, `${s.xp} XP · güncel`)}
+                  {rozetler.length > 0 && kutu("Rozet", rozetler.length, "bu dönemde")}
+                </div>
+              ))}
+  
+              {rozetler.length > 0 && (
+                <div style={{ fontSize: 10.5, color: "#777", marginTop: -8, marginBottom: 16 }}>
+                  {rozetler.slice(0, 10).map(r => rozetBilgi(r.rozet_kod).ad).join(" · ")}
+                  {rozetler.length > 10 && ` +${rozetler.length - 10}`}
+                </div>
+              )}
+  
+              {/* Öğretmen notu */}
+              {ogretmenNotu.trim() && bolum("ÖĞRETMEN NOTU", (
+                <div style={{
+                  fontSize: 11.5, lineHeight: 1.6, color: "#333", whiteSpace: "pre-wrap",
+                  padding: "10px 12px", borderRadius: 8, background: "#fafaf8", border: "1px solid #f0ede8",
+                }}>{ogretmenNotu}</div>
+              ))}
+  
+              <div style={{
+                marginTop: 18, paddingTop: 8, borderTop: "1px solid #e8e4dd",
+                fontSize: 9.5, color: "#aaa", textAlign: "center",
+              }}>
+                Bu rapor {donemMetni} dönemine ait verilerle {bugun} tarihinde oluşturulmuştur.
+              </div>
+            </div>
+  );
+
   return (
     <>
       {variant === "buton" ? (
@@ -151,14 +344,18 @@ export default function VeliRaporu({ studentId, studentName, color: c, baslik = 
         <Modal title={baslik} onClose={() => setAcik(false)} maxWidth={680}>
           {/* Yazdırmada yalnızca rapor görünsün */}
           <style>{`
+            #baski-kok { display: none; }
+
             @media print {
-              body * { visibility: hidden !important; }
-              #veli-raporu, #veli-raporu * { visibility: visible !important; }
-              #veli-raporu {
-                position: absolute !important; left: 0 !important; top: 0 !important;
-                width: 100% !important; padding: 0 !important;
-                max-height: none !important; overflow: visible !important;
-              }
+              /* visibility DEĞİL display: visibility:hidden eleman YER
+                 KAPLAMAYA devam ediyor, yani panelin tamamı kendi
+                 yüksekliğini işgal edip onlarca boş sayfa üretiyordu.
+                 position:absolute ise bloğu sayfa akışından çıkarıp
+                 sayfalara bölünemez hâle getiriyor ve aynı sayfayı
+                 tekrarlatıyordu. Basılan içerik artık body'nin altındaki
+                 baskı kökünde, normal akışta. */
+              body > *:not(#baski-kok) { display: none !important; }
+              #baski-kok { display: block !important; }
               .yazdirma-gizle { display: none !important; }
               @page { margin: 14mm; }
             }
@@ -217,194 +414,15 @@ export default function VeliRaporu({ studentId, studentName, color: c, baslik = 
           </div>
 
           {/* ---------- RAPOR ---------- */}
-          <div id="veli-raporu" style={{ color: "#222" }}>
-            {/* Başlık */}
-            <div style={{
-              display: "flex", justifyContent: "space-between", alignItems: "flex-end",
-              borderBottom: "2px solid #222", paddingBottom: 8, marginBottom: 14,
-            }}>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 800 }}>{studentName}</div>
-                <div style={{ fontSize: 11, color: "#777", marginTop: 2 }}>
-                  MEKAPP · Doğrulanmış Çalışma Kaydı
-                </div>
-                <div style={{ fontSize: 10.5, color: "#999", marginTop: 3, fontWeight: 600 }}>
-                  Dönem: {donemMetni}
-                </div>
-              </div>
-              <div style={{ fontSize: 10.5, color: "#777", textAlign: "right" }}>{bugun}</div>
-            </div>
-
-            {/* Genel değerlendirme */}
-            {gd && bolum("GENEL DEĞERLENDİRME", (
-              <div style={{
-                padding: "11px 13px", borderRadius: 9,
-                background: stil.bg, border: `1px solid ${stil.renk}33`,
-              }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: stil.renk, marginBottom: 3 }}>
-                  {stil.emoji} {gd.baslik}
-                </div>
-                <div style={{ fontSize: 11.5, lineHeight: 1.55, color: "#444" }}>{gd.aciklama}</div>
-                {gd.ek_notlar?.length > 0 && (
-                  <div style={{ marginTop: 7, paddingTop: 7, borderTop: `1px solid ${stil.renk}22` }}>
-                    {gd.ek_notlar.map((n, i) => (
-                      <div key={i} style={{ fontSize: 11, color: "#666", lineHeight: 1.45 }}>{n}</div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {/* Çalışma özeti */}
-            {analiz && bolum("ÇALIŞMA ÖZETİ", (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {kutu("Görev", `%${analiz.gorev_istatistik?.oran ?? 0}`,
-                  `${analiz.gorev_istatistik?.tamamlanan ?? 0}/${analiz.gorev_istatistik?.toplam ?? 0}`)}
-                {analiz.odev_istatistik?.oran != null &&
-                  kutu("Ödev", `%${analiz.odev_istatistik.oran}`, `${analiz.odev_istatistik.teslim_edilen} teslim`)}
-                {/* Haftalık plan — oran yoksa (plan hiç verilmemişse) kutu
-                    da çıkmıyor; "%0" yazmak yanlış olurdu. */}
-                {analiz.plan_istatistik?.oran != null &&
-                  kutu("Plan", `%${analiz.plan_istatistik.oran}`,
-                    `${analiz.plan_istatistik.yapilan}/${analiz.plan_istatistik.toplam} blok`)}
-                {/* Süre kutusu yalnız kanıt bölümü YOKSA burada: ikisi de
-                    çıkarsa aynı sayı iki farklı etiketle görünüyor ve
-                    kanıt belgesinde bu özensiz durur. */}
-                {!kanitVar && analiz.plan_istatistik?.calisilan_dk > 0 &&
-                  kutu("Çalışma", `${Math.round(analiz.plan_istatistik.calisilan_dk / 60)} sa`, "bildirilen süre")}
-                {kutu("Ders", analiz.ders_istatistik?.tamamlanan ?? 0, "tamamlandı")}
-                {analiz.haftalik_istatistik?.soru_sayisi > 0 &&
-                  kutu("Bu hafta", analiz.haftalik_istatistik.soru_sayisi, "soru")}
-                {analiz.gorev_istatistik?.geciken > 0 &&
-                  kutu("Geciken", analiz.gorev_istatistik.geciken, "görev")}
-              </div>
-            ))}
-
-            {/* Doğrulanmış çalışma kaydı */}
-            {kanitVar && bolum("DOĞRULANMIŞ ÇALIŞMA KAYDI", (
-              <>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {kutu("Sayaçla ölçülen", saatMetni(kanit.sayac_dk),
-                    kanit.sayacli_blok > 0 ? `${kanit.sayacli_blok} blokta` : "sayaç kullanılmadı")}
-                  {kutu("Öğrenci beyanı", saatMetni(kanit.bildirilen_dk), "kendi girdiği")}
-                  {kanit.yapilan_blok > 0 &&
-                    kutu("Koç onaylı", `${kanit.onayli_blok}/${kanit.yapilan_blok}`,
-                      kanit.onay_orani != null ? `%${kanit.onay_orani} blok` : "blok")}
-                  {kanit.fotografli_kayit > 0 &&
-                    kutu("Fotoğraflı", kanit.fotografli_kayit, "kayıt")}
-                  {kanit.onayli_gorev > 0 &&
-                    kutu("Onaylı ödev", `${kanit.onayli_gorev}/${kanit.teslim_gorev}`, "teslim")}
-                </div>
-                <div style={{
-                  marginTop: 8, padding: "9px 11px", borderRadius: 8,
-                  background: "#fafaf8", border: "1px solid #f0ede8",
-                  fontSize: 10, lineHeight: 1.6, color: "#666",
-                }}>
-                  <div style={{ fontWeight: 700, color: "#444", marginBottom: 3 }}>
-                    Bu kayıt nasıl doğrulanıyor?
-                  </div>
-                  <div>• <b>Süre sunucuda ölçülüyor.</b> Öğrenci başlat/durdur diyor,
-                    geçen süreyi sunucunun saati hesaplıyor; tek oturumda en çok 4 saat sayılıyor.
-                    Öğrencinin kendi yazdığı süre ayrıca gösteriliyor — ikisi farklı şeydir.</div>
-                  <div>• <b>Koç onayladıktan sonra kayıt kilitlenir.</b> Onaylanmış bir blokta
-                    "yapıldı" işareti ve süre değiştirilemez; veritabanı değişikliği reddeder.</div>
-                  {kanit.fotografli_kayit > 0 &&
-                    <div>• <b>Fotoğraflı kayıt:</b> öğrencinin yüklediği çözüm ve test görselleri.</div>}
-                  {kanit.iade_blok > 0 &&
-                    <div>• Koç bu dönemde {kanit.iade_blok} bloğu <b>iade etti</b>; iade edilen iş
-                      yeniden yapılana kadar tamamlanmış sayılmıyor.</div>}
-                </div>
-              </>
-            ))}
-
-            {/* Sınav gelişimi */}
-            {sinav?.turler && Object.keys(sinav.turler).length > 0 && bolum("SINAV GELİŞİMİ", (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {Object.entries(sinav.turler).map(([tur, a]) => (
-                  <div key={tur} style={{ fontSize: 11.5 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
-                      <span>{tur} · {a.ozet.sinav_sayisi} deneme</span>
-                      <span>
-                        son {a.ozet.son_net ?? "—"} net
-                        {a.ozet.degisim != null && (
-                          <span style={{ color: a.ozet.degisim >= 0 ? "#1A6B3C" : "#A32D2D", marginLeft: 6 }}>
-                            ({a.ozet.degisim > 0 ? "+" : ""}{a.ozet.degisim})
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 10.5, color: "#888", marginTop: 2 }}>
-                      en yüksek {a.ozet.en_yuksek ?? "—"} · ortalama {a.ozet.ortalama ?? "—"}
-                      {a.seri?.length > 1 && ` · seyir: ${a.seri.map(p => p.net).join(" → ")}`}
-                    </div>
-                  </div>
-                ))}
-                {sinav.osym_puan && Object.keys(sinav.osym_puan).length > 0 && (
-                  <div style={{
-                    marginTop: 2, padding: "8px 11px", borderRadius: 8,
-                    background: "#fafaf8", border: "1px solid #f0ede8",
-                  }}>
-                    <div style={{ fontSize: 10, color: "#888", marginBottom: 3 }}>ÖSYM PUANI (son denemelere göre)</div>
-                    {Object.entries(sinav.osym_puan).map(([alan, p]) => (
-                      <div key={alan} style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-                        <span>{alan}{p.yerlestirme != null ? " (yerleştirme)" : ""}</span>
-                        <span style={{ fontWeight: 700 }}>{p.yerlestirme ?? p.ham}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {/* Odak konular */}
-            {sinav?.odak_konular?.length > 0 && bolum("ODAKLANILACAK KONULAR", (
-              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                {sinav.odak_konular.slice(0, 6).map((o, i) => (
-                  <div key={i} style={{ fontSize: 11.5 }}>
-                    <span style={{ fontWeight: 700 }}>{i + 1}. {o.ders} — {o.konu}</span>
-                    <span style={{
-                      fontSize: 9.5, fontWeight: 700, marginLeft: 6, padding: "1px 6px", borderRadius: 99,
-                      background: o.oncelik === "yuksek" ? "#FFF0F0" : "#FFF7E6",
-                      color:      o.oncelik === "yuksek" ? "#A32D2D" : "#854F0B",
-                    }}>{o.oncelik === "yuksek" ? "Acil" : "Orta"}</span>
-                    <div style={{ fontSize: 10.5, color: "#777", marginTop: 1 }}>{o.sinyaller.join(" · ")}</div>
-                  </div>
-                ))}
-              </div>
-            ))}
-
-            {/* Program + motivasyon */}
-            {(programOran != null || s) && bolum("PROGRAM VE MOTİVASYON", (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {programOran != null && kutu("Program", `%${programOran}`, programAdi)}
-                {s && kutu("Seviye", s.seviye, `${s.xp} XP · güncel`)}
-                {rozetler.length > 0 && kutu("Rozet", rozetler.length, "bu dönemde")}
-              </div>
-            ))}
-
-            {rozetler.length > 0 && (
-              <div style={{ fontSize: 10.5, color: "#777", marginTop: -8, marginBottom: 16 }}>
-                {rozetler.slice(0, 10).map(r => rozetBilgi(r.rozet_kod).ad).join(" · ")}
-                {rozetler.length > 10 && ` +${rozetler.length - 10}`}
-              </div>
-            )}
-
-            {/* Öğretmen notu */}
-            {ogretmenNotu.trim() && bolum("ÖĞRETMEN NOTU", (
-              <div style={{
-                fontSize: 11.5, lineHeight: 1.6, color: "#333", whiteSpace: "pre-wrap",
-                padding: "10px 12px", borderRadius: 8, background: "#fafaf8", border: "1px solid #f0ede8",
-              }}>{ogretmenNotu}</div>
-            ))}
-
-            <div style={{
-              marginTop: 18, paddingTop: 8, borderTop: "1px solid #e8e4dd",
-              fontSize: 9.5, color: "#aaa", textAlign: "center",
-            }}>
-              Bu rapor {donemMetni} dönemine ait verilerle {bugun} tarihinde oluşturulmuştur.
-            </div>
-          </div>
+          {baskiBlogu}
         </Modal>
+      )}
+
+      {/* Baskı kopyası body'nin doğrudan çocuğu: modal position:fixed ve
+          kendi içinde kaydırılıyor, içindeki blok kâğıda bölünemiyor. */}
+      {acik && createPortal(
+        <div id="baski-kok">{baskiBlogu}</div>,
+        document.body
       )}
     </>
   );
