@@ -30,10 +30,21 @@ export default function VideoOynatici({ adres, color: c }) {
             allowFullScreen
           />
         </div>
-        <a href={v.adres} target="_blank" rel="noopener noreferrer" style={{
-          display: "inline-block", marginTop: BOSLUK.s, fontSize: YAZI.kucuk,
-          color: RENK.metinSoluk, textDecoration: "none",
-        }}>↗ {v.tur === "youtube" ? "YouTube'da" : "Vimeo'da"} aç</a>
+        {/* ── "YouTube'da aç" BAĞLANTISI KALDIRILDI ────────────
+            Öğrenciyi YouTube'a çıkaran bir bağlantıydı. YouTube
+            uygulaması reklam ve ilgili video akışı gösteriyor, yani
+            öğrenci denetlenmeyen bir yere düşüyordu. Kullanıcıların
+            çoğu 18 yaş altı ve "sosyal mecra" maddesini erteleten
+            mağaza politikası burada da geçerli.
+
+            Video zaten burada, uygulama içinde oynuyor
+            (youtube-nocookie, rel=0): dışarı çıkmanın işlevsel bir
+            karşılığı yoktu.
+
+            Gömülemeyen sağlayıcılar (bir kurs platformu, okulun
+            sistemi) için aşağıdaki "baglanti" dalı DURUYOR — orada
+            tek seçenek yeni sekme, kaldırılsa video hiç
+            izlenemezdi. */}
       </div>
     );
   }
