@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Modal from "./Modal";
 import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
@@ -141,39 +142,12 @@ export default function HaftalikProgram({
     setBas(d);
   };
 
-  const govde = (
-    <>
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          #haftalik-program, #haftalik-program * { visibility: visible !important; }
-          #haftalik-program {
-            position: absolute !important; left: 0 !important; top: 0 !important;
-            width: 100% !important; padding: 0 !important;
-            max-height: none !important; overflow: visible !important;
-          }
-          .yazdirma-gizle { display: none !important; }
-          /* Bir gün kutusu sayfa sonunda ikiye bölünmesin */
-          .gun-kutusu { break-inside: avoid; page-break-inside: avoid; }
-          @page { margin: 14mm; }
-        }
-      `}</style>
-
-      {/* Hafta seçimi ve yazdırma — çıktıda görünmez */}
-      <div className="yazdirma-gizle" style={{ display: "flex", gap: 6, marginBottom: 12, alignItems: "center" }}>
-        <button onClick={() => haftaKaydir(-1)} style={gezBtn(c)}>‹</button>
-        <button onClick={() => setBas(haftaBasi())} style={{ ...gezBtn(c), width: "auto", padding: "0 12px" }}>
-          Bu hafta
-        </button>
-        <button onClick={() => haftaKaydir(1)} style={gezBtn(c)}>›</button>
-        <div style={{ flex: 1 }} />
-        <button onClick={() => window.print()} style={{
-          padding: "9px 16px", borderRadius: 10, border: "none",
-          background: c.bg, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer",
-        }}>🖨️ Yazdır / PDF olarak kaydet</button>
-      </div>
-
-      <div id="haftalik-program" style={{ background: "#fff" }}>
+  // Basılacak blok. Hem modalda (ekran önizlemesi) hem de baskı
+  // kökünde çiziliyor; `id` taşımıyor çünkü iki kopya var ve aynı
+  // kimlik iki kez geçerdi. Baskı CSS'i kimliğe değil kök
+  // kapsayıcıya (#baski-kok) bakıyor.
+  const baskiBlogu = (
+      <div style={{ background: "#fff" }}>
         {/* Başlık */}
         <div style={{ borderBottom: "2px solid #222", paddingBottom: 8, marginBottom: 14 }}>
           <div style={{ fontSize: 17, fontWeight: 800, color: "#111" }}>
@@ -280,8 +254,66 @@ export default function HaftalikProgram({
           MEKAPP · {new Date().toLocaleDateString("tr-TR")}
         </div>
       </div>
+  );
+
+  const govde = (
+    <>
+      <style>{`
+        /* ── BASKI KÖKÜ EKRANDA GİZLİ ──────────────────────────
+           İçerik baskı için body'nin altına ikinci bir kopya olarak
+           asılıyor (aşağıdaki portal); ekranda görünen kopya
+           modalın içindeki. */
+        #baski-kok { display: none; }
+
+        @media print {
+          /* ── NEDEN visibility DEĞİL display ──────────────────
+             Eski hâli "body * { visibility: hidden }" + basılacak
+             bloğu position:absolute yapıyordu. İki ayrı hata:
+
+             1. visibility:hidden eleman YER KAPLAMAYA DEVAM EDER.
+                Panelin tamamı (takvim, listeler, grafikler) kendi
+                yüksekliğini işgal ettiği için yazıcı o yüksekliğe
+                yetecek kadar sayfa üretiyordu — 12 sayfa.
+             2. position:absolute eleman sayfa akışına girmiyor,
+                yani sayfalara BÖLÜNEMİYOR. Her sayfada kendi
+                kapsayıcısının tepesinden yeniden çiziliyor; sonuç
+                aynı birinci sayfanın 12 kez tekrarlanması.
+
+             Doğrusu: basılmayacak her şeyi AKIŞTAN ÇIKARMAK
+             (display:none) ve basılan içeriği normal, statik akışta
+             bırakmak. Alttaki seçici body'nin doğrudan
+             çocuklarını hedefliyor: React kökü (#root) gidiyor,
+             baskı kökü kalıyor. Basılan blok artık #baski-kok'un
+             içinde normal akışta olduğu için sayfalara kendiliğinden
+             bölünüyor. */
+          body > *:not(#baski-kok) { display: none !important; }
+          #baski-kok { display: block !important; }
+
+          .yazdirma-gizle { display: none !important; }
+          /* Bir gün kutusu sayfa sonunda ikiye bölünmesin */
+          .gun-kutusu { break-inside: avoid; page-break-inside: avoid; }
+          @page { margin: 14mm; }
+        }
+      `}</style>
+
+      {/* Hafta seçimi ve yazdırma — çıktıda görünmez */}
+      <div className="yazdirma-gizle" style={{ display: "flex", gap: 6, marginBottom: 12, alignItems: "center" }}>
+        <button onClick={() => haftaKaydir(-1)} style={gezBtn(c)}>‹</button>
+        <button onClick={() => setBas(haftaBasi())} style={{ ...gezBtn(c), width: "auto", padding: "0 12px" }}>
+          Bu hafta
+        </button>
+        <button onClick={() => haftaKaydir(1)} style={gezBtn(c)}>›</button>
+        <div style={{ flex: 1 }} />
+        <button onClick={() => window.print()} style={{
+          padding: "9px 16px", borderRadius: 10, border: "none",
+          background: c.bg, color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer",
+        }}>🖨️ Yazdır / PDF olarak kaydet</button>
+      </div>
+
+      {baskiBlogu}
     </>
   );
+
 
   return (
     <>
@@ -305,6 +337,22 @@ export default function HaftalikProgram({
         <Modal title={baslik} onClose={() => setAcik(false)} maxWidth={680}>
           {govde}
         </Modal>
+      )}
+
+      {/* ── BASKI KOPYASI BODY'NİN ALTINDA ───────────────────────
+          Modal `position: fixed` ve kendi içinde kaydırılıyor; içindeki
+          bir blok kâğıda düzgün bölünemiyor. Baskı içeriği bu yüzden
+          portal ile body'nin DOĞRUDAN çocuğu olarak ikinci kez
+          çiziliyor: orada normal, statik akışta duruyor ve sayfalara
+          kendiliğinden bölünüyor.
+
+          İki kopya olması israf gibi görünüyor ama alternatifi, modalın
+          ve bütün ata zincirinin konumlandırmasını baskı için tek tek
+          geri almaktı — her yeni sarmalayıcıda bozulan bir çözüm.
+          Kopya yalnız pencere AÇIKKEN var ve ekranda gizli. */}
+      {acik && createPortal(
+        <div id="baski-kok">{baskiBlogu}</div>,
+        document.body
       )}
     </>
   );

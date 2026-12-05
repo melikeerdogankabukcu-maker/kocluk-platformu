@@ -9,6 +9,7 @@
 // Yeniden açılacaksa önce akışın tamamı doğrulanmalı — bu iş bir kez
 // önkabul sınanmadan yazıldı.
 
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
@@ -158,15 +159,24 @@ export default function CevapKagidi({ bolum, kitapAdi, ogrenciler, anahtar, colo
   return (
     <Modal title="Cevap kâğıdı bas" onClose={onKapat} maxWidth={620}>
       <style>{`
+        #baski-kok { display: none; }
+
         @media print {
-          body * { visibility: hidden !important; }
-          #kagit-alani, #kagit-alani * { visibility: visible !important; }
-          #kagit-alani {
-            position: absolute !important; left: 0 !important; top: 0 !important;
-            width: 100% !important; max-height: none !important; overflow: visible !important;
-          }
+          /* visibility DEĞİL display. Eski hâli iki hata taşıyordu:
+             visibility:hidden eleman YER KAPLAMAYA devam ettiği için
+             panelin yüksekliği kadar sayfa üretiliyordu;
+             position:absolute ise bloğu sayfa akışından çıkarıyordu.
+             İkincisi burada en çok zarar veriyordu: birden fazla cevap
+             kâğıdı `break-after: page` ile sayfalara bölünüyor, ama
+             akış dışı bir eleman hiç bölünemiyor — kâğıtlar üst üste
+             biniyordu. Basılan içerik artık body'nin altındaki baskı
+             kökünde, normal akışta. */
+          body > *:not(#baski-kok) { display: none !important; }
+          #baski-kok { display: block !important; }
           .yazdirma-gizle { display: none !important; }
+          /* Son kâğıttan sonra boş sayfa çıkmasın. */
           .cevap-kagidi { break-after: page; }
+          .cevap-kagidi:last-child { break-after: auto; }
           @page { margin: 8mm; }
         }
       `}</style>
@@ -243,7 +253,15 @@ export default function CevapKagidi({ bolum, kitapAdi, ogrenciler, anahtar, colo
             {kagitlar.length} kâğıt hazır. Her öğrenci ayrı sayfada; kâğıtlar
             kaydedildi, kodlarıyla birlikte tanınacaklar.
           </div>
-          <div id="kagit-alani">{kagitlar.map(kagitCiz)}</div>
+          <div>{kagitlar.map(kagitCiz)}</div>
+
+          {/* Baskı kopyası body'nin doğrudan çocuğu: modal
+              position:fixed ve kendi içinde kaydırılıyor, içindeki blok
+              kâğıda bölünemiyor. Ekranda gizli. */}
+          {createPortal(
+            <div id="baski-kok">{kagitlar.map(kagitCiz)}</div>,
+            document.body
+          )}
         </>
       )}
     </Modal>
