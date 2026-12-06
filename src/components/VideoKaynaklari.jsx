@@ -1,0 +1,388 @@
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "../supabase";
+import { calistir } from "../lib/db";
+import { analizGonder, analizGetir } from "../lib/servisApi";
+import { useTopics } from "../lib/TopicsContext";
+import { kazanimTahmini, sureMetni, kapakAdresi } from "../lib/videoKaynagi";
+import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
+import Card from "./Card";
+import SectionTitle from "./SectionTitle";
+
+// Koçun video kaynaklarını yönettiği ekran.
+//
+// ── NEDEN İÇE AKTARMA SUNUCUDAN GEÇİYOR ─────────────────────────
+// Tarayıcı bir oynatma listesinin videolarını okuyamıyor: YouTube
+// herkese açık JSON vermiyor ve CORS kapalı. Sayfa metnini kopyalamak
+// başlıkları verir ama VİDEO KİMLİĞİNİ vermez; kimlik olmadan gömme
+// adresi kurulamaz. Anahtar da tarayıcıya konulamaz. Bu yüzden
+// /video/liste ucu var (bkz. kocluk-backend/app/video.py).
+//
+// ── SUNUCU VERİTABANINA YAZMIYOR ────────────────────────────────
+// Uç nokta yalnız videoları döndürüyor; kaydı bu ekran kendi
+// oturumuyla yapıyor. Böylece "kaynağı kim ekleyebilir, kim görebilir"
+// kararı satır güvenliğinde (RLS) kalıyor.
+
+const BOS_FORM = { adres: "", ders: "", yukleniyor: false, sonuc: null, hata: null };
+
+export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kaynakları" }) {
+  const { EXAM_TOPICS, examSubjectsOf, topicsOf } = useTopics();
+
+  const [acik, setAcik]           = useState(false);
+  const [kaynaklar, setKaynaklar] = useState([]);
+  const [sayilar, setSayilar]     = useState({});   // kaynak_id -> video sayısı
+  const [secili, setSecili]       = useState(null); // açılan kaynak
+  const [videolar, setVideolar]   = useState([]);
+  const [form, setForm]           = useState(BOS_FORM);
+  const [servisHazir, setHazir]   = useState(null);  // null = henüz sorulmadı
+  const [islemde, setIslemde]     = useState(false);
+
+  // Dersler TYT+AYT birleşimi: bir kaynak tek derse ait oluyor ve o
+  // ders iki sınav türünde de geçebiliyor.
+  const dersler = [...new Set([...examSubjectsOf("TYT"), ...examSubjectsOf("AYT")])];
+
+  const yukle = useCallback(async () => {
+    const { veri } = await calistir(
+      supabase.from("video_kaynaklari").select("*").order("created_at", { ascending: false }),
+      "Video kaynaklari", { sessiz: true });
+    setKaynaklar(veri ?? []);
+
+    // Sayılar tek sorguda: kaynak başına ayrı istek atmak, on kaynakta
+    // on istek demek olurdu.
+    const { veri: v } = await calistir(
+      supabase.from("kaynak_videolari").select("kaynak_id"),
+      "Video sayilari", { sessiz: true });
+    const s = {};
+    (v ?? []).forEach(r => { s[r.kaynak_id] = (s[r.kaynak_id] ?? 0) + 1; });
+    setSayilar(s);
+  }, []);
+
+  useEffect(() => { if (acik) yukle(); }, [acik, yukle]);
+
+  // Anahtar tanımlı mı. Kimlik istemeyen hafif bir uç; düğmeyi buna
+  // göre çiziyoruz ki koç olmayan bir şeye basıp hata görmesin.
+  useEffect(() => {
+    if (!acik || servisHazir !== null) return;
+    analizGetir("/video/durum")
+      .then(r => r.json())
+      .then(d => setHazir(!!d.hazir))
+      .catch(() => setHazir(false));
+  }, [acik, servisHazir]);
+
+  const videolariYukle = async (kaynak) => {
+    setSecili(kaynak);
+    const { veri } = await calistir(
+      supabase.from("kaynak_videolari").select("*")
+        .eq("kaynak_id", kaynak.id).order("sira"),
+      "Kaynak videolari", { sessiz: true });
+    setVideolar(veri ?? []);
+  };
+
+  // ── İÇE AKTARMA ───────────────────────────────────────────────
+  const iceAktar = async () => {
+    if (!form.adres.trim() || !form.ders) return;
+    setForm(f => ({ ...f, yukleniyor: true, hata: null, sonuc: null }));
+    try {
+      const res = await analizGonder("/video/liste", { adres: form.adres.trim() });
+      const govde = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(govde.detail || `Liste okunamadı (HTTP ${res.status})`);
+      setForm(f => ({ ...f, yukleniyor: false, sonuc: govde }));
+    } catch (e) {
+      setForm(f => ({ ...f, yukleniyor: false, hata: e.message }));
+    }
+  };
+
+  const kaydet = async () => {
+    const s = form.sonuc;
+    if (!s) return;
+    setIslemde(true);
+
+    const { veri: kaynak, hata } = await calistir(
+      supabase.from("video_kaynaklari").insert({
+        tur: "youtube_liste", baslik: s.baslik, kanal: s.kanal,
+        dis_id: s.dis_id, adres: s.adres, son_aktarim: new Date().toISOString(),
+      }).select().single(),
+      "Video kaynagi ekleme");
+
+    if (hata) { setIslemde(false); return; }
+
+    // Konu tahmini İSTEMCİDE: müfredat listesi burada hazır
+    // (TopicsContext) ve sunucuya müfredatı ikinci kez taşımak
+    // gerekmiyor. Tahmin yanlışsa koç aşağıdaki listeden düzeltiyor.
+    const satirlar = s.videolar.map(v => {
+      const t = kazanimTahmini(v.baslik, EXAM_TOPICS, form.ders);
+      return {
+        kaynak_id: kaynak.id, dis_id: v.dis_id, baslik: v.baslik,
+        sira: v.sira, sure_sn: v.sure_sn, durum: v.durum,
+        subject: form.ders,
+        exam_type: t?.exam_type ?? null,
+        topic: t?.topic ?? null,
+      };
+    });
+
+    await calistir(supabase.from("kaynak_videolari").insert(satirlar),
+                   "Kaynak videolari ekleme");
+    setIslemde(false);
+    setForm(BOS_FORM);
+    await yukle();
+  };
+
+  // ── YENİDEN AKTARMA ───────────────────────────────────────────
+  // Kanal yeni video eklemiş olabiliyor ya da bir video kaldırılmış.
+  //
+  // UPSERT KULLANILMIYOR: koçun elle düzelttiği konu eşleştirmesini
+  // ezerdi. Yeni videolar ekleniyor, var olanların yalnız BAŞLIK,
+  // SIRA, SÜRE ve DURUM alanları güncelleniyor; konu alanlarına
+  // dokunulmuyor.
+  const yenidenAktar = async (kaynak) => {
+    setIslemde(true);
+    try {
+      const res = await analizGonder("/video/liste", { adres: kaynak.adres || kaynak.dis_id });
+      const govde = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(govde.detail || "Liste okunamadı");
+
+      const { veri: mevcut } = await calistir(
+        supabase.from("kaynak_videolari").select("id, dis_id").eq("kaynak_id", kaynak.id),
+        "Mevcut videolar", { sessiz: true });
+      const harita = new Map((mevcut ?? []).map(r => [r.dis_id, r.id]));
+
+      const yeniler = [];
+      for (const v of govde.videolar ?? []) {
+        const id = harita.get(v.dis_id);
+        if (id) {
+          await calistir(
+            supabase.from("kaynak_videolari").update({
+              baslik: v.baslik, sira: v.sira, sure_sn: v.sure_sn, durum: v.durum,
+            }).eq("id", id), "Video guncelleme", { sessiz: true });
+        } else {
+          const t = kazanimTahmini(v.baslik, EXAM_TOPICS, kaynak.ders ?? null);
+          yeniler.push({
+            kaynak_id: kaynak.id, dis_id: v.dis_id, baslik: v.baslik,
+            sira: v.sira, sure_sn: v.sure_sn, durum: v.durum,
+            exam_type: t?.exam_type ?? null, topic: t?.topic ?? null,
+          });
+        }
+      }
+      if (yeniler.length) {
+        await calistir(supabase.from("kaynak_videolari").insert(yeniler),
+                       "Yeni videolar");
+      }
+      await calistir(
+        supabase.from("video_kaynaklari")
+          .update({ son_aktarim: new Date().toISOString() }).eq("id", kaynak.id),
+        "Aktarim zamani", { sessiz: true });
+
+      await yukle();
+      if (secili?.id === kaynak.id) await videolariYukle(kaynak);
+      alert(`${govde.videolar?.length ?? 0} video okundu, ${yeniler.length} yeni eklendi.`);
+    } catch (e) {
+      alert("Yeniden aktarma başarısız: " + e.message);
+    }
+    setIslemde(false);
+  };
+
+  const kaynakSil = async (kaynak) => {
+    if (!window.confirm(`"${kaynak.baslik}" kaynağı ve videoları silinecek. Bu işlem geri alınamaz.\n\nBu kaynaktan atanmış ödevler SİLİNMİYOR; videoyu oynatmaya devam ediyorlar.`)) return;
+    setIslemde(true);
+    await calistir(supabase.from("video_kaynaklari").delete().eq("id", kaynak.id),
+                   "Kaynak silme");
+    setIslemde(false);
+    if (secili?.id === kaynak.id) { setSecili(null); setVideolar([]); }
+    await yukle();
+  };
+
+  // Konu eşleştirmesi anında kaydediliyor. "Kaydet" düğmesi koysaydık
+  // koç 122 satırı düzeltip basmayı unuttuğunda hepsi kaybolurdu.
+  const konuYaz = async (video, alan, deger) => {
+    setVideolar(vs => vs.map(v => v.id === video.id ? { ...v, [alan]: deger } : v));
+    await calistir(
+      supabase.from("kaynak_videolari").update({ [alan]: deger || null }).eq("id", video.id),
+      "Konu esleme", { sessiz: true });
+  };
+
+  const kucukDugme = (ek = {}) => ({
+    padding: `${BOSLUK.xs}px ${BOSLUK.m}px`, borderRadius: KOSE.tam,
+    border: `1px solid ${RENK.cizgi}`, background: RENK.kart,
+    color: RENK.metinSoluk, fontSize: YAZI.ikincil, fontWeight: 600,
+    cursor: "pointer", fontFamily: "inherit", ...ek,
+  });
+
+  // Kartın kimliği sekme kimliğiyle AYNI (`bolum-video`) ve bu doğru:
+  // Bolum'un sekme `id`'si DOM'a yazılmıyor, kayıt defterine giriyor
+  // (sekmeSahibi); buradaki ise kaydırma hedefi. bolumeGit önce sekmeyi
+  // açıyor, sonra bu kimliğe kaydırıyor. SoruBankasi da aynı kalıpta.
+  return (
+    <Card id="bolum-video">
+      <SectionTitle simge={SIMGE.kaynak} title={baslik} color={c.mid}
+        acik={acik} onToggle={() => setAcik(v => !v)} />
+
+      {!acik ? null : (
+        <div style={{ display: "flex", flexDirection: "column", gap: BOSLUK.m }}>
+
+          {/* ── Telif notu. Ekranda duruyor çünkü bu alana izinsiz
+                girilmiyor: videolar başkasının içeriği ve YouTube'un
+                kendi oynatıcısıyla gömülüyor. ───────────────────── */}
+          <div style={{
+            fontSize: YAZI.ikincil, color: RENK.metinIkincil, lineHeight: 1.5,
+            background: RENK.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
+          }}>
+            Videolar <b>YouTube'da kalıyor</b> ve uygulama içinde YouTube'un
+            kendi oynatıcısıyla gösteriliyor. İndirilmiyor, kopyalanmıyor.
+            Kaynağın kanal adı öğrenciye de görünüyor.
+          </div>
+
+          {servisHazir === false && (
+            <div style={{
+              fontSize: YAZI.ikincil, color: RENK.uyari.metin,
+              background: RENK.uyari.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
+            }}>
+              İçe aktarma kapalı: sunucuda <code>YOUTUBE_API_KEY</code> tanımlı değil.
+            </div>
+          )}
+
+          {/* ── Yeni liste ekleme ──────────────────────────────── */}
+          {servisHazir && (
+            <div style={{
+              display: "flex", flexDirection: "column", gap: BOSLUK.s,
+              border: `1px dashed ${c.mid}`, borderRadius: KOSE.m, padding: BOSLUK.m,
+            }}>
+              <input
+                value={form.adres}
+                onChange={e => setForm(f => ({ ...f, adres: e.target.value, sonuc: null, hata: null }))}
+                placeholder="YouTube oynatma listesi adresi"
+                style={{
+                  padding: `${BOSLUK.s}px ${BOSLUK.m}px`, borderRadius: KOSE.m,
+                  border: `1px solid ${RENK.cizgi}`, fontSize: YAZI.govde,
+                  fontFamily: "inherit",
+                }} />
+              <div style={{ display: "flex", gap: BOSLUK.s, alignItems: "center", flexWrap: "wrap" }}>
+                <select value={form.ders}
+                  onChange={e => setForm(f => ({ ...f, ders: e.target.value }))}
+                  style={{
+                    padding: `${BOSLUK.s}px ${BOSLUK.m}px`, borderRadius: KOSE.m,
+                    border: `1px solid ${RENK.cizgi}`, fontSize: YAZI.ikincil,
+                    fontFamily: "inherit", flex: 1, minWidth: 120,
+                  }}>
+                  <option value="">Ders seçin…</option>
+                  {dersler.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <button onClick={iceAktar}
+                  disabled={form.yukleniyor || !form.adres.trim() || !form.ders}
+                  style={kucukDugme({
+                    background: c.bg, color: "#fff", border: "none",
+                    opacity: (form.yukleniyor || !form.adres.trim() || !form.ders) ? 0.5 : 1,
+                  })}>
+                  {form.yukleniyor ? "Okunuyor…" : "İçe aktar"}
+                </button>
+              </div>
+
+              {form.hata && (
+                <div style={{ fontSize: YAZI.ikincil, color: RENK.hata.metin }}>{form.hata}</div>
+              )}
+
+              {form.sonuc && (
+                <div style={{ display: "flex", flexDirection: "column", gap: BOSLUK.xs }}>
+                  <div style={{ fontSize: YAZI.govde, fontWeight: 700, color: RENK.metinBaslik }}>
+                    {form.sonuc.baslik}
+                  </div>
+                  <div style={{ fontSize: YAZI.ikincil, color: RENK.metinSoluk }}>
+                    {form.sonuc.kanal} · {form.sonuc.video_sayisi} video
+                    {form.sonuc.kayip_sayisi > 0 && ` · ${form.sonuc.kayip_sayisi} kaldırılmış`}
+                  </div>
+                  <button onClick={kaydet} disabled={islemde}
+                    style={kucukDugme({
+                      background: c.bg, color: "#fff", border: "none",
+                      alignSelf: "flex-start", marginTop: BOSLUK.xs,
+                    })}>
+                    {islemde ? "Kaydediliyor…" : "Kaynağı kaydet"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Kaynak listesi ─────────────────────────────────── */}
+          {kaynaklar.length === 0 ? (
+            <div style={{ fontSize: YAZI.ikincil, color: RENK.metinCokSoluk, textAlign: "center", padding: BOSLUK.m }}>
+              Henüz video kaynağı yok.
+            </div>
+          ) : kaynaklar.map(k => (
+            <div key={k.id} style={{
+              border: `1px solid ${RENK.cizgi}`, borderRadius: KOSE.m, padding: BOSLUK.m,
+            }}>
+              <div style={{ display: "flex", gap: BOSLUK.s, alignItems: "flex-start", flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ fontSize: YAZI.vurgu, fontWeight: 700, color: RENK.metinBaslik }}>
+                    {k.baslik}
+                  </div>
+                  <div style={{ fontSize: YAZI.kucuk, color: RENK.metinSoluk, marginTop: 2 }}>
+                    {k.kanal ? `${k.kanal} · ` : ""}{sayilar[k.id] ?? 0} video
+                    {k.sahip_id === null && " · platform kaynağı"}
+                  </div>
+                </div>
+                <button onClick={() => secili?.id === k.id ? (setSecili(null), setVideolar([])) : videolariYukle(k)}
+                  style={kucukDugme()}>
+                  {secili?.id === k.id ? "Kapat" : "Videolar"}
+                </button>
+                {servisHazir && (
+                  <button onClick={() => yenidenAktar(k)} disabled={islemde} style={kucukDugme()}>
+                    Yenile
+                  </button>
+                )}
+                <button onClick={() => kaynakSil(k)} disabled={islemde}
+                  style={kucukDugme({ color: RENK.hata.metin })}>Sil</button>
+              </div>
+
+              {/* ── Videolar ve konu eşleştirmesi ─────────────── */}
+              {secili?.id === k.id && (
+                <div style={{ marginTop: BOSLUK.m, display: "flex", flexDirection: "column", gap: BOSLUK.xs }}>
+                  <div style={{ fontSize: YAZI.kucuk, color: RENK.metinCokSoluk }}>
+                    Konu eşleştirmesi tahmin; yanlışsa buradan düzeltin. Değişiklik
+                    anında kaydediliyor.
+                  </div>
+                  {videolar.map(v => (
+                    <div key={v.id} style={{
+                      display: "flex", gap: BOSLUK.s, alignItems: "center",
+                      padding: BOSLUK.xs, borderRadius: KOSE.s,
+                      background: v.durum === "kaldirildi" ? RENK.uyari.zemin : "transparent",
+                      flexWrap: "wrap",
+                    }}>
+                      <img src={kapakAdresi(v.dis_id)} alt="" width={64} height={36}
+                        style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0, background: "#000" }} />
+                      <div style={{ flex: 1, minWidth: 150 }}>
+                        <div style={{ fontSize: YAZI.ikincil, color: RENK.metinBaslik }}>
+                          {v.baslik}
+                        </div>
+                        <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                          {sureMetni(v.sure_sn)}
+                          {v.durum === "kaldirildi" && " · kaldırılmış"}
+                        </div>
+                      </div>
+                      <select value={v.exam_type ?? ""}
+                        onChange={e => konuYaz(v, "exam_type", e.target.value)}
+                        style={{ fontSize: YAZI.mikro, padding: 3, borderRadius: KOSE.s,
+                                 border: `1px solid ${RENK.cizgi}`, fontFamily: "inherit" }}>
+                        <option value="">—</option>
+                        <option value="TYT">TYT</option>
+                        <option value="AYT">AYT</option>
+                      </select>
+                      <select value={v.topic ?? ""}
+                        onChange={e => konuYaz(v, "topic", e.target.value)}
+                        style={{ fontSize: YAZI.mikro, padding: 3, borderRadius: KOSE.s,
+                                 border: `1px solid ${RENK.cizgi}`, fontFamily: "inherit",
+                                 maxWidth: 170 }}>
+                        <option value="">Konu seçilmedi</option>
+                        {topicsOf(v.exam_type ?? "TYT", v.subject ?? "").map(t => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
