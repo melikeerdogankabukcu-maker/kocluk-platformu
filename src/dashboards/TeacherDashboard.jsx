@@ -43,6 +43,7 @@ import OgrenciAvatari from "../components/OgrenciAvatari";
 import useAvatarlar from "../hooks/useAvatarlar";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
+import VideoKaynaklari from "../components/VideoKaynaklari";
 import OdevOnerisi from "../components/OdevOnerisi";
 import PanelDuzen from "../components/PanelDuzen";
 import SayfaGezinme, { ALT_SERIT_YUKSEKLIGI } from "../components/SayfaGezinme";
@@ -1163,6 +1164,12 @@ export default function TeacherDashboard({ userId, userName, role }) {
           { ad: "Müfredat", icerik: <KonuYonetimi userId={userId} color={c} /> },
           { ad: "Soru Bankası", id: "bolum-soru-bankasi",
             icerik: <SoruBankasi userId={userId} students={students} color={c} /> },
+          // Video kaynakları içerik sekmelerinin yanına: program, müfredat
+          // ve soru bankasıyla aynı soruyu cevaplıyor — "öğrenciye ne
+          // vereceğim". Ayrı bir sayfaya konsaydı koç içeriği iki ayrı
+          // yerde arardı.
+          { ad: "Videolar", id: "bolum-video",
+            icerik: <VideoKaynaklari userId={userId} color={c} /> },
         ]} />
     </>),
     "asistan": (<>
