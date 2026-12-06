@@ -33,7 +33,20 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
   const [secili, setSecili]       = useState(null); // açılan kaynak
   const [videolar, setVideolar]   = useState([]);
   const [form, setForm]           = useState(BOS_FORM);
-  const [servisHazir, setHazir]   = useState(null);  // null = henüz sorulmadı
+  // ── ÜÇ DURUM, İKİ DEĞİL ───────────────────────────────────────
+  // İlk hâli boolean'dı ve istek DÜŞTÜĞÜNDE false'a geçiyordu; ekran
+  // da "sunucuda YOUTUBE_API_KEY tanımlı değil" diyordu. Anahtar
+  // yerindeyken bu mesaj çıktı: bilmediği bir şeyi iddia ediyordu.
+  //
+  // Render ücretsiz planda uykuya geçiyor ve ilk istek 30-60 saniye
+  // sürebiliyor ya da düşebiliyor. "Soramadım" ile "sordum, anahtar
+  // yok" aynı şey değil; ikincisi koçun yapacağı bir iş, birincisi
+  // beklemesi gereken bir durum.
+  //   null           = henüz sorulmadı
+  //   "hazir"        = anahtar var
+  //   "anahtar-yok"  = sorduk, anahtar tanımsız
+  //   "ulasilamadi"  = soramadık
+  const [servisHazir, setHazir]   = useState(null);
   const [islemde, setIslemde]     = useState(false);
 
   // Dersler TYT+AYT birleşimi: bir kaynak tek derse ait oluyor ve o
@@ -58,15 +71,28 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
 
   useEffect(() => { if (acik) yukle(); }, [acik, yukle]);
 
-  // Anahtar tanımlı mı. Kimlik istemeyen hafif bir uç; düğmeyi buna
-  // göre çiziyoruz ki koç olmayan bir şeye basıp hata görmesin.
-  useEffect(() => {
-    if (!acik || servisHazir !== null) return;
-    analizGetir("/video/durum")
-      .then(r => r.json())
-      .then(d => setHazir(!!d.hazir))
-      .catch(() => setHazir(false));
-  }, [acik, servisHazir]);
+  // Anahtar tanımlı mı. Kimlik istemeyen hafif bir uç.
+  //
+  // UYKUDAN KALKMA İÇİN BİR KEZ TEKRAR DENİYOR: Render ücretsiz planda
+  // servisi durduruyor ve ilk istek zaman aşımına uğrayabiliyor. Tek
+  // denemede vazgeçmek, uyuyan bir servisi "bozuk" ilan etmek olurdu.
+  const durumSor = useCallback(async () => {
+    setHazir(null);
+    for (const bekle of [0, 3000]) {
+      if (bekle) await new Promise(r => setTimeout(r, bekle));
+      try {
+        const res = await analizGetir("/video/durum");
+        if (!res.ok) continue;
+        const d = await res.json();
+        setHazir(d.hazir ? "hazir" : "anahtar-yok");
+        return;
+      } catch { /* sonraki deneme */ }
+    }
+    setHazir("ulasilamadi");
+  }, []);
+
+  useEffect(() => { if (acik && servisHazir === null) durumSor(); },
+            [acik, servisHazir, durumSor]);
 
   const videolariYukle = async (kaynak) => {
     setSecili(kaynak);
@@ -230,7 +256,13 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
             Kaynağın kanal adı öğrenciye de görünüyor.
           </div>
 
-          {servisHazir === false && (
+          {servisHazir === null && (
+            <div style={{ fontSize: YAZI.ikincil, color: RENK.metinSoluk }}>
+              Servis yoklanıyor… (uykudaysa bir dakikayı bulabilir)
+            </div>
+          )}
+
+          {servisHazir === "anahtar-yok" && (
             <div style={{
               fontSize: YAZI.ikincil, color: RENK.uyari.metin,
               background: RENK.uyari.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
@@ -239,8 +271,26 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
             </div>
           )}
 
+          {servisHazir === "ulasilamadi" && (
+            <div style={{
+              fontSize: YAZI.ikincil, color: RENK.uyari.metin,
+              background: RENK.uyari.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
+              display: "flex", gap: BOSLUK.s, alignItems: "center", flexWrap: "wrap",
+            }}>
+              <span style={{ flex: 1, minWidth: 180 }}>
+                Sunucuya ulaşılamadı. Servis uykuda olabilir; birkaç saniye
+                sonra tekrar deneyin. Form yine de açık.
+              </span>
+              <button onClick={durumSor} style={kucukDugme()}>Tekrar dene</button>
+            </div>
+          )}
+
           {/* ── Yeni liste ekleme ──────────────────────────────── */}
-          {servisHazir && (
+          {/* Form "ulasilamadi" hâlinde de çiziliyor: yoklama düşmüş
+              olabilir ama asıl istek uyanmış bir servise gidip
+              çalışabilir. Formu gizlemek, çalışan bir özelliği
+              yoklamanın başarısızlığı yüzünden kapatmak olurdu. */}
+          {(servisHazir === "hazir" || servisHazir === "ulasilamadi") && (
             <div style={{
               display: "flex", flexDirection: "column", gap: BOSLUK.s,
               border: `1px dashed ${c.mid}`, borderRadius: KOSE.m, padding: BOSLUK.m,
@@ -323,7 +373,7 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
                   style={kucukDugme()}>
                   {secili?.id === k.id ? "Kapat" : "Videolar"}
                 </button>
-                {servisHazir && (
+                {servisHazir !== "anahtar-yok" && (
                   <button onClick={() => yenidenAktar(k)} disabled={islemde} style={kucukDugme()}>
                     Yenile
                   </button>
