@@ -160,6 +160,12 @@ export default function CevapKagidi({ bolum, kitapAdi, ogrenciler, anahtar, colo
     <Modal title="Cevap kâğıdı bas" onClose={onKapat} maxWidth={620}>
       <style>{`
         #baski-kok { display: none; }
+        /* NOT: bu blok bir şablon dizgisi (template literal) içinde.
+           Yoruma TERS TIRNAK yazılmayacak — dizgiyi erken kapatıyor ve
+           esbuild hata vermeden CSS'in kalanını sessizce atıyor. Bir kez
+           yaşandı: "break-after: page" ters tırnak içinde yazılmıştı,
+           derleme geçti, üretilen pakette @media print bloğunun tamamı
+           yoktu ve cevap kâğıdı bomboş basılıyordu. */
 
         @media print {
           /* visibility DEĞİL display. Eski hâli iki hata taşıyordu:
@@ -167,7 +173,7 @@ export default function CevapKagidi({ bolum, kitapAdi, ogrenciler, anahtar, colo
              panelin yüksekliği kadar sayfa üretiliyordu;
              position:absolute ise bloğu sayfa akışından çıkarıyordu.
              İkincisi burada en çok zarar veriyordu: birden fazla cevap
-             kâğıdı `break-after: page` ile sayfalara bölünüyor, ama
+             kâğıdı "break-after: page" ile sayfalara bölünüyor, ama
              akış dışı bir eleman hiç bölünemiyor — kâğıtlar üst üste
              biniyordu. Basılan içerik artık body'nin altındaki baskı
              kökünde, normal akışta. */
