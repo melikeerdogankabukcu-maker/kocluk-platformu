@@ -118,6 +118,24 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', ogr)::text, true);
 
+  -- ── REDDEDİLME İKİ HATA SINIFINDAN GELİYOR ──────────────────
+  -- Sınamalar önce yalnız `insufficient_privilege` (42501)
+  -- yakalıyordu ve göç şöyle düştü:
+  --
+  --   P0001: Gorev dogrulamasini yalnizca ogrencinin kocu degistirebilir
+  --
+  -- Koruma çalışıyordu; yakalayıcı dardı. Sebep: `RAISE EXCEPTION`
+  -- ERRCODE verilmezse varsayılan SQLSTATE'i P0001 (raise_exception)
+  -- oluyor. Bu tablodaki korumalar iki ayrı tetikleyiciden geliyor —
+  -- gorev_onayi_koru() kodsuz RAISE kullanıyor, buradaki
+  -- video_gorevi_koru() ise 42501 veriyor — ve ikisi de aynı UPDATE'te
+  -- devreye girebiliyor (tetikleyiciler ADA GÖRE sırayla çalışıyor,
+  -- "gorev_onayi..." < "video_gorevi...").
+  --
+  -- Sınamanın sorusu "hangi kod" değil, "reddedildi mi". O yüzden iki
+  -- sınıf da yakalanıyor. WHEN OTHERS kullanılmadı: o, gerçek bir
+  -- arızayı da "geçti" sayardı.
+
   -- a) öğrenci VİDEO görevini kapatabiliyor
   UPDATE tasks SET is_done = true WHERE id = vg;
   SELECT count(*) INTO n FROM tasks WHERE id = vg AND is_done AND tamamlanma_tarihi IS NOT NULL;
@@ -129,7 +147,7 @@ BEGIN
   BEGIN
     UPDATE tasks SET is_done = true WHERE id = dg;
     IF NOT FOUND THEN red := true; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA b: ogrenci duz gorevi kapatabildi'; END IF;
   gecen := gecen + 1;
 
@@ -138,7 +156,7 @@ BEGIN
   BEGIN
     UPDATE tasks SET title = 'ele gecirildi' WHERE id = vg;
     IF NOT FOUND THEN red := true; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA c: ogrenci video gorevinin basligini degistirebildi'; END IF;
   gecen := gecen + 1;
 
@@ -147,7 +165,7 @@ BEGIN
   BEGIN
     UPDATE tasks SET ogretmen_onayi = true WHERE id = vg;
     IF NOT FOUND THEN red := true; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA d: ogrenci kendi gorevini onaylayabildi'; END IF;
   gecen := gecen + 1;
 
@@ -156,7 +174,7 @@ BEGIN
   BEGIN
     UPDATE tasks SET is_done = false WHERE id = vg;
     IF NOT FOUND THEN red := true; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA e: ogrenci tamamlanmis gorevi geri alabildi'; END IF;
   gecen := gecen + 1;
 
@@ -167,7 +185,7 @@ BEGIN
   BEGIN
     UPDATE tasks SET is_done = true WHERE id = vg;
     IF NOT FOUND THEN red := true; END IF;
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA f: yabanci baskasinin gorevini kapatabildi'; END IF;
   gecen := gecen + 1;
 
