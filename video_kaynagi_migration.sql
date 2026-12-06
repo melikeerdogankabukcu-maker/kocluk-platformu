@@ -178,11 +178,28 @@ CREATE TEMP TABLE _sinama_sonucu (sonuc TEXT);
 
 DO $test$
 DECLARE
-  koc UUID; ogr UUID; k_id UUID; v_id UUID;
-  red BOOLEAN; n INT; gecen INT := 0;
+  koc UUID; ogr UUID; duz_koc UUID; k_id UUID; v_id UUID;
+  red BOOLEAN; n INT; gecen INT := 0; atlanan TEXT := '';
 BEGIN
   SELECT teacher_id, student_id INTO koc, ogr
     FROM teacher_students WHERE durum = 'onaylandi' LIMIT 1;
+
+  -- ── (g) İÇİN YÖNETİCİ OLMAYAN BİR KOÇ GEREKİYOR ──────────────
+  -- İlk hâli yukarıdaki `koc`u kullanıyordu ve göç şöyle düştü:
+  --   SINAMA g: koc gomulu kaynak ekleyebildi
+  -- Politika doğru çalışıyordu; sınama yanlış kişiyi seçmişti. Bu
+  -- kurulumda öğrencilere koçluk yapan hesabın rolü 'admin' ve
+  -- yönetici gömülü kaynak ekleyebilir — kuralın kendisi bu.
+  --
+  -- O yüzden (g) için rolü açıkça 'teacher' olan bir koç aranıyor.
+  -- Yoksa sınama ATLANIYOR: olmayan bir kullanıcıyla "koç
+  -- ekleyemiyor"u kanıtlamak mümkün değil ve geçmiş gibi göstermek
+  -- hiç sınamamaktan kötü olurdu.
+  SELECT ts.teacher_id INTO duz_koc
+    FROM teacher_students ts
+    JOIN users u ON u.id = ts.teacher_id
+   WHERE ts.durum = 'onaylandi' AND u.role = 'teacher'
+   LIMIT 1;
   IF ogr IS NULL THEN
     INSERT INTO _sinama_sonucu VALUES
       ('ATLANDI - onayli koc-ogrenci cifti yok, davranis sinanamadi');
@@ -237,16 +254,38 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'SINAMA f: yabanci kaynagi gorebildi'; END IF;
   gecen := gecen + 1;
 
-  -- g) koç GÖMÜLÜ kaynak ekleyemiyor (ortak taban yalnız yöneticide)
-  PERFORM set_config('request.jwt.claims', json_build_object('sub', koc)::text, true);
-  red := false;
-  BEGIN
-    INSERT INTO video_kaynaklari (baslik, sahip_id) VALUES ('Gomulu denemesi', NULL);
-  EXCEPTION WHEN insufficient_privilege THEN red := true; END;
-  IF NOT red THEN RAISE EXCEPTION 'SINAMA g: koc gomulu kaynak ekleyebildi'; END IF;
-  gecen := gecen + 1;
+  -- g) YÖNETİCİ OLMAYAN koç GÖMÜLÜ kaynak ekleyemiyor
+  --    (ortak taban yalnız yöneticide)
+  IF duz_koc IS NULL THEN
+    atlanan := atlanan || ' (g atlandi: rolu teacher olan koc yok)';
+  ELSE
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', duz_koc)::text, true);
+    red := false;
+    BEGIN
+      INSERT INTO video_kaynaklari (baslik, sahip_id) VALUES ('Gomulu denemesi', NULL);
+    EXCEPTION WHEN insufficient_privilege THEN red := true; END;
+    IF NOT red THEN RAISE EXCEPTION 'SINAMA g: koc gomulu kaynak ekleyebildi'; END IF;
+    gecen := gecen + 1;
+  END IF;
 
-  -- h) geçersiz durum reddediliyor
+  -- g2) YÖNETİCİ gömülü kaynak EKLEYEBİLİYOR. (g)'nin aynadaki yüzü:
+  --     kural "kimse ekleyemez" değil, "yalnız yönetici ekler".
+  --     Yalnız reddi sınamak, özelliğin hiç çalışmadığı bir hâli de
+  --     geçmiş gösterirdi.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', koc)::text, true);
+  IF admin_mi() THEN
+    INSERT INTO video_kaynaklari (baslik, sahip_id)
+      VALUES ('Gomulu sinama', NULL);
+    DELETE FROM video_kaynaklari WHERE baslik = 'Gomulu sinama' AND sahip_id IS NULL;
+    gecen := gecen + 1;
+  ELSE
+    atlanan := atlanan || ' (g2 atlandi: sinamadaki koc yonetici degil)';
+  END IF;
+
+  -- h) geçersiz durum reddediliyor. (g) jwt'yi başka bir kullanıcıya
+  --     çevirmiş olabilir; videonun sahibi olan koça geri dönülüyor,
+  --     yoksa UPDATE hiç satır bulamaz ve sınama yanlış sebepten geçer.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', koc)::text, true);
   red := false;
   BEGIN
     UPDATE kaynak_videolari SET durum = 'bilinmiyor' WHERE id = v_id;
@@ -262,7 +301,8 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'SINAMA i: kaynak silindi ama videolari kaldi'; END IF;
   gecen := gecen + 1;
 
-  INSERT INTO _sinama_sonucu VALUES (format('GECTI - %s davranis sinamasi', gecen));
+  INSERT INTO _sinama_sonucu VALUES
+    (format('GECTI - %s davranis sinamasi%s', gecen, atlanan));
 END $test$;
 
 -- Migration'ın sonucu: bu satır SQL Editor'de görünür.
