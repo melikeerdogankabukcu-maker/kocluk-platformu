@@ -31,6 +31,20 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
   color: c, onKaydet, onSil, onKapat }) {
   const { sinavTurleri, examSubjectsOf, topicsOf, dersinTuru } = useTopics();
 
+
+  const [form, setForm] = useState(() => {
+    if (!blok) return { ...bosForm(gun, dilim), exam_type: sinavTurleri[0] ?? "TYT" };
+    return {
+      ...bosForm(blok.gun, blok.dilim),
+      ...Object.fromEntries(Object.entries(blok).map(([k, v]) => [k, v ?? ""])),
+      exam_type: dersinTuru?.(blok.ders, blok.konu) ?? sinavTurleri[0] ?? "TYT",
+      // DB "18:00:00" veriyor; input[type=time] saniyeli değerde BOŞ açılıyor
+      // ve koç saati silinmiş sanıyordu (ders planlamada da aynı tuzak vardı).
+      baslangic_saati: saatKisalt(blok.baslangic_saati),
+      bitis_saati: saatKisalt(blok.bitis_saati),
+    };
+  });
+
   // ── KAYNAK VİDEOLARI ──────────────────────────────────────────
   // Koç adres yapıştırmak zorunda değil: içe aktarılmış kaynaklardan
   // seçebiliyor. Seçim `video_url`'i dolduruyor, yani şema değişmiyor
@@ -52,19 +66,6 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
     return () => { iptal = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.tur]);
-
-  const [form, setForm] = useState(() => {
-    if (!blok) return { ...bosForm(gun, dilim), exam_type: sinavTurleri[0] ?? "TYT" };
-    return {
-      ...bosForm(blok.gun, blok.dilim),
-      ...Object.fromEntries(Object.entries(blok).map(([k, v]) => [k, v ?? ""])),
-      exam_type: dersinTuru?.(blok.ders, blok.konu) ?? sinavTurleri[0] ?? "TYT",
-      // DB "18:00:00" veriyor; input[type=time] saniyeli değerde BOŞ açılıyor
-      // ve koç saati silinmiş sanıyordu (ders planlamada da aynı tuzak vardı).
-      baslangic_saati: saatKisalt(blok.baslangic_saati),
-      bitis_saati: saatKisalt(blok.bitis_saati),
-    };
-  });
   // Bitiş saati kendiliğinden mi dolduruldu? Koç elle yazdıysa artık
   // dokunulmuyor (ders planlamadaki "1 saat önerisi" ile aynı kural).
   const [bitisOto, setBitisOto] = useState(!blok?.bitis_saati);

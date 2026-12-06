@@ -34,16 +34,34 @@ export default class ParcaSinir extends Component {
   render() {
     if (!this.state.hata) return this.props.children;
 
+    // ── "BAĞLANTI KOPTU" HER HATA İÇİN DOĞRU DEĞİL ──────────────
+    // Bu sınır bütün paneli sarıyor, yani yalnız parça inememesini
+    // değil HER çalışma hatasını yakalıyor. Mesaj ikisine de "bağlantı
+    // kopmuş olabilir" diyordu ve bu bir kez pahalıya mal oldu: plan
+    // bloğundaki bir ReferenceError ağ sorunu sanıldı, teşhis
+    // gereksiz yere uzadı.
+    //
+    // Parça yükleme hatası tanınabiliyor: tarayıcılar dinamik import
+    // başarısız olduğunda mesaja "dynamically imported module" /
+    // "Importing a module script failed" gibi bir ibare koyuyor.
+    // Tanınmıyorsa ağ suçlanmıyor — "beklenmeyen hata" deniyor ve
+    // yenileme öneriliyor.
+    const metin = String(this.state.hata?.message ?? "");
+    const yukleme = /dynamically imported module|importing a module script|failed to fetch dynamically|chunkloaderror/i
+      .test(metin) || this.state.hata?.name === "ChunkLoadError";
+
     return (
       <div style={{
         padding: "60px 20px", textAlign: "center",
         fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
       }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: "#111", marginBottom: 8 }}>
-          Bu bölüm yüklenemedi
+          {yukleme ? "Bu bölüm yüklenemedi" : "Bu bölüm açılamadı"}
         </div>
-        <p style={{ fontSize: 13, color: "#777", lineHeight: 1.6, maxWidth: 300, margin: "0 auto 18px" }}>
-          Bağlantı kopmuş olabilir. Bağlantınızı kontrol edip tekrar deneyin.
+        <p style={{ fontSize: 13, color: "#777", lineHeight: 1.6, maxWidth: 320, margin: "0 auto 18px" }}>
+          {yukleme
+            ? "Bağlantı kopmuş olabilir. Bağlantınızı kontrol edip tekrar deneyin."
+            : "Beklenmeyen bir hata oluştu. Tekrar denemek işe yaramazsa sayfayı yenileyin."}
         </p>
         <button
           onClick={() => this.setState({ hata: null })}
