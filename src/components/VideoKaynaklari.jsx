@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { analizGonder, analizGetir } from "../lib/servisApi";
+import { API_URL } from "../lib/config";
 import { useTopics } from "../lib/TopicsContext";
-import { kazanimTahmini, sureMetni, kapakAdresi } from "../lib/videoKaynagi";
+import { kazanimTahmini, sureMetni, kapakAdresi,
+         dersGunleri, videolariYay, gorevSatirlari } from "../lib/videoKaynagi";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
@@ -24,7 +26,7 @@ import SectionTitle from "./SectionTitle";
 
 const BOS_FORM = { adres: "", ders: "", yukleniyor: false, sonuc: null, hata: null };
 
-export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kaynakları" }) {
+export default function VideoKaynaklari({ userId, students = [], color: c, baslik = "Video Kaynakları" }) {
   const { EXAM_TOPICS, examSubjectsOf, topicsOf } = useTopics();
 
   const [acik, setAcik]           = useState(false);
@@ -48,6 +50,19 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
   //   "ulasilamadi"  = soramadık
   const [servisHazir, setHazir]   = useState(null);
   const [islemde, setIslemde]     = useState(false);
+
+  // ── ATAMA ─────────────────────────────────────────────────────
+  // Seçim video kimliklerinden oluşuyor; boşsa atama paneli çıkmıyor.
+  const [secililer, setSecililer] = useState(() => new Set());
+  const [atama, setAtama] = useState({
+    ogrenciler: [], baslangic: "", gunde: "1", acik: false,
+  });
+
+  const secimDegis = (id) => setSecililer(s => {
+    const y = new Set(s);
+    y.has(id) ? y.delete(id) : y.add(id);
+    return y;
+  });
 
   // Dersler TYT+AYT birleşimi: bir kaynak tek derse ait oluyor ve o
   // ders iki sınav türünde de geçebiliyor.
@@ -150,6 +165,37 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
     setIslemde(false);
     setForm(BOS_FORM);
     await yukle();
+  };
+
+  // ── ÖDEVE ÇEVİRME ─────────────────────────────────────────────
+  // Videolar dersin ÇALIŞMA GÜNLERİNE yayılıyor (Fizik Pzt/Çar/Cum,
+  // Kimya Sal/Per/Cmt). Hazır programlarda kurulan düzenin aynısı:
+  // fizik videosunu kimya gününe atmak, o gün üç fen dersi demek
+  // olurdu ve "günde 2 fen dersi" dengesi bozulurdu.
+  const odevVer = async (kaynakVideolari) => {
+    const liste = kaynakVideolari.filter(v => v.durum !== "kaldirildi");
+    if (!liste.length || !atama.ogrenciler.length || !atama.baslangic) return;
+    setIslemde(true);
+
+    const ders = liste[0]?.subject;
+    const yayilmis = videolariYay(liste, {
+      baslangic: atama.baslangic,
+      gunde: atama.gunde,
+      gunler: dersGunleri(ders),
+    });
+    const satirlar = gorevSatirlari(yayilmis, {
+      teacherId: userId, ogrenciler: atama.ogrenciler,
+    });
+
+    const { hata } = await calistir(supabase.from("tasks").insert(satirlar),
+                                    "Video odevi atama");
+    setIslemde(false);
+    if (hata) return;
+    setSecililer(new Set());
+    setAtama(a => ({ ...a, acik: false }));
+    const sonTarih = yayilmis.at(-1)?.tarih;
+    alert(`${satirlar.length} ödev atandı.` +
+          (sonTarih ? ` Son video ${sonTarih} tarihinde.` : ""));
   };
 
   // ── YENİDEN AKTARMA ───────────────────────────────────────────
@@ -277,9 +323,22 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
               background: RENK.uyari.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
               display: "flex", gap: BOSLUK.s, alignItems: "center", flexWrap: "wrap",
             }}>
+              {/* ── ADRESLER MESAJDA YAZIYOR ────────────────────
+                  "Sunucuya ulaşılamadı" tek başına hangi sunucu
+                  olduğunu söylemiyor ve sebebi tahmine bırakıyor.
+                  İki adres de görününce ayrım bir bakışta çıkıyor:
+                  sunucu adresi localhost ise yayına çıkmamış bir
+                  yapılandırma, sayfa adresi beklenenden farklıysa
+                  sunucunun CORS listesinde olmayan bir alan adı.
+                  İlk denemede bunu bilmediğimiz için iki tur gitti. */}
               <span style={{ flex: 1, minWidth: 180 }}>
                 Sunucuya ulaşılamadı. Servis uykuda olabilir; birkaç saniye
                 sonra tekrar deneyin. Form yine de açık.
+                <br />
+                <span style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                  sunucu: <code>{API_URL}</code>
+                  {" · "}sayfa: <code>{typeof window !== "undefined" ? window.location.origin : "?"}</code>
+                </span>
               </span>
               <button onClick={durumSor} style={kucukDugme()}>Tekrar dene</button>
             </div>
@@ -326,7 +385,22 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
               </div>
 
               {form.hata && (
-                <div style={{ fontSize: YAZI.ikincil, color: RENK.hata.metin }}>{form.hata}</div>
+                <div style={{ fontSize: YAZI.ikincil, color: RENK.hata.metin }}>
+                  {form.hata}
+                  {/* Tarayıcının "Failed to fetch"i sebebi söylemiyor:
+                      ağ yok, sunucu uykuda ya da sayfanın alan adı
+                      sunucunun izin listesinde değil. Adresler burada
+                      olunca hangisi olduğu görünüyor. */}
+                  {/failed to fetch|networkerror|load failed/i.test(form.hata) && (
+                    <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk, marginTop: 2 }}>
+                      sunucu: <code>{API_URL}</code>
+                      {" · "}sayfa: <code>{typeof window !== "undefined" ? window.location.origin : "?"}</code>
+                      <br />
+                      Sayfa adresi sunucunun izin listesinde (CORS_ORIGINS) yoksa
+                      istek tarayıcıda engellenir.
+                    </div>
+                  )}
+                </div>
               )}
 
               {form.sonuc && (
@@ -378,6 +452,11 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
                     Yenile
                   </button>
                 )}
+                <button
+                  onClick={() => { videolariYukle(k); setAtama(a => ({ ...a, acik: true })); }}
+                  style={kucukDugme({ background: c.light, color: c.text, border: "none" })}>
+                  Öğrenciye ata
+                </button>
                 <button onClick={() => kaynakSil(k)} disabled={islemde}
                   style={kucukDugme({ color: RENK.hata.metin })}>Sil</button>
               </div>
@@ -389,6 +468,91 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
                     Konu eşleştirmesi tahmin; yanlışsa buradan düzeltin. Değişiklik
                     anında kaydediliyor.
                   </div>
+
+                  {/* ── ATAMA PANELİ ──────────────────────────── */}
+                  {atama.acik ? (
+                    <div style={{
+                      display: "flex", flexDirection: "column", gap: BOSLUK.s,
+                      border: `1px solid ${c.mid}`, borderRadius: KOSE.m,
+                      padding: BOSLUK.m, background: c.light,
+                    }}>
+                      <div style={{ fontSize: YAZI.ikincil, fontWeight: 700, color: RENK.metinBaslik }}>
+                        {secililer.size
+                          ? `${secililer.size} video atanacak`
+                          : `Kaynağın tamamı atanacak (${videolar.filter(v => v.durum !== "kaldirildi").length} video)`}
+                      </div>
+                      <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                        {/* Günler dersten geliyor, koç seçmiyor: hazır
+                            programlarla aynı düzen korunsun. */}
+                        Dersin çalışma günlerine yayılacak
+                        {videolar[0]?.subject ? ` (${videolar[0].subject})` : ""}.
+                        Kaldırılmış videolar atlanıyor.
+                      </div>
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: BOSLUK.xs }}>
+                        {students.map(s => {
+                          const sec = atama.ogrenciler.includes(s.id);
+                          return (
+                            <button key={s.id}
+                              onClick={() => setAtama(a => ({
+                                ...a,
+                                ogrenciler: sec ? a.ogrenciler.filter(x => x !== s.id)
+                                                : [...a.ogrenciler, s.id],
+                              }))}
+                              style={kucukDugme({
+                                background: sec ? c.bg : RENK.kart,
+                                color: sec ? "#fff" : RENK.metinSoluk,
+                                border: sec ? "none" : `1px solid ${RENK.cizgi}`,
+                              })}>
+                              {s.full_name ?? s.email ?? "Öğrenci"}
+                            </button>
+                          );
+                        })}
+                        {students.length === 0 && (
+                          <span style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                            Onaylı öğrenciniz yok.
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ display: "flex", gap: BOSLUK.s, alignItems: "center", flexWrap: "wrap" }}>
+                        <label style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                          Başlangıç{" "}
+                          <input type="date" value={atama.baslangic}
+                            onChange={e => setAtama(a => ({ ...a, baslangic: e.target.value }))}
+                            style={{ fontSize: YAZI.mikro, padding: 3, fontFamily: "inherit",
+                                     border: `1px solid ${RENK.cizgi}`, borderRadius: KOSE.s }} />
+                        </label>
+                        <label style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                          Günde{" "}
+                          <input type="number" min="1" max="10" value={atama.gunde}
+                            onChange={e => setAtama(a => ({ ...a, gunde: e.target.value }))}
+                            style={{ width: 48, fontSize: YAZI.mikro, padding: 3, fontFamily: "inherit",
+                                     border: `1px solid ${RENK.cizgi}`, borderRadius: KOSE.s }} />
+                          {" "}video
+                        </label>
+                        <div style={{ flex: 1 }} />
+                        <button onClick={() => setAtama(a => ({ ...a, acik: false }))}
+                          style={kucukDugme()}>Vazgeç</button>
+                        <button
+                          onClick={() => odevVer(secililer.size
+                            ? videolar.filter(v => secililer.has(v.id))
+                            : videolar)}
+                          disabled={islemde || !atama.ogrenciler.length || !atama.baslangic}
+                          style={kucukDugme({
+                            background: c.bg, color: "#fff", border: "none",
+                            opacity: (islemde || !atama.ogrenciler.length || !atama.baslangic) ? 0.5 : 1,
+                          })}>
+                          {islemde ? "Atanıyor…" : "Ödev ver"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button onClick={() => setAtama(a => ({ ...a, acik: true }))}
+                      style={kucukDugme({ alignSelf: "flex-start" })}>
+                      {secililer.size ? `${secililer.size} videoyu ata` : "Öğrenciye ata"}
+                    </button>
+                  )}
                   {videolar.map(v => (
                     <div key={v.id} style={{
                       display: "flex", gap: BOSLUK.s, alignItems: "center",
@@ -396,6 +560,15 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
                       background: v.durum === "kaldirildi" ? RENK.uyari.zemin : "transparent",
                       flexWrap: "wrap",
                     }}>
+                      {/* Seçim: boş bırakılırsa kaynağın TAMAMI atanıyor.
+                          "Hiçbiri seçili değilse hiçbiri" demek, 122
+                          videoyu atamak için 122 kutu işaretletmek
+                          olurdu. */}
+                      <input type="checkbox" checked={secililer.has(v.id)}
+                        onChange={() => secimDegis(v.id)}
+                        disabled={v.durum === "kaldirildi"}
+                        aria-label={`${v.baslik} seç`}
+                        style={{ flexShrink: 0, width: 16, height: 16 }} />
                       <img src={kapakAdresi(v.dis_id)} alt="" width={64} height={36}
                         style={{ borderRadius: 4, objectFit: "cover", flexShrink: 0, background: "#000" }} />
                       <div style={{ flex: 1, minWidth: 150 }}>

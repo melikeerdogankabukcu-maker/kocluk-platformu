@@ -1169,7 +1169,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
           // vereceğim". Ayrı bir sayfaya konsaydı koç içeriği iki ayrı
           // yerde arardı.
           { ad: "Videolar", id: "bolum-video",
-            icerik: <VideoKaynaklari userId={userId} color={c} /> },
+            icerik: <VideoKaynaklari userId={userId} students={students} color={c} /> },
         ]} />
     </>),
     "asistan": (<>
