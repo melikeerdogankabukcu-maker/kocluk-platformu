@@ -31,6 +31,28 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
   color: c, onKaydet, onSil, onKapat }) {
   const { sinavTurleri, examSubjectsOf, topicsOf, dersinTuru } = useTopics();
 
+  // ── KAYNAK VİDEOLARI ──────────────────────────────────────────
+  // Koç adres yapıştırmak zorunda değil: içe aktarılmış kaynaklardan
+  // seçebiliyor. Seçim `video_url`'i dolduruyor, yani şema değişmiyor
+  // ve mevcut oynatıcı aynen çalışıyor — blok tablosuna ikinci bir
+  // kimlik sütunu eklemek, aynı videoyu iki yerde tanımlamak olurdu.
+  //
+  // Liste yalnız VİDEO bloğu seçiliyken yükleniyor; her blok formu
+  // açılışında yüzlerce satır çekmenin anlamı yok.
+  const [kaynakVideolari, setKaynakVideolari] = useState([]);
+  useEffect(() => {
+    if (form.tur !== "video" || kaynakVideolari.length) return;
+    let iptal = false;
+    calistir(
+      supabase.from("kaynak_videolari")
+        .select("id, dis_id, baslik, subject, topic, durum")
+        .eq("durum", "var").order("subject").order("sira").limit(500),
+      "Kaynak videolari", { sessiz: true }
+    ).then(({ veri }) => { if (!iptal) setKaynakVideolari(veri ?? []); });
+    return () => { iptal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.tur]);
+
   const [form, setForm] = useState(() => {
     if (!blok) return { ...bosForm(gun, dilim), exam_type: sinavTurleri[0] ?? "TYT" };
     return {
@@ -259,6 +281,28 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
         {form.tur === "video" && (
           <div>
             <label style={etiket}>Video adresi</label>
+
+            {/* Kaynaktan seçim. Boş bırakılırsa aşağıya elle adres
+                yazılabiliyor: her video bir kaynakta olmak zorunda
+                değil. */}
+            {kaynakVideolari.length > 0 && (
+              <select
+                value=""
+                onChange={e => {
+                  const v = kaynakVideolari.find(x => x.id === e.target.value);
+                  if (v) alan("video_url", `https://www.youtube.com/watch?v=${v.dis_id}`);
+                }}
+                style={{ ...girdi, marginBottom: BOSLUK.s }}>
+                <option value="">Kaynaklardan seç…</option>
+                {kaynakVideolari.map(v => (
+                  <option key={v.id} value={v.id}>
+                    {[v.subject, v.topic].filter(Boolean).join(" · ")}
+                    {v.subject || v.topic ? " — " : ""}{v.baslik}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <input value={form.video_url} onChange={e => alan("video_url", e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..." style={girdi} />
             {form.video_url.trim() && (

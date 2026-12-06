@@ -379,9 +379,28 @@ export default function StudentDashboard({ userId, userName }) {
 
   // Görev satırı: durum + koç doğrulaması. Hem takvimde seçili günde
   // hem takvim altındaki listelerde aynı bileşen kullanılıyor.
+  // ── "İZLEDİM" ─────────────────────────────────────────────────
+  // Yalnız video görevinde çıkıyor; kural veritabanında zorlanıyor
+  // (video_odevi_migration.sql). İYİMSER DEĞİL: yazma başarısız
+  // olursa satır eski hâlinde kalmalı, çünkü burada ekranı düzeltmek
+  // öğrenciye "yaptım" dedirtip koça hiç göstermemek olurdu.
+  const izledim = async (t) => {
+    const { hata } = await calistir(
+      supabase.from("tasks").update({ is_done: true }).eq("id", t.id),
+      "Video gorevi isaretleme");
+    if (hata) {
+      // Göç çalıştırılmadıysa politika yok ve yazma reddediliyor.
+      alert("İşaretlenemedi. Koçunuz bu görevi kapatacak.");
+      return;
+    }
+    loadAll();
+  };
+
   const gorevSatiri = (t) => (
     <TaskItem
       key={t.id} id={t.id} color={c.bg} done={t.is_done} label={t.title}
+      video={t.video_dis_id ?? null}
+      onIzledim={t.video_dis_id ? () => izledim(t) : null}
       sub={[t.subject, t.topic, t.estimated_minutes ? `${t.estimated_minutes} dk` : null,
         // Saat varsa tarihin yanında: "12 Eylül · 19:00"
         t.due_date

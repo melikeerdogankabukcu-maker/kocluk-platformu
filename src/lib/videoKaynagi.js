@@ -123,3 +123,79 @@ export function sureMetni(sn) {
   const iki = (x) => String(x).padStart(2, "0");
   return s ? `${s}:${iki(d)}:${iki(k)}` : `${d}:${iki(k)}`;
 }
+
+// ── ÖDEVE ÇEVİRME ───────────────────────────────────────────────
+//
+// Dersin haftalık çalışma günleri. Hazır programlarda kurulan düzenin
+// aynısı (bkz. araclar/program_ice_aktar.py): dört fen dersi altı güne
+// ikişerli dağılıyor, her derse haftada üç gün düşüyor. Video ödevi de
+// o günlere düşsün ki öğrencinin günü dengeli kalsın — fizik videosunu
+// kimya gününe atmak, o gün üç fen dersi demek.
+//
+// 0 = Pazartesi … 6 = Pazar.
+export const DERS_CALISMA_GUNLERI = {
+  "Fizik":     [0, 2, 4],
+  "Biyoloji":  [0, 2, 4],
+  "Kimya":     [1, 3, 5],
+  "Geometri":  [1, 3, 5],
+  "Matematik": [0, 1, 2, 3, 4, 5],
+  "Türkçe":    [1, 3],
+  "Edebiyat":  [1, 3],
+};
+
+// Listede olmayan ders için hafta içi beş gün. Uydurma bir rotasyon
+// yazmaktansa en yaygın düzeni vermek daha dürüst.
+export const VARSAYILAN_GUNLER = [0, 1, 2, 3, 4];
+
+export const dersGunleri = (ders) =>
+  DERS_CALISMA_GUNLERI[ders] ?? VARSAYILAN_GUNLER;
+
+const gunAnahtari = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// JS'te getDay() 0=Pazar; bizim dizide 0=Pazartesi.
+const pazartesiTabanli = (d) => (d.getDay() + 6) % 7;
+
+// Videoları çalışma günlerine yayar: [{ dis_id, ..., tarih }]
+//
+// Sayfa sınırı değil GÜN sınırı var (enCokGun): bozuk bir girdi
+// (gunler boş, gunde 0) sonsuz döngü üretebilirdi.
+export function videolariYay(videolar, { baslangic, gunde = 1, gunler, enCokGun = 400 }) {
+  const gun = (gunler?.length ? gunler : VARSAYILAN_GUNLER);
+  const adet = Math.max(1, Number(gunde) || 1);
+  const bas = new Date(baslangic);
+  if (Number.isNaN(bas.getTime())) return [];
+
+  const sonuc = [];
+  let i = 0, sayac = 0;
+  const imlec = new Date(bas);
+  while (i < videolar.length && sayac < enCokGun) {
+    if (gun.includes(pazartesiTabanli(imlec))) {
+      for (let k = 0; k < adet && i < videolar.length; k++, i++) {
+        sonuc.push({ ...videolar[i], tarih: gunAnahtari(imlec) });
+      }
+    }
+    imlec.setDate(imlec.getDate() + 1);
+    sayac++;
+  }
+  return sonuc;
+}
+
+// Yayılmış videoları `tasks` satırlarına çevirir.
+//
+// `video_dis_id` görevde de saklanıyor: kaynak silinirse FK NULL'a
+// düşüyor ama ödev oynatacağı videoyu kaybetmiyor.
+export function gorevSatirlari(yayilmis, { teacherId, ogrenciler }) {
+  return ogrenciler.flatMap(sid =>
+    yayilmis.map(v => ({
+      teacher_id: teacherId,
+      student_id: sid,
+      title: v.baslik,
+      subject: v.subject ?? null,
+      topic: v.topic ?? null,
+      due_date: v.tarih ?? null,
+      estimated_minutes: v.sure_sn ? Math.round(v.sure_sn / 60) : null,
+      video_id: v.id ?? null,
+      video_dis_id: v.dis_id,
+    })));
+}

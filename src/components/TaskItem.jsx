@@ -1,5 +1,6 @@
 import { testOzetMetni } from "../lib/testHelpers";
 import GuvenliBaglanti from "./GuvenliBaglanti";
+import VideoOynatici from "./VideoOynatici";
 
 // Görev öğesi: durum + koç doğrulaması.
 //
@@ -12,8 +13,19 @@ import GuvenliBaglanti from "./GuvenliBaglanti";
 // ── KANIT TESTTEN GELİYOR ───────────────────────────────────────
 // Ödev dosyası yükleme akışı kaldırıldı. Öğrenci testi göreve bağlayıp
 // görsellerini oraya yüklüyor; koç puanı ve görselleri görüp doğruluyor.
+// ── VİDEO GÖREVİ BİR İSTİSNA ────────────────────────────────────
+// Yukarıdaki "öğrenci işaretlemiyor" kuralı video görevinde geçerli
+// değil, çünkü videonun KANITI YOK: teste bağlanamıyor, fotoğrafı
+// olmuyor, gömülü oynatıcının ilerleme bildirimi de atlanabiliyor.
+// Geriye iki seçenek kalıyordu — öğrenci işaretlesin ya da koç yüzlerce
+// videoyu izleyip izlemediğini bilmeden kapatsın.
+//
+// İstisnanın sınırı veritabanında zorlanıyor (video_odevi_migration.sql):
+// öğrenci yalnız kendi VİDEO görevini, yalnız "yapılmadı → yapıldı"
+// yönünde kapatabiliyor; başlığa, tarihe, koç onayına dokunamıyor.
 export default function TaskItem({ done, label, sub, color,
-  ogretmenOnayi = null, onayNotu = null, testler = [] }) {
+  ogretmenOnayi = null, onayNotu = null, testler = [],
+  video = null, onIzledim = null }) {
   return (
     <div style={{
       display: "flex", alignItems: "flex-start", gap: 12,
@@ -36,6 +48,25 @@ export default function TaskItem({ done, label, sub, color,
           textDecoration: done ? "line-through" : "none",
         }}>{label}</div>
         {sub && <div style={{ fontSize: 11, color: "#aaa", marginTop: 2 }}>{sub}</div>}
+
+        {/* ── VİDEO ──────────────────────────────────────────────
+            Oynatıcı yalnız bu satır çizildiğinde yükleniyor; öğrenci
+            listeyi açar açmaz on video için iframe kurmak sayfayı
+            ağırlaştırır ve hiç izlenmeyen videolar için üçüncü tarafa
+            istek gönderirdi. (VideoOynatici'nin kendi notu da bu.) */}
+        {video && (
+          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+            <VideoOynatici adres={`https://www.youtube.com/watch?v=${video}`}
+              color={{ bg: color, mid: color }} />
+            {!done && onIzledim && (
+              <button onClick={onIzledim} style={{
+                alignSelf: "flex-start", padding: "7px 14px", borderRadius: 99,
+                border: "none", background: color, color: "#fff",
+                fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+              }}>İzledim ✓</button>
+            )}
+          </div>
+        )}
 
         <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
           {/* Koçun kararı */}
@@ -67,8 +98,10 @@ export default function TaskItem({ done, label, sub, color,
             </span>
           ))}
 
-          {/* Koç henüz bakmadıysa ne yapılacağını söyle */}
-          {!ogretmenOnayi && testler.length === 0 && !done && (
+          {/* Koç henüz bakmadıysa ne yapılacağını söyle. Video
+              görevinde geçerli değil: orada kanıt teste bağlanmıyor,
+              öğrenci aşağıdaki düğmeyle işaretliyor. */}
+          {!video && !ogretmenOnayi && testler.length === 0 && !done && (
             <span style={{ fontSize: 10.5, color: "#aaa" }}>
               Yaptığında “Test Çözdüm”den bu görevi seçerek gönder
             </span>
