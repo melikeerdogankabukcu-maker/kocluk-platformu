@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { analizGonder, analizGetir } from "../lib/servisApi";
+import { API_URL } from "../lib/config";
 import { useTopics } from "../lib/TopicsContext";
 import { kazanimTahmini, sureMetni, kapakAdresi } from "../lib/videoKaynagi";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
@@ -277,9 +278,22 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
               background: RENK.uyari.zemin, padding: BOSLUK.m, borderRadius: KOSE.m,
               display: "flex", gap: BOSLUK.s, alignItems: "center", flexWrap: "wrap",
             }}>
+              {/* ── ADRESLER MESAJDA YAZIYOR ────────────────────
+                  "Sunucuya ulaşılamadı" tek başına hangi sunucu
+                  olduğunu söylemiyor ve sebebi tahmine bırakıyor.
+                  İki adres de görününce ayrım bir bakışta çıkıyor:
+                  sunucu adresi localhost ise yayına çıkmamış bir
+                  yapılandırma, sayfa adresi beklenenden farklıysa
+                  sunucunun CORS listesinde olmayan bir alan adı.
+                  İlk denemede bunu bilmediğimiz için iki tur gitti. */}
               <span style={{ flex: 1, minWidth: 180 }}>
                 Sunucuya ulaşılamadı. Servis uykuda olabilir; birkaç saniye
                 sonra tekrar deneyin. Form yine de açık.
+                <br />
+                <span style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
+                  sunucu: <code>{API_URL}</code>
+                  {" · "}sayfa: <code>{typeof window !== "undefined" ? window.location.origin : "?"}</code>
+                </span>
               </span>
               <button onClick={durumSor} style={kucukDugme()}>Tekrar dene</button>
             </div>
@@ -326,7 +340,22 @@ export default function VideoKaynaklari({ userId, color: c, baslik = "Video Kayn
               </div>
 
               {form.hata && (
-                <div style={{ fontSize: YAZI.ikincil, color: RENK.hata.metin }}>{form.hata}</div>
+                <div style={{ fontSize: YAZI.ikincil, color: RENK.hata.metin }}>
+                  {form.hata}
+                  {/* Tarayıcının "Failed to fetch"i sebebi söylemiyor:
+                      ağ yok, sunucu uykuda ya da sayfanın alan adı
+                      sunucunun izin listesinde değil. Adresler burada
+                      olunca hangisi olduğu görünüyor. */}
+                  {/failed to fetch|networkerror|load failed/i.test(form.hata) && (
+                    <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk, marginTop: 2 }}>
+                      sunucu: <code>{API_URL}</code>
+                      {" · "}sayfa: <code>{typeof window !== "undefined" ? window.location.origin : "?"}</code>
+                      <br />
+                      Sayfa adresi sunucunun izin listesinde (CORS_ORIGINS) yoksa
+                      istek tarayıcıda engellenir.
+                    </div>
+                  )}
+                </div>
               )}
 
               {form.sonuc && (
