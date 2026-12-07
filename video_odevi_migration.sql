@@ -2,6 +2,14 @@
 -- Migration: video ödevini öğrenci işaretleyebilsin
 -- Supabase Dashboard > SQL Editor > yapıştır > Run
 -- Yalnız public şema, idempotent.
+--
+-- ⚠ BU DOSYA ARTIK TEK BAŞINA ÇALIŞTIRILMAMALI.
+-- Buradaki politika ve tetikleyicinin yerini
+-- `kocsuz_ogrenci_migration.sql` aldı: `video_gorevi_koru()` koçsuz
+-- öğrenciyi de reddediyordu ve iki ayrı tetikleyici aynı tabloda
+-- çakışıyordu. Bu dosya yeniden çalıştırılırsa eski tetikleyici geri
+-- gelir ve koçsuz öğrenci kendi görevini kapatamaz. Geçmiş kaydı
+-- olarak duruyor; sıralı kurulumda ARDINDAN kocsuz_ogrenci çalışmalı.
 -- ============================================================
 --
 -- ── NEDEN DAR BİR İSTİSNA ───────────────────────────────────
