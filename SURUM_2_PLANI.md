@@ -93,7 +93,7 @@ Dal önizlemeleri (Vercel preview) bunun için zaten çalışıyor.
 | 5 | Modüllerin yeri değiştirilebilsin | küçük | 4 |
 | 2 | Hazır çalışma programları | orta | — |
 | 3 | Video ödevleri | orta | 2 ile aynı aile |
-| 1 | Üç paket | **büyük** | 4, 2, 3 |
+| 1 | Üç paket | **büyük** | 4, 2, 3 — **kuruldu, 7 Aralık** |
 
 Sıra keyfî değil: **4 numara diğer ikisinin zeminini kuruyor.** Modüller
 adreslenebilir birer birim hâline gelmeden ne yerleri değiştirilebilir
@@ -114,6 +114,64 @@ madde. Ayrıntı `BEKLEYEN_ISLER.md` A bölümünde.
 ---
 
 ## 1. Üç paket
+
+**Durum (7 Aralık): kuruldu.** `kocsuz_ogrenci_migration.sql` +
+öğrenci ekranı. Aşağıdaki çözümleme olduğu gibi duruyor; verilen
+kararlar ve plandan sapan iki nokta burada.
+
+| soru | karar |
+|---|---|
+| Görev nereden geliyor | hazır program **ve** öğrencinin kendi yazdığı |
+| Veli bağlanabiliyor mu | evet |
+| Paket sonradan değişiyor mu | kendiliğinden: saklanmıyor, türetiliyor |
+
+**Paket saklanmıyor.** Ayrı bir alan açılsaydı iki doğruluk kaynağı
+olurdu: `users.paket` "bireysel" derken `teacher_students`'ta onaylı
+bir bağ durabilirdi ve hangisinin doğru olduğu belirsiz kalırdı.
+Ölçüt veride zaten var — onaylı koç bağı yok → kendi kendine koçluk.
+Bağ onaylandığı an paket değişiyor; göç ya da elle düzeltme yok.
+`kocsuz_mu(uuid)` bu ölçütün tek yeri.
+
+**Kurum satırı da açılmadı** (aşağıda önerilmişti). Koda bakınca
+gereksiz: `ayni_kurumda_mi()` zaten `sahip.kurum_id IS NOT NULL`
+koşulu taşıyor, yani `kurum_id` boş olan öğrenci bugün de yalıtılmış —
+yalnızca gömülü içeriği ve kendi yazdığını görüyor. Boş bir kurum
+satırı her kayıtta bir satır daha üretir, karşılığında bir şey vermez.
+
+**Kilidin yeri plandan farklı çıktı.** Aşağıda yalnız
+`gorev_onayi_koru()` yazılı; kodu okuyunca dört ayrı yer çıktı:
+
+| yer | neydi |
+|---|---|
+| `tasks` politikaları | öğrencinin tabloda hiç yazma yetkisi yoktu |
+| `video_gorevi_koru()` | koçsuz öğrenciyi de reddediyordu |
+| `calisma_planlari/bloklari` | plan açmak `ogrencim_mi` istiyordu |
+| `calisma_plani_olustur()` | SECURITY DEFINER, kendi yetki denetimi |
+
+Son satır önemli: politika eklemek yetmiyordu, RPC öğrenciyi geri
+döndürüyor ve plan hiç açılmıyordu.
+
+**Sistem onayı dar tutuldu.** Damga yalnız nesnel bir kayıt üzerine
+vuruluyor: video işareti ya da göreve bağlı (sunucunun puanladığı)
+test. Konu çalışması ve süre beyanı damgasız kapanıyor ve ekranda
+"Kendim işaretledim" yazıyor — "doğrulandı" demek sahte bir kesinlik
+kurardı. Aşağıdaki tabloda geçen "hedefi tutuyor mu" ölçütü
+kullanılmadı: `tasks`'ta hedef alanı yok, uydurmak ölçüm değil
+varsayım olurdu.
+
+**Veli için hiçbir şey yazılmadı, gerek de yoktu.** Kayıt akışı zaten
+çalışıyor: veli çocuğunun e-postasıyla kaydoluyor, yöneticinin onayı
+bağı kuruyor (`hesap_onayla` → `veli_bagi_kur`, `admin_mi()` dalı koç
+aramıyor). Öğrencinin KENDİ velisini bağlaması eklenmedi: öğrenciye
+bütün veli hesaplarının listesini açmak demekti.
+
+**Yapılmayan:** modülleri pakete göre gizleme. `modulleriSuz`'un
+`paket` ölçütü duruyor ama hiçbir modül kullanmıyor — çünkü gizlenmesi
+gereken bir modül çıkmadı. Mesajlar bölümü gizleniyor, ama ölçütü
+paket değil "konuşacak kimse var mı": koçu olmayan ama velisi olan
+öğrencide mesajlaşma işe yarıyor.
+
+---
 
 **İstenen.** Üç kullanım: (1) öğrencinin kendi kendine koçluğu,
 (2) tek koçun kendi öğrencileriyle kullanımı, (3) kurumlar.
