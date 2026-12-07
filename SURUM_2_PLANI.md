@@ -34,8 +34,8 @@ içine baktım (`USTAD - Google Play package/ustad.aab`, **9 Eylül 2026**):
 |---|---|---|
 | Uygulama adı | **USTAD** | MEKAPP |
 | Simge | **yeşil K** | yeşil M |
-| Paket adı | `app.vercel.kocluk_platformu.twa` | karar gerek |
-| Açılış adresi | `kocluk-platformu.vercel.app` | aynı |
+| Paket adı | `app.vercel.kocluk_platformu.twa` | **karar verildi: `co.mekapp.twa`** |
+| Açılış adresi | `kocluk-platformu.vercel.app` | **karar verildi: `mekapp.co`** |
 
 Yani bu paket yüklenirse telefonda **USTAD** adıyla ve **K** simgesiyle
 kurulur — 1 Aralık'ta yaptığımız marka işinin hiçbiri görünmez. Paket
@@ -47,6 +47,12 @@ açmak, kurulumları ve yorumları sıfırlamak demek. Kullanıcıya görünen
 bir ad değil (yalnızca mağaza adresinde ve ayarlarda geçer), ama içinde
 "kocluk_platformu" yazıyor. Henüz kimse kurmadığı için **şu an
 değiştirmek bedava, sonra bedeli yeni kayıt.** Önerim `app.vercel.mekapp.twa`.
+
+> **7 Aralık: `co.mekapp.twa` seçildi.** Yukarıdaki öneri site hâlâ
+> `kocluk-platformu.vercel.app`'teyken yazılmıştı; `mekapp.co` alınınca
+> `app.vercel.*` sahip olunmayan bir alanı işaret eder oldu. Açılış
+> adresi de `mekapp.co` (www'suz) ve Vercel'deki yönlendirme bunun için
+> ters çevrildi. Ayrıntı: `PLAY_STORE.md`.
 
 ### 12 testçi / 14 gün geri sayımı
 

@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "app.vercel.kocluk_platformu.twa",
+      "package_name": "co.mekapp.twa",
       "sha256_cert_fingerprints": [
-        "91:3B:FE:CC:1D:29:F5:E4:58:19:D4:21:3D:B3:C8:18:6E:AB:95:9B:10:92:86:26:8E:EB:5C:C7:86:8B:EF:C2"
+        "30:9C:83:FD:2F:5C:3F:C4:97:B4:98:26:8C:1B:FE:7E:59:B3:19:93:32:3D:20:67:90:25:F2:E4:00:62:1C:9D"
       ]
     }
   }
