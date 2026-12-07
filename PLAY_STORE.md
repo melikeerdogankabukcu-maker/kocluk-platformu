@@ -135,10 +135,16 @@ curl -s https://mekapp.co/.well-known/assetlinks.json
 ### 4. Play Console
 
 - Geliştirici hesabı: tek seferlik 25 $.
-- Yeni uygulama oluştur → `app-release-bundle.aab` yükle.
+- Yeni uygulama oluştur → `MEKAPP.aab` yükle.
 - Gerekli olacaklar: 512×512 ikon, 1024×500 öne çıkan görsel, en az 2
   telefon ekran görüntüsü, kısa ve uzun açıklama, **gizlilik politikası
   URL'si**, veri güvenliği formu, içerik derecelendirme anketi.
+- Console'a yazılacak iki adres:
+
+| Alan | Adres |
+|---|---|
+| Privacy policy | `https://mekapp.co/gizlilik.html` |
+| Account deletion (Data safety) | `https://mekapp.co/gizlilik.html#silme` |
 
 ---
 
@@ -148,11 +154,24 @@ curl -s https://mekapp.co/.well-known/assetlinks.json
 geçmeden önce **12 test kullanıcısının 14 gün kesintisiz** kapalı testte
 kalmasını istiyor. Kurumsal hesapta bu şart yok. Takvimi bu belirliyor.
 
-**2. Gizlilik politikası ve KVKK.** Zorunlu ve şu an yok. Uygulama
-öğrenci adı, doğum tarihi, fotoğraf, okul, veli telefonu ve e-postası
-tutuyor. Veri güvenliği formunda bunların hepsi beyan edilmeli;
-beyanla uygulamanın gerçekte topladığı veri uyuşmazsa uygulama
-kaldırılıyor.
+**2. Gizlilik politikası ve KVKK.** Zorunlu, **hazır**:
+`https://mekapp.co/gizlilik.html` (kaynağı `public/gizlilik.html`).
+7 Aralık'ta Play için genişletildi — metin artık Android uygulamasını da
+kapsadığını söylüyor, Google Play'i aktarım tablosuna aldı, cihaz izni
+istemediğini yazıyor ve hesap silmeyi `#silme` çapasıyla ayrı bir
+bölümde anlatıyor.
+
+Veri güvenliği formunu doldururken **3. bölümdeki tabloyu kaynak al**:
+orada uygulamanın gerçekte tuttuğu alanlar tek tek yazılı (ad soyad,
+e-posta, doğum tarihi, telefon, profil fotoğrafı, okul, sınıf, hedef,
+görev/test/deneme kayıtları, ders ve ödeme durumu, yüklenen dosyalar,
+mesajlar). Beyanla gerçek uyuşmazsa uygulama kaldırılıyor; bu yüzden
+iki belgeyi ayrı ayrı doldurma, biri ötekini doğrulasın.
+
+Formda şunlar işaretlenmeli: veri **şifreli taşınıyor** (HTTPS),
+kullanıcı **silme talep edebiliyor ve uygulama içinden kendisi
+silebiliyor**, veri **satılmıyor**, reklam/analitik için
+**kullanılmıyor**.
 
 **3. Kullanıcıların bir kısmı reşit değil.** Uygulama ortaokul/lise
 öğrencilerine yönelik ve onların kişisel verilerini işliyor. Bu, Play'in
@@ -160,3 +179,14 @@ kaldırılıyor.
 çocuk verisi için ek kurallar, reklam ve analitik SDK kısıtları.
 Reddedilmelerin sık nedenlerinden biri burası — formu doldurmadan önce
 üzerinden geçmekte fayda var.
+
+Gizlilik metninin 6. bölümü bu formun sorduğu şeyleri karşılıyor:
+veli onayı, çocuğa yönelik reklam yok, üçüncü taraf reklam/analitik SDK
+yok, uygulama içi satın alma yok. Ders ücreti uygulamada yalnızca takip
+ediliyor, ödeme alınmıyor — Families formunda "ödeme alıyor mu"
+sorusuna bu yüzden hayır.
+
+Hedef yaş grubu beyanında dikkat: ortaokul 10-14 yaşı kapsıyor, yani
+**13 yaş altı** kullanıcı var. O kutuyu işaretlediğin an Families
+politikası tam olarak devreye giriyor. Yalnızca 13+ işaretlemek formu
+kolaylaştırır ama gerçeğe aykırı olur.
