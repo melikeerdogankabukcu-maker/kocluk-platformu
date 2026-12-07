@@ -39,6 +39,7 @@ import {
 import { DuzenDugmesi, ModulListesi, SirayiSifirla } from "../components/ModulDuzeni";
 import { useGenisEkran } from "../hooks/useGenisEkran";
 import CalismaPlani from "../components/CalismaPlani";
+import KendiGoreviFormu from "../components/KendiGoreviFormu";
 import BaglantiYonetimi from "../components/BaglantiYonetimi";
 import Rozetler from "../components/Rozetler";
 import SeviyeAvatar from "../components/SeviyeAvatar";
@@ -105,6 +106,15 @@ export default function StudentDashboard({ userId, userName }) {
   const [examResults,  setExamResults]  = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [teachers,        setTeachers]        = useState([]);
+  // ── KOÇSUZ MU ─────────────────────────────────────────────────
+  // Paket ayrı bir alanda saklanmıyor, durumdan türetiliyor
+  // (kocsuz_ogrenci_migration.sql, 1. bölüm): onaylı koç bağı yoksa
+  // öğrenci kendi kendine çalışıyor ve kendi koçu yerine geçiyor.
+  //
+  // Varsayılan FALSE: bağ sorgusu hata verirse "koçu yok" diye
+  // davranmak, koçu olan öğrenciye kendi planını düzenletmeye
+  // çalışmak olurdu — veritabanı reddeder, öğrenci nedenini anlamaz.
+  const [kocsuz, setKocsuz] = useState(false);
   // Velisi — mesajlaşma kişi listesinde çıkıyor. loadAll içinde
   // doldurulduğu için tanımı yukarıda olmak zorunda.
   const [veliler,         setVeliler]         = useState([]);
@@ -112,6 +122,7 @@ export default function StudentDashboard({ userId, userName }) {
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [savingProfile,   setSavingProfile]   = useState(false);
   const [tamamlananlarAcik, setTamamlananlarAcik] = useState(false);
+  const [gorevFormu, setGorevFormu] = useState(false);
   // Test listesi varsayılan olarak kısa; düzenleme eklendiği için eski
   // testlere de ulaşılabilmeli, yoksa yalnızca son 4'ü düzeltilebilirdi.
   const [tumTestlerAcik, setTumTestlerAcik] = useState(false);
@@ -224,6 +235,7 @@ export default function StudentDashboard({ userId, userName }) {
       setTeachers(veri ?? []);
     } else {
       const ids = (tch.data ?? []).map(b => b.teacher_id);
+      setKocsuz(ids.length === 0);
       const { veri } = ids.length
         ? await calistir(
             supabase.from("users").select("id, full_name").in("id", ids),
@@ -396,6 +408,26 @@ export default function StudentDashboard({ userId, userName }) {
     loadAll();
   };
 
+  // Koçsuz öğrencinin kendi görevini açıp kapatması. Video görevindeki
+  // `izledim` ile birleştirilmedi: o istisna KOÇLU öğrencide de geçerli
+  // ve metni ("İzledim") oraya ait.
+  const isaretle = async (t) => {
+    const { hata } = await calistir(
+      supabase.from("tasks").update({ is_done: !t.is_done }).eq("id", t.id),
+      "Gorev isaretleme");
+    if (hata) {
+      alert("İşaretlenemedi. Sayfayı yenileyip tekrar denemek işe yaramazsa "
+          + "bir koça bağlıysanız görevi koçunuz kapatıyor olabilir.");
+      return;
+    }
+    loadAll();
+  };
+
+  // Geri alma yalnız KENDİ yazdığı görevde açık; koçtan kalan görevi
+  // geri almak veritabanında reddediliyor (koçun gördüğü durumu
+  // sessizce değiştirmek olurdu). Düğmeyi de o yüzden göstermiyoruz.
+  const isaretlenebilir = (t) => kocsuz && (!t.teacher_id || !t.is_done);
+
   const gorevSatiri = (t) => (
     <TaskItem
       key={t.id} id={t.id} color={c.bg} done={t.is_done} label={t.title}
@@ -410,11 +442,31 @@ export default function StudentDashboard({ userId, userName }) {
         t.description].filter(Boolean).join(" · ")}
       testler={gorevinTestleri(t.id)}
       ogretmenOnayi={t.ogretmen_onayi} onayNotu={t.onay_notu}
+      onayKaynagi={t.onay_kaynagi ?? null}
+      onIsaretle={isaretlenebilir(t) ? () => isaretle(t) : null}
     />
   );
 
   const takvimAltiBolum = (
     <>
+      {/* Kendine görev yazma. Yalnız koçsuz öğrencide: koçu olan
+          öğrencide görevi koç atıyor ve veritabanı da ekleme yetkisini
+          ona veriyor. */}
+      {kocsuz && (
+        <div style={{ marginTop: 14 }}>
+          {!gorevFormu ? (
+            <button onClick={() => setGorevFormu(true)} style={{
+              width: "100%", padding: "11px 0", borderRadius: 12,
+              border: `1.5px dashed ${c.mid}`, background: "transparent",
+              color: c.mid, fontSize: 13, fontWeight: 600, cursor: "pointer",
+            }}>+ Kendime görev ekle</button>
+          ) : (
+            <KendiGoreviFormu userId={userId} color={c}
+              onEklendi={loadAll} onKapat={() => setGorevFormu(false)} />
+          )}
+        </div>
+      )}
+
       {tarihsizBekleyen.length > 0 && (
         <div style={{ marginTop: 14 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: "#888", marginBottom: 8 }}>
@@ -756,7 +808,8 @@ export default function StudentDashboard({ userId, userName }) {
               {/* Takvim + Ders Planlama (dersler + görevler + çözülen testler) */}
               {/* Haftalık çalışma planı — takvimin üstünde: öğrencinin
                   "bugün ne çalışacağım" sorusunun cevabı burada. */}
-              <CalismaPlani rol="ogrenci" studentId={userId} color={c} baslik="Bu Haftaki Planım" />
+              <CalismaPlani rol={kocsuz ? "kendi" : "ogrenci"} studentId={userId}
+                color={c} baslik="Bu Haftaki Planım" />
     </>),
     "takvim": (<>
               <div id="bolum-ders"><LessonPlanner
@@ -1494,9 +1547,21 @@ export default function StudentDashboard({ userId, userName }) {
   // Kullanıcının kendi sırası varsa uygulanıyor. Sıra kısmi olabilir:
   // kaydedilmiş sırada adı geçmeyen (sonradan eklenmiş) bir modül
   // kendi yerinde kalıyor, listenin sonuna atılmıyor.
+  // ── MESAJLAR: KONUŞACAK KİMSE YOKSA GÖSTERİLMİYOR ───────────
+  // Kendi kendine çalışan öğrencinin ne koçu ne velisi olabiliyor; o
+  // durumda Mesajlar boş bir kutu ve "iletisim" sayfası boş bir sekme
+  // oluyor. Ölçüt PAKET değil KİŞİ: koçu olmayan ama velisi olan
+  // öğrencide mesajlaşma işe yarıyor, pakete bakılsa gizlenirdi.
+  //
+  // `loading` şart: ilk yüklemede iki liste de boş ve bölüm bir an
+  // görünüp kaybolurdu.
+  const konusacakVar = teachers.length > 0 || veliler.length > 0;
   const moduller = modulleriSirala(
     modulleriSuz(
-      OGRENCI_MODULLERI.map(m => ({ ...m, icerik: icerikler[m.id] })),
+      OGRENCI_MODULLERI.map(m => ({
+        ...m, icerik: icerikler[m.id],
+        ...(m.id === "mesajlar" && !loading && !konusacakVar ? { gorunur: false } : {}),
+      })),
       { rol: "student" }
     ),
     gorunumTercihi.modul_sirasi

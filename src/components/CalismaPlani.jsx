@@ -66,10 +66,24 @@ export default function CalismaPlani({
   color: c, baslik = "Haftalık Çalışma Planı", varsayilanAcik = true, onDegisti = null,
   tazele = 0,
 }) {
-  const koc = rol === "koc";
   // Veli: planı ve ilerlemeyi salt okunur görür; işaret koyamaz, sayaç
   // başlatamaz. Öğrenci işaretler; koç düzenler.
-  const ogrenci = rol === "ogrenci";
+  //
+  // ── DÖRDÜNCÜ ROL: "kendi" ───────────────────────────────────────
+  // Koçu olmayan öğrenci kendi planında. DÜZENLEME yetkisi koçunkiyle
+  // aynı: blok ekler, taşır, program kütüphanesinden aktarır — yoksa
+  // kendi kendine çalışan öğrencinin planı hiç kurulmaz.
+  //
+  // ONAYLAMA yetkisi YOK ve bu bilerek: onaylayacak bir koç yok,
+  // kendi kendini onaylamak da raporda "koç doğruladı" diye okunurdu.
+  // Veritabanı da aynı yeri kapatıyor (bkz. kocsuz_ogrenci_migration,
+  // 7. bölüm), yani düğme kazara kalsa yazma reddedilir.
+  //
+  // Bu yüzden iki ayrı bayrak: `koc` düzenlemeyi, `onayci` damgayı
+  // açıyor. Tek bayrak kalsaydı ikisi birbirine yapışık olurdu.
+  const koc     = rol === "koc" || rol === "kendi";
+  const onayci  = rol === "koc";
+  const ogrenci = rol === "ogrenci" || rol === "kendi";
   const [acik, setAcik] = useState(varsayilanAcik);
   const [secili, setSecili] = useState(sabitOgrenci ?? ogrenciler?.[0]?.id ?? "");
   const [pazartesi, setPazartesi] = useState(() => haftaBasi());
@@ -180,7 +194,7 @@ export default function CalismaPlani({
   };
 
   const hucre = (gun, dilim) => (
-    <Hucre key={`${gun}-${dilim}`} gun={gun} dilim={dilim} koc={koc} color={c}
+    <Hucre key={`${gun}-${dilim}`} gun={gun} dilim={dilim} koc={koc} onayci={onayci} color={c}
       bugun={buHafta && gun === bugununGunu()}
       bloklar={hucreBloklari(p.bloklar, gun, dilim)}
       onEkle={() => setForm({ gun, dilim })}
@@ -239,8 +253,9 @@ export default function CalismaPlani({
                 fontSize: YAZI.kucuk, fontWeight: 700, cursor: "pointer",
               }}>📚 Program kütüphanesinden ekle</button>
               {/* Fiziksel kontrol: haftanın tamamı tek listede, toplu onay.
-                  Plan yoksa gösterilmiyor — onaylanacak bir şey yok. */}
-              {p.plan && p.bloklar.length > 0 && (
+                  Plan yoksa gösterilmiyor — onaylanacak bir şey yok.
+                  Koçsuz öğrencide de yok: onaylayan kimse yok. */}
+              {onayci && p.plan && p.bloklar.length > 0 && (
                 <button onClick={() => setKontrol(true)} style={{
                   padding: "6px 12px", borderRadius: KOSE.tam, cursor: "pointer",
                   border: `1.5px solid ${bekleyenOnay > 0 ? RENK.uyari.metin : c.mid}`,
@@ -282,7 +297,7 @@ export default function CalismaPlani({
                           ölçüleni karşılaştırabilsin. */}
                       {ozet.sayacDk > 0 && <> (sayaçla {sureMetni(ozet.sayacDk)})</>}
                     </span>
-                    {koc && bekleyenOnay > 0 && (
+                    {onayci && bekleyenOnay > 0 && (
                       <span style={{ color: RENK.uyari.metin, fontWeight: 700 }}>
                         ⏳ {bekleyenOnay} blok onayınızı bekliyor
                       </span>
@@ -508,7 +523,7 @@ function GunSekmesi({ gun, etiket, tarih, secili, bugun, adet, yapilan, koc, col
   );
 }
 
-function Hucre({ gun, dilim, bloklar, koc, bugun, color: c, onEkle, onBlok, onCevir, onOnay, onVideo, onSayac,
+function Hucre({ gun, dilim, bloklar, koc, onayci, bugun, color: c, onEkle, onBlok, onCevir, onOnay, onVideo, onSayac,
   ogrenci, testler, saatFarki, simdi, dar }) {
   const { setNodeRef, isOver } = useDroppable({ id: `hucre:${gun}:${dilim}`, data: { gun, dilim }, disabled: !koc });
   return (
@@ -520,7 +535,7 @@ function Hucre({ gun, dilim, bloklar, koc, bugun, color: c, onEkle, onBlok, onCe
       transition: "background .12s ease",
     }}>
       {bloklar.map(b => (
-        <BlokKart key={b.id} blok={b} koc={koc} color={c}
+        <BlokKart key={b.id} blok={b} koc={koc} onayci={onayci} color={c}
           ogrenci={ogrenci} test={testler?.[b.id]} saatFarki={saatFarki} simdi={simdi}
           onClick={() => onBlok(b)} onCevir={() => onCevir(b)} onVideo={() => onVideo(b)}
           onSayac={() => onSayac(b)} onOnay={(karar) => onOnay(b, karar)} />
@@ -536,7 +551,7 @@ function Hucre({ gun, dilim, bloklar, koc, bugun, color: c, onEkle, onBlok, onCe
   );
 }
 
-function BlokKart({ blok, koc, color: c, onClick, onCevir, onVideo, onSayac, onOnay, ogrenci, test, saatFarki, simdi }) {
+function BlokKart({ blok, koc, onayci, color: c, onClick, onCevir, onVideo, onSayac, onOnay, ogrenci, test, saatFarki, simdi }) {
   const drag = useDraggable({ id: blok.id, data: { blok }, disabled: !koc });
   // Blok aynı zamanda bırakma hedefi: üstüne bırakılan blok ONUN ÖNÜNE girer
   const drop = useDroppable({ id: `blok:${blok.id}`, data: { gun: blok.gun, dilim: blok.dilim, hedefId: blok.id }, disabled: !koc });
@@ -549,13 +564,13 @@ function BlokKart({ blok, koc, color: c, onClick, onCevir, onVideo, onSayac, onO
         borderTop: drop.isOver && !drag.isDragging ? `3px solid ${c.mid}` : "3px solid transparent",
         touchAction: koc ? "manipulation" : undefined,
       }}>
-      <BlokGovde blok={blok} koc={koc} color={c} onClick={onClick} onCevir={onCevir} onVideo={onVideo}
+      <BlokGovde blok={blok} koc={koc} onayci={onayci} color={c} onClick={onClick} onCevir={onCevir} onVideo={onVideo}
         onSayac={onSayac} onOnay={onOnay} ogrenci={ogrenci} test={test} saatFarki={saatFarki} simdi={simdi} />
     </div>
   );
 }
 
-function BlokGovde({ blok: b, koc, color: c, onClick, onCevir, onVideo, onSayac, onOnay,
+function BlokGovde({ blok: b, koc, onayci, color: c, onClick, onCevir, onVideo, onSayac, onOnay,
   ogrenci, test, saatFarki = 0, simdi, surukleniyor }) {
   const t = TURLER[b.tur] ?? TURLER.serbest;
   const alt = blokAltBilgi(b);
@@ -676,7 +691,7 @@ function BlokGovde({ blok: b, koc, color: c, onClick, onCevir, onVideo, onSayac,
           fiziksel kontrolde koç defteri görüp onaylıyor, öğrencinin
           işaretlemesini beklemiyor. Karar sonradan değiştirilebilsin diye
           onaylı blokta "İade", iade edilmişte "Onayla" kalıyor. */}
-      {!surukleniyor && koc && (
+      {!surukleniyor && onayci && (
         <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
           {!onayli && (
             <button onClick={e => { e.stopPropagation(); onOnay?.("onaylandi"); }} {...dugmeKorumasi}
