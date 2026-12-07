@@ -606,6 +606,68 @@ REVOKE ALL ON FUNCTION public.calisma_plani_olustur(UUID, DATE, BOOLEAN) FROM PU
 GRANT EXECUTE ON FUNCTION public.calisma_plani_olustur(UUID, DATE, BOOLEAN) TO authenticated;
 
 
+-- ------------------------------------------------------------
+-- 10. ONAY BİLDİRİMİ "KOÇ" DEMEYİ BIRAKIYOR
+--
+-- Bu bölüm bir sınama bulgusu üzerine yazıldı. 9. bölüme kadar her şey
+-- geçiyordu; (j) sınaması "kendi yazdığı göreve 1 bildirim düştü"
+-- diye düştü ve bildirimin kaynağı `gorev_onay_bildirimi` çıktı:
+--
+--     'Koçun görevini onayladı ✓'
+--
+-- Koçu olmayan öğrencide bu cümle OLMAYAN BİR KİŞİYİ anlatıyor.
+-- 8. bölümdeki ile aynı hata sınıfı: bildirim, bilmediği bir şeyi
+-- iddia ediyor.
+--
+-- İki şey birden yapılıyor:
+--
+--   1. Kendi vurduğu damga bildirim ÜRETMİYOR. Düğmeye basan kişi
+--      ile bildirimi alan kişi aynı; haber verilecek bir şey yok,
+--      yalnız bildirim listesi şişerdi.
+--   2. Damga sistemden geldiğinde metin değişiyor. Bu dal bugün
+--      kullanılmıyor (sistem damgası yalnız öğrencinin kendi
+--      güncellemesinde vuruluyor, o da 1. kuralla atlanıyor) ama
+--      yarın damgayı sunucu tarafında bir iş vurduğunda — zamanlanmış
+--      bir kapatma, arka uçtan bir akış — metin hazır ve doğru olsun.
+--      Eskisi kalsaydı o gün sessizce yanlış cümle gönderilirdi.
+--
+-- İade dalına dokunulmuyor: 'iade_edildi' yalnız koçtan gelebiliyor
+-- (bkz. 4. bölüm, öğrenci yalnız 'onaylandi' vurabiliyor).
+-- ------------------------------------------------------------
+CREATE OR REPLACE FUNCTION trg_bildirim_gorev_onayi()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NEW.ogretmen_onayi IS NOT DISTINCT FROM OLD.ogretmen_onayi
+     OR NEW.ogretmen_onayi IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  -- Kişinin kendi işaretlemesi: haber verilecek bir şey yok.
+  IF NEW.onay_kaynagi = 'sistem' AND auth.uid() = NEW.student_id THEN
+    RETURN NEW;
+  END IF;
+
+  PERFORM bildirim_ekle(
+    NEW.student_id,
+    'gorev',
+    CASE WHEN NEW.ogretmen_onayi <> 'onaylandi' THEN 'Görevin iade edildi'
+         WHEN NEW.onay_kaynagi = 'sistem'       THEN 'Görevin tamamlandı sayıldı ✓'
+         ELSE 'Koçun görevini onayladı ✓' END,
+    COALESCE(NEW.title, 'Görev')
+      || CASE WHEN NEW.onay_notu IS NOT NULL THEN ' — ' || NEW.onay_notu ELSE '' END,
+    NEW.id
+  );
+  RETURN NEW;
+END $fn$;
+
+REVOKE ALL ON FUNCTION public.trg_bildirim_gorev_onayi() FROM PUBLIC, anon, authenticated;
+
+-- Tetikleyici `onay_kaynagi`yı da dinlemek ZORUNDA DEĞİL: kararın
+-- kendisi (`ogretmen_onayi`) değişmeden kaynak değişemiyor (4. bölüm
+-- onu sabitliyor). Kolon listesi olduğu gibi kalıyor.
+
+
 -- ============================================================
 -- DAVRANIŞ SINAMASI
 --
@@ -767,11 +829,15 @@ BEGIN
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', '', true);
 
-  -- j) kendine yazdığı görev bildirim üretmiyor (8. bölüm)
-  SELECT count(*) INTO n FROM notifications
+  -- j) kendi işi kendine bildirim üretmiyor (8. ve 10. bölüm)
+  --
+  -- İki kaynak birden ölçülüyor: görev EKLEME (bildirim_gorev) ve
+  -- damga (gorev_onay_bildirimi). İkincisi bu sınamanın bulgusu:
+  -- "Koçun görevini onayladı ✓" diyordu ve koç yoktu.
+  SELECT string_agg(baslik, ' | ') INTO kaynak FROM notifications
    WHERE user_id = yalniz AND tur = 'gorev' AND ilgili_id IN (g1, g2, vg);
-  IF n <> 0 THEN
-    RAISE EXCEPTION 'SINAMA j: kendi yazdigi goreve % bildirim dustu', n;
+  IF kaynak IS NOT NULL THEN
+    RAISE EXCEPTION 'SINAMA j: kendi isine bildirim dustu: %', kaynak;
   END IF;
   gecen := gecen + 1;
 
