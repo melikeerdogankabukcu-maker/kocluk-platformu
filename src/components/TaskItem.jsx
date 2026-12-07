@@ -20,26 +20,55 @@ import VideoOynatici from "./VideoOynatici";
 // Geriye iki seçenek kalıyordu — öğrenci işaretlesin ya da koç yüzlerce
 // videoyu izleyip izlemediğini bilmeden kapatsın.
 //
-// İstisnanın sınırı veritabanında zorlanıyor (video_odevi_migration.sql):
-// öğrenci yalnız kendi VİDEO görevini, yalnız "yapılmadı → yapıldı"
-// yönünde kapatabiliyor; başlığa, tarihe, koç onayına dokunamıyor.
+// İstisnanın sınırı veritabanında zorlanıyor (kocsuz_ogrenci_migration.sql,
+// 5. bölüm): öğrenci yalnız kendi VİDEO görevini, yalnız
+// "yapılmadı → yapıldı" yönünde kapatabiliyor; başlığa, tarihe, koç
+// onayına dokunamıyor.
+//
+// ── KOÇU OLMAYAN ÖĞRENCİ ────────────────────────────────────────
+// Yukarıdaki kuralların hepsi "öbür uçta bir koç var" varsayımına
+// dayanıyor. Kendi kendine çalışan öğrencide o uç boş: bekleyecek bir
+// inceleme, iade edecek bir kişi yok. O yüzden `onIsaretle` verildiğinde
+// kutucuk GERÇEKTEN tıklanabilir oluyor ve koçu anlatan metinler
+// yazılmıyor.
+//
+// Damga iki kaynaktan geliyor ve AYRI yazılıyor (tasks.onay_kaynagi):
+//   koc    → "Koç doğruladı"    — bir insan bakmış
+//   sistem → "Sistem doğruladı" — nesnel bir kayıt var (video işareti,
+//                                 bağlı test)
+// Damga yoksa ve iş kapanmışsa "Kendim işaretledim" yazıyor. Üçü aynı
+// şey değil; aynı yazılsa ekran doğrulanmamış bir işi doğrulanmış
+// gösterirdi.
 export default function TaskItem({ done, label, sub, color,
-  ogretmenOnayi = null, onayNotu = null, testler = [],
-  video = null, onIzledim = null }) {
+  ogretmenOnayi = null, onayNotu = null, onayKaynagi = null, testler = [],
+  video = null, onIzledim = null, onIsaretle = null }) {
+  const sistem = onayKaynagi === "sistem";
+  // Kutucuk yalnız tıklanabildiğinde düğme: salt okunur kutucuğun
+  // tıklanabilir görünmesi, tıklayıp hiçbir şey olmaması demekti.
+  const tiklanir = Boolean(onIsaretle);
   return (
     <div style={{
       display: "flex", alignItems: "flex-start", gap: 12,
       padding: "10px 0", borderBottom: "1px solid #f5f2ee",
     }}>
-      {/* Durum göstergesi (salt okunur) */}
-      <div title={done ? "Koç tarafından tamamlandı işaretlendi" : "Henüz tamamlanmadı"} style={{
-        width: 20, height: 20, borderRadius: 6, flexShrink: 0, marginTop: 1,
-        border: done ? "none" : `2px solid ${color}55`,
-        background: done ? color : "transparent",
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
+      {/* Durum göstergesi. Koçlu öğrencide salt okunur; koçsuz
+          öğrencide işaretleme düğmesi. */}
+      <button type="button" onClick={tiklanir ? onIsaretle : undefined}
+        disabled={!tiklanir}
+        aria-label={done ? "Yapıldı" : "Yapılmadı"}
+        title={tiklanir
+          ? (done ? "Yapılmadı olarak işaretle" : "Yaptım olarak işaretle")
+          : (done ? "Tamamlandı olarak işaretlendi" : "Henüz tamamlanmadı")}
+        style={{
+          width: 20, height: 20, borderRadius: 6, flexShrink: 0, marginTop: 1, padding: 0,
+          border: done ? "none" : `2px solid ${color}55`,
+          background: done ? color : "transparent",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          cursor: tiklanir ? "pointer" : "default",
+          font: "inherit",
+        }}>
         {done && <span style={{ color: "#fff", fontSize: 11, fontWeight: 700 }}>✓</span>}
-      </div>
+      </button>
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
@@ -69,13 +98,24 @@ export default function TaskItem({ done, label, sub, color,
         )}
 
         <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
-          {/* Koçun kararı */}
+          {/* Kararın kendisi ve KİMİN verdiği */}
           {ogretmenOnayi && (
             <span style={{
               fontSize: 11, padding: "2px 9px", borderRadius: 99, fontWeight: 600,
               background: ogretmenOnayi === "onaylandi" ? "#E8F9F0" : "#FFF0F0",
               color:      ogretmenOnayi === "onaylandi" ? "#1A6B3C" : "#A32D2D",
-            }}>{ogretmenOnayi === "onaylandi" ? "Koç doğruladı ✓" : "İade edildi ↩"}</span>
+            }}>{ogretmenOnayi === "onaylandi"
+                  ? (sistem ? "Sistem doğruladı ✓" : "Koç doğruladı ✓")
+                  : "İade edildi ↩"}</span>
+          )}
+
+          {/* Damgasız kapanmış iş. "Doğrulandı" DEMİYOR: arkasında
+              öğrencinin sözünden başka bir kayıt yok. */}
+          {!ogretmenOnayi && done && tiklanir && (
+            <span style={{
+              fontSize: 11, padding: "2px 9px", borderRadius: 99, fontWeight: 600,
+              background: "#F4F2EF", color: "#777",
+            }}>Kendim işaretledim</span>
           )}
 
           {/* Bu göreve bağlanmış testler — kanıt buradan veriliyor.
@@ -101,12 +141,14 @@ export default function TaskItem({ done, label, sub, color,
           {/* Koç henüz bakmadıysa ne yapılacağını söyle. Video
               görevinde geçerli değil: orada kanıt teste bağlanmıyor,
               öğrenci aşağıdaki düğmeyle işaretliyor. */}
-          {!video && !ogretmenOnayi && testler.length === 0 && !done && (
+          {!video && !tiklanir && !ogretmenOnayi && testler.length === 0 && !done && (
             <span style={{ fontSize: 10.5, color: "#aaa" }}>
               Yaptığında “Test Çözdüm”den bu görevi seçerek gönder
             </span>
           )}
-          {!ogretmenOnayi && testler.length > 0 && (
+          {/* "Koç incelemesi bekliyor" yalnız bekleyecek bir koç varken:
+              koçsuz öğrenciye yazılsaydı gelmeyecek bir şeyi beklerdi. */}
+          {!tiklanir && !ogretmenOnayi && testler.length > 0 && (
             <span style={{
               fontSize: 11, padding: "2px 9px", borderRadius: 99,
               background: "#FFF7E6", color: "#854F0B", fontWeight: 600,
