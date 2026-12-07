@@ -535,6 +535,77 @@ BEGIN
 END $fn$;
 
 
+-- ------------------------------------------------------------
+-- 9. PLAN AÇMA FONKSİYONU
+--
+-- Politika yetmiyor: plan `calisma_plani_olustur` RPC'siyle açılıyor
+-- ve o fonksiyon SECURITY DEFINER, yani kendi yetki denetimini kendi
+-- yapıyor — `ogrencim_mi(p_student) OR admin_mi()`. Koçsuz öğrenci
+-- buradan geçemiyordu ve 6. bölümdeki politika hiç devreye girmiyordu.
+--
+-- Gövde plan_kopya_yapilmayan_migration.sql'deki hâlinden ALINDI; iki
+-- fark var:
+--   · yetki denetimine "kendi, koçsuzsa" dalı eklendi,
+--   · teacher_id artık auth.uid() DEĞİL: kendi açtığı planda koç
+--     alanına kendi kimliğini yazmak "koçum var" demek olurdu.
+-- ------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.calisma_plani_olustur(
+  p_student UUID, p_hafta DATE, p_kopyala BOOLEAN DEFAULT true
+)
+RETURNS UUID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE
+  yeni   UUID;
+  kaynak UUID;
+  kendi  BOOLEAN := auth.uid() = p_student AND public.kocsuz_mu(p_student);
+BEGIN
+  IF NOT (kendi OR public.ogrencim_mi(p_student) OR public.admin_mi()) THEN
+    RAISE EXCEPTION 'Bu öğrenci için plan oluşturma yetkiniz yok' USING ERRCODE = '42501';
+  END IF;
+  IF extract(isodow FROM p_hafta) <> 1 THEN
+    RAISE EXCEPTION 'Hafta başı pazartesi olmalı: %', p_hafta;
+  END IF;
+
+  SELECT id INTO yeni FROM calisma_planlari
+   WHERE student_id = p_student AND hafta_basi = p_hafta;
+  IF yeni IS NOT NULL THEN
+    RETURN yeni;
+  END IF;
+
+  INSERT INTO calisma_planlari (student_id, teacher_id, hafta_basi)
+  VALUES (p_student, CASE WHEN kendi THEN NULL ELSE auth.uid() END, p_hafta)
+  RETURNING id INTO yeni;
+
+  IF p_kopyala THEN
+    -- "Geçen hafta" değil "en son plan": koç bir hafta atladıysa iki
+    -- hafta önceki plan kaynak oluyor, boş başlamak zorunda kalmıyor.
+    SELECT id INTO kaynak FROM calisma_planlari
+     WHERE student_id = p_student AND hafta_basi < p_hafta
+     ORDER BY hafta_basi DESC LIMIT 1;
+
+    IF kaynak IS NOT NULL THEN
+      -- Yalnızca yapılmayanlar. Süre, sayaç ve onay sütunları
+      -- KOPYALANMIYOR: yeni haftanın çalışması sıfırdan başlıyor.
+      INSERT INTO calisma_bloklari
+        (plan_id, gun, dilim, sira, tur, baslik, ders, konu, sure_dk,
+         banka_id, bolum_id, sayfa_bas, sayfa_son, video_url, aciklama, devreden,
+         baslangic_saati, bitis_saati)
+      SELECT yeni, gun, dilim, sira, tur, baslik, ders, konu, sure_dk,
+             banka_id, bolum_id, sayfa_bas, sayfa_son, video_url, aciklama,
+             true, baslangic_saati, bitis_saati
+        FROM calisma_bloklari
+       WHERE plan_id = kaynak
+         AND NOT yapildi;
+    END IF;
+  END IF;
+
+  RETURN yeni;
+END $fn$;
+
+REVOKE ALL ON FUNCTION public.calisma_plani_olustur(UUID, DATE, BOOLEAN) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.calisma_plani_olustur(UUID, DATE, BOOLEAN) TO authenticated;
+
+
 -- ============================================================
 -- DAVRANIŞ SINAMASI
 --
@@ -655,13 +726,27 @@ BEGIN
 
   -- h) kendi çalışma planını ve bloğunu açabiliyor, bloğu düzenliyor
   --
+  -- Plan DOĞRUDAN eklenmiyor, uygulamanın kullandığı RPC çağrılıyor:
+  -- 9. bölümdeki yetki dalı da böylece sınanıyor. Düz INSERT geçse
+  -- bile RPC reddedebilirdi ve ekranda plan hiç açılmazdı.
+  --
   -- Hafta UZAK bir gelecekte: calisma_planlari'nda
   -- UNIQUE (student_id, hafta_basi) var ve bu kişinin bu haftaya ait
   -- bir planı zaten duruyorsa sınama kendi kurduğu çakışmaya düşerdi.
   -- date_trunc('week') pazartesi veriyor; kısıt da pazartesi istiyor.
-  INSERT INTO calisma_planlari (student_id, hafta_basi)
-    VALUES (yalniz, date_trunc('week', now() + interval '120 weeks')::date)
-    RETURNING id INTO p1;
+  --
+  -- p_kopyala = false: kişinin geçmiş planları varsa yapılmayan
+  -- blokları kopyalanır ve temizlik eksik kalırdı.
+  SELECT public.calisma_plani_olustur(
+           yalniz, date_trunc('week', now() + interval '120 weeks')::date, false)
+    INTO p1;
+  IF p1 IS NULL THEN
+    RAISE EXCEPTION 'SINAMA h: kocsuz ogrenci kendi planini acamadi';
+  END IF;
+  -- Koç alanı BOŞ kalmalı: kendi açtığı plana kendini koç yazmak
+  -- "koçum var" demek olurdu.
+  SELECT count(*) INTO n FROM calisma_planlari WHERE id = p1 AND teacher_id IS NULL;
+  IF n <> 1 THEN RAISE EXCEPTION 'SINAMA h: kendi planinda teacher_id dolu'; END IF;
   INSERT INTO calisma_bloklari (plan_id, gun, dilim, sira, tur, baslik)
     VALUES (p1, 0, 'aksam', 0, 'konu', 'Kendi blogum')
     RETURNING id INTO b1;
