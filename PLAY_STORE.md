@@ -7,6 +7,16 @@
 | Paket adı | **`co.mekapp.twa`** | Sahip olunan alan adının ters çevrilmişi. İlk yüklemeden sonra DEĞİŞMİYOR. |
 | Adres | **`https://mekapp.co`** | www değil; `assetlinks.json` apex'te yönlendirmesiz duruyor. |
 | Uygulama adı / simge | MEKAPP / yeşil M | `public/manifest.webmanifest`, canlı. |
+| İmza parmak izi | `30:9C:83:…:1C:9D` | 7 Aralık'ta üretilen anahtar. `assetlinks.json`'da. |
+
+**Paket üretildi (7 Aralık).** PWABuilder, `MEKAPP.aab` (1,04 MB) +
+`signing.keystore`. Zip `Documents/KENDİ İŞİMİN PATRONUYUM/` altında.
+Anahtar depoya **girmedi** ve girmeyecek; parmak izi herkese açık bir
+değer olduğu için `assetlinks.json`'da duruyor.
+
+Kalan tek parmak izi işi: Play yükledikten sonra **App signing key
+certificate** parmak izini aynı dosyaya İKİNCİ kayıt olarak eklemek
+(aşağıda 3. adımın notu).
 
 **`app.vercel.mekapp.twa` önerilmişti, vazgeçildi.** O öneri site
 `kocluk-platformu.vercel.app`'teyken yazılmıştı; artık `mekapp.co`

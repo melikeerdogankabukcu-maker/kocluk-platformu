@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "co.mekapp.twa",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "30:9C:83:FD:2F:5C:3F:C4:97:B4:98:26:8C:1B:FE:7E:59:B3:19:93:32:3D:20:67:90:25:F2:E4:00:62:1C:9D"
+      ]
     }
   }
 ]
