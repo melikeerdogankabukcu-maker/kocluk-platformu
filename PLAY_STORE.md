@@ -1,5 +1,39 @@
 # Play Store'a yükleme — TWA yolu
 
+## Verilen kararlar (7 Aralık 2026)
+
+| | değer | neden |
+|---|---|---|
+| Paket adı | **`co.mekapp.twa`** | Sahip olunan alan adının ters çevrilmişi. İlk yüklemeden sonra DEĞİŞMİYOR. |
+| Adres | **`https://mekapp.co`** | www değil; `assetlinks.json` apex'te yönlendirmesiz duruyor. |
+| Uygulama adı / simge | MEKAPP / yeşil M | `public/manifest.webmanifest`, canlı. |
+
+**`app.vercel.mekapp.twa` önerilmişti, vazgeçildi.** O öneri site
+`kocluk-platformu.vercel.app`'teyken yazılmıştı; artık `mekapp.co`
+alınmış durumda ve `app.vercel.*` sahip olunmayan bir alanı işaret
+ediyordu. Teknik bir engel değildi — Play yalnız benzersizlik istiyor —
+ama ad gerçeği anlatmıyordu.
+
+### www yönlendirmesi ters çevrildi
+
+Vercel'de önce `mekapp.co` → 308 → `www.mekapp.co` duruyordu.
+**Android'in doğrulayıcısı `assetlinks.json` için yönlendirme
+izlemiyor**; dosyayı tam adreste 200 ile bulmak zorunda. O hâliyle
+paket üretilseydi uygulama açılır ama üstte adres çubuğu kalırdı ve
+sebebi geç anlaşılırdı.
+
+7 Aralık'ta çevrildi: `mekapp.co` Production, `www.mekapp.co` → 308 →
+`mekapp.co`. Sıra önemliydi — ters yapılsa iki taraf birbirine
+yönlenip döngü olurdu.
+
+Supabase Auth da apex'e alındı (Site URL `https://mekapp.co/`, izinli
+adreslere `https://mekapp.co/**`). Kodda hiç `redirectTo` yok, yani
+şifre sıfırlama ve e-posta onayı bağlantılarının tamamı Site URL'den
+üretiliyor. `www.mekapp.co/` kaydı listede BIRAKILDI: daha önce
+gönderilmiş e-postalardaki bağlantılar bozulmasın.
+
+---
+
 Play Store **imzalanmış `.aab`** (Android App Bundle) istiyor. Yeni
 uygulamalarda APK kabul edilmiyor. Bu depo bir web uygulaması olduğu
 için `.aab`, siteyi saran bir Android kabuğundan (TWA — Trusted Web
@@ -20,7 +54,7 @@ değişirse yeni `.aab` gerekiyor.
 | `public/sw.js` | Servis çalışanı. Kurulabilirlik için gerekli; bilerek yalnızca `/assets/` önbelleğe alıyor. |
 | `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Uygulama simgeleri. Maskable olan, Android'in yuvarlak/köşeli kırpmasına dayanacak şekilde daha bol kenar boşluklu. |
 | `public/apple-touch-icon.png` | iOS ana ekran simgesi. |
-| `public/.well-known/assetlinks.json` | **Yer tutucu** — aşağıdaki 3. adımda doldurulacak. |
+| `public/.well-known/assetlinks.json` | Paket adı yazılı, **parmak izi boş** — 3. adımda doldurulacak. |
 | `vercel.json` | `sw.js` ve manifest için önbellek/MIME başlıkları. |
 
 ---
@@ -33,21 +67,27 @@ Bu değişiklikler `main`'e girip Vercel dağıtımı indikten sonra devam et.
 Doğrulama (kendi alan adınla):
 
 ```bash
-curl -sI https://ALAN-ADIN/manifest.webmanifest | head -5
+curl -sI https://mekapp.co/manifest.webmanifest | head -5
+curl -sI https://mekapp.co/.well-known/assetlinks.json | head -5
 ```
 
-`content-type: application/manifest+json` görmelisin. HTML dönüyorsa
-dosya yayına çıkmamış demektir.
+İkisi de **308 değil 200** dönmeli. Manifestte
+`content-type: application/manifest+json` görmelisin; HTML dönüyorsa
+dosya yayına çıkmamış demektir. 308 görüyorsan Vercel'deki alan adı
+yönlendirmesi yine tersine dönmüş demektir — paketi üretme, önce onu
+düzelt.
 
 ### 2. PWABuilder'dan paketi üret
 
-<https://www.pwabuilder.com> adresine alan adını yaz.
+<https://www.pwabuilder.com> adresine **`https://mekapp.co`** yaz
+(www'suz).
 
 - Manifest ve servis çalışanı puanlarının yeşil olması gerekiyor.
 - **Package For Stores → Android → Generate Package**.
-- Paket adı (`package_name`) bir kez seçiliyor ve **sonradan
-  değiştirilemiyor**. `com.` ile başlayan, sahip olduğun alan adını ters
-  çevirmiş bir ad kullan.
+- Paket adı: **`co.mekapp.twa`**. Bir kez seçiliyor ve **sonradan
+  değiştirilemiyor**; PWABuilder'ın önerdiği `app.vercel...` adını
+  kabul etme, elle yaz.
+- Host / Launch URL alanında `mekapp.co` yazdığını doğrula.
 - İnen zip'te şunlar var:
   - `app-release-bundle.aab` → **Play Console'a yükleyeceğin dosya bu**
   - `signing.keystore` + `signing-key-info.txt` → **imza anahtarın**
@@ -60,15 +100,19 @@ dosya yayına çıkmamış demektir.
 
 ### 3. assetlinks.json'ı doldur
 
-PWABuilder'ın verdiği `assetlinks.json` içindeki `package_name` ve
-`sha256_cert_fingerprints` değerlerini
-`public/.well-known/assetlinks.json` dosyasına yaz, push et.
+PWABuilder'ın verdiği `assetlinks.json` içindeki
+`sha256_cert_fingerprints` değerini
+`public/.well-known/assetlinks.json` dosyasındaki **boş diziye** yaz,
+push et. Paket adı dosyada zaten doğru.
+
+Parmak izi, dosyadaki dizi boş kaldığı sürece hiçbir uygulama
+doğrulanmıyor — yani bu adım atlanırsa adres çubuğu çıkar.
 
 Bu dosya doğru değilse uygulama açılır ama **üstte adres çubuğu görünür**
 — yani tarayıcı gibi durur. Yayına çıktıktan sonra:
 
 ```bash
-curl -s https://ALAN-ADIN/.well-known/assetlinks.json
+curl -s https://mekapp.co/.well-known/assetlinks.json
 ```
 
 > Play App Signing kullanıyorsan (varsayılan olarak açık), Play kendi
