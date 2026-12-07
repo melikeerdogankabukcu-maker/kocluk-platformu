@@ -139,12 +139,49 @@ curl -s https://mekapp.co/.well-known/assetlinks.json
 - Gerekli olacaklar: 512×512 ikon, 1024×500 öne çıkan görsel, en az 2
   telefon ekran görüntüsü, kısa ve uzun açıklama, **gizlilik politikası
   URL'si**, veri güvenliği formu, içerik derecelendirme anketi.
+- Yazı metinleri hazır: **`MAGAZA_METINLERI.md`** (uygulama adı, kısa
+  açıklama, tam açıklama, sürüm notu — hepsi sınır içinde, kopyala-yapıştır).
 - Console'a yazılacak iki adres:
 
 | Alan | Adres |
 |---|---|
 | Privacy policy | `https://mekapp.co/gizlilik.html` |
 | Account deletion (Data safety) | `https://mekapp.co/gizlilik.html#silme` |
+
+---
+
+## Asistan açılmadan önce yapılacaklar
+
+Uygulamada yapay zekâ asistanı var (öğrencide "Çalışma Asistanım",
+koçta "Koç Yardımcısı") ama **servis yapılandırılmadı**: Render'da
+`ANTHROPIC_API_KEY` tanımlı değil, `/asistan/durum` `hazir: false`
+dönüyor. Bu yüzden ne mağaza metninde ne gizlilik politikasında yer
+alıyor — bugün çalışmayan bir özellik.
+
+Anahtar tanımlandığı an durum değişiyor. `app/asistan.py`,
+`ogrenci_baglami()` içinde şunları **Anthropic'in API'sine** gönderiyor:
+
+- öğrencinin **adı soyadı** (`users.full_name`),
+- son 8 haftanın özeti (verilen/yapılan görev, soru, net, derse katılım),
+- açık görevlerin başlığı, dersi, konusu, son tarihi,
+- son 5 denemenin adı, tarihi, toplam neti ve ders bazlı netleri.
+
+Yani yeni bir **yurt dışı aktarım** ve yeni bir veri işleyen. Anahtarı
+girmeden önce üçü birden yapılmalı, yoksa beyanla gerçek ayrışır:
+
+1. `public/gizlilik.html` 7. bölümdeki aktarım tablosuna Anthropic
+   satırı (işlevi, aktarılan veri, sunucu konumu). Metin, yazışmanın
+   saklanmadığını da söylemeli — `asistan.py` hiçbir yere yazmıyor.
+2. **`GIZLILIK_SURUM` artırılmalı** (`src/lib/gizlilik.js` **ve**
+   `public.gizlilik_surumu()`, ikisi birden). Yeni bir aktarım alıcısı
+   KVKK m.9 kapsamında yeniden açık rıza istiyor; bu, kullanıcıya onay
+   ekranının çıkması demek.
+3. Play Console veri güvenliği formunda "veri üçüncü taraflarla
+   paylaşılıyor" kısmı güncellenmeli.
+
+Asistan kartı kullanıcıya görünüyor ama açıldığında "yapılandırılmadı"
+diyor. Mağaza incelemesinde sorun değil; sorun, anahtarı girip bu üç
+adımı atlamak olur.
 
 ---
 
