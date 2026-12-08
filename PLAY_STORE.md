@@ -6,11 +6,19 @@
 |---|---|---|
 | Paket adı | **`co.mekapp.twa`** | Sahip olunan alan adının ters çevrilmişi. İlk yüklemeden sonra DEĞİŞMİYOR. |
 | Adres | **`https://mekapp.co`** | www değil; `assetlinks.json` apex'te yönlendirmesiz duruyor. |
-| Uygulama adı / simge | MEKAPP / yeşil M | `public/manifest.webmanifest`, canlı. |
+| Uygulama adı / simge | MEKAPP / ultramarin zeminde kepli **m+** | `public/manifest.webmanifest`, canlı. 8 Aralık'ta yenilendi. |
 | İmza parmak izi | `30:9C:83:…:1C:9D` | 7 Aralık'ta üretilen anahtar. `assetlinks.json`'da. |
 
 **Paket üretildi (7 Aralık).** PWABuilder, `MEKAPP.aab` (1,04 MB) +
 `signing.keystore`. Zip `Documents/KENDİ İŞİMİN PATRONUYUM/` altında.
+
+> ⚠️ **8 Aralık'ta ikon değişti, o paket eskidi.** TWA'da içerik canlı
+> siteden gelir ama **kabuğun simgesi `.aab` içine gömülüdür**: eski
+> paket yüklenirse telefonun ana ekranında hâlâ eski yeşil M çıkar.
+> Yüklemeden önce PWABuilder'da paketi **yeniden üret** ve "I have an
+> existing signing key" ile **aynı `signing.keystore`u** ver. Yeni bir
+> anahtarla üretilen paket Play tarafından aynı uygulama sayılmaz ve
+> `assetlinks.json`'daki parmak izi de tutmaz.
 Anahtar depoya **girmedi** ve girmeyecek; parmak izi herkese açık bir
 değer olduğu için `assetlinks.json`'da duruyor.
 
@@ -64,6 +72,8 @@ değişirse yeni `.aab` gerekiyor.
 | `public/sw.js` | Servis çalışanı. Kurulabilirlik için gerekli; bilerek yalnızca `/assets/` önbelleğe alıyor. |
 | `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Uygulama simgeleri. Maskable olan, Android'in yuvarlak/köşeli kırpmasına dayanacak şekilde daha bol kenar boşluklu. |
 | `public/apple-touch-icon.png` | iOS ana ekran simgesi. |
+| `public/favicon.svg`, `favicon-16/32/48.png` | Tarayıcı sekmesi. PNG'ler yedek değil: 16-32 px'te SVG'nin ince artısı kayboluyor, bunlar o boyut için kalın artılı ayrı çizim. |
+| `magaza/google_play_512.png` | Play Console → Mağaza girişi → **Uygulama simgesi** alanına yüklenecek 512×512. |
 | `public/.well-known/assetlinks.json` | Paket adı yazılı, **parmak izi boş** — 3. adımda doldurulacak. |
 | `vercel.json` | `sw.js` ve manifest için önbellek/MIME başlıkları. |
 
@@ -136,7 +146,8 @@ curl -s https://mekapp.co/.well-known/assetlinks.json
 
 - Geliştirici hesabı: tek seferlik 25 $.
 - Yeni uygulama oluştur → `MEKAPP.aab` yükle.
-- Gerekli olacaklar: 512×512 ikon, 1024×500 öne çıkan görsel, en az 2
+- Gerekli olacaklar: 512×512 ikon (`magaza/google_play_512.png`),
+  1024×500 öne çıkan görsel, en az 2
   telefon ekran görüntüsü, kısa ve uzun açıklama, **gizlilik politikası
   URL'si**, veri güvenliği formu, içerik derecelendirme anketi.
 - Yazı metinleri hazır: **`MAGAZA_METINLERI.md`** (uygulama adı, kısa
