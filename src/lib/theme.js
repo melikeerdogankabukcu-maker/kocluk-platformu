@@ -1,6 +1,17 @@
+import { MARKA } from "./marka";
+
 // Roller bazında uygulama renk paleti — TopBar ve dashboard'lar arasında paylaşılır.
+// ── VARSAYILAN RENK MARKADAN GELİYOR ────────────────────────────
+// Öğrencinin paleti yeşildi (#0F6E56) ve hiçbir şeye dayanmıyordu:
+// uygulama simgesi ultramarin, giriş ekranı yeşil, açılış ekranı yine
+// yeşil bir kareydi. Marka rengi artık simgeden okunuyor
+// (#1E2BA6 — bkz. MekappIsareti.jsx).
+//
+// Yeşil KAYBOLMADI: aşağıda "Okyanus" paleti olarak duruyor ve kendi
+// hex'lerini taşıyor. Buradan yayılsaydı, o paleti seçmiş olan
+// kullanıcıların teması haberleri olmadan maviye dönerdi.
 export const COLORS = {
-  student: { bg: "#0F6E56", light: "#E1F5EE", mid: "#1D9E75", text: "#085041" },
+  student: { bg: MARKA.zemin, light: "#E8EAFA", mid: "#4A57D4", text: "#141C72" },
   teacher: { bg: "#534AB7", light: "#EEEDFE", mid: "#7F77DD", text: "#3C3489" },
   parent:  { bg: "#854F0B", light: "#FAEEDA", mid: "#BA7517", text: "#633806" },
 };
@@ -29,7 +40,11 @@ COLORS.admin = COLORS.teacher;
 //   text  açık zemin üzerine koyu yazı
 // Yeni palet eklerken bu ilişki korunmalı, yoksa okunurluk bozulur.
 export const PALETLER = {
-  okyanus:  { ad: "Okyanus",  ...COLORS.student },
+  ultramarin: { ad: "Ultramarin", ...COLORS.student },
+  // Eski varsayılan. Hex'leri AÇIKÇA yazılı: COLORS.student'tan
+  // yayılsaydı marka rengi değiştiği an bu palet de onunla değişir,
+  // yani seçimi kaydetmiş kullanıcı başka bir renge uyanırdı.
+  okyanus:  { ad: "Okyanus",  bg: "#0F6E56", light: "#E1F5EE", mid: "#1D9E75", text: "#085041" },
   menekse:  { ad: "Menekşe",  ...COLORS.teacher },
   kehribar: { ad: "Kehribar", ...COLORS.parent },
   gece:     { ad: "Gece",     bg: "#1E3A5F", light: "#E7EEF6", mid: "#3D6B9E", text: "#13273F" },

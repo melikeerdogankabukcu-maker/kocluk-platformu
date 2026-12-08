@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../supabase";
+import { MARKA } from "../lib/marka";
 
 // Koç geçici şifre atadığında kullanıcı panele geçmeden önce buradan
 // geçiyor. Aksi halde koçun bildiği bir şifre süresiz geçerli kalırdı.
@@ -90,7 +91,7 @@ export default function SifreBelirle({ userId, userName, onTamam, onCikis }) {
         <button onClick={kaydet} disabled={islemde} style={{
           width: "100%", padding: "12px 0", borderRadius: 12, fontSize: 14,
           fontWeight: 700, border: "none", cursor: islemde ? "default" : "pointer",
-          background: "#0F6E56", color: "#fff", opacity: islemde ? 0.7 : 1,
+          background: MARKA.zemin, color: "#fff", opacity: islemde ? 0.7 : 1,
         }}>{islemde ? "Kaydediliyor..." : "Şifremi belirle"}</button>
 
         <button onClick={onCikis} style={{

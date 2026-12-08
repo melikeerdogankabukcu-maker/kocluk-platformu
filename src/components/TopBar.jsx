@@ -5,6 +5,7 @@ import { useDarEkran } from "../lib/ekran";
 import BildirimZili from "./BildirimZili";
 import Gorunum from "./Gorunum";
 import useMarka from "../hooks/useMarka";
+import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
 
 // Üst bar.
 //
@@ -67,26 +68,28 @@ export default function TopBar({ role, userName, userId, onLogout }) {
             beyaz zemine oturuyor: kurum logoları çoğunlukla renkli ve
             saydam değil; bar renginin üstünde doğrudan dursa
             okunmuyordu. */}
+        {/* ── NEDEN TEK RENK DEĞİL, TAM SİMGE ──────────────────
+            Önce yarı saydam karenin içine beyaz siluet kondu ve 20
+            pikselde okunmadı: kepin, "m"in ve artının ayrımı açık
+            zeminde kayboluyor, bir leke kalıyordu. Tam simge kendi
+            koyu zeminini getirdiği için o ayrımlar duruyor ve
+            kullanıcı telefonundaki simgenin aynısını görüyor. Bar
+            rengi rolle değişmeye devam ediyor — değişen yalnız
+            simgenin arkası. */}
         <div style={{
           width: 28, height: 28, borderRadius: 8, flexShrink: 0, overflow: "hidden",
-          background: marka?.logo ? "#fff" : "rgba(255,255,255,0.22)",
+          background: marka?.logo ? "#fff" : "transparent",
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontWeight: 700, fontSize: 14, color: "#fff",
         }}>
           {marka?.logo
             ? <img src={marka.logo} alt="" style={{
                 width: "100%", height: "100%", objectFit: "contain", display: "block",
               }} />
-            : "M"}
+            : <MekappIsareti boyut={28} />}
         </div>
         {!dar && (
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-            <span style={{
-              color: "#fff", fontWeight: 700, fontSize: 15, letterSpacing: "-0.3px",
-              lineHeight: 1.15,
-            }}>
-              MEKAPP
-            </span>
+            <MekappYazisi boyut={15} />
             {kurumSatiri && (
               <span style={{
                 color: "rgba(255,255,255,0.8)", fontWeight: 500, fontSize: 11,

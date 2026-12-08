@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNotifications } from "../hooks/useNotifications";
 import { bildirimHedefi, bolumeGit } from "../lib/bildirimHedef";
+import { MARKA } from "../lib/marka";
 
 const TUR_IKON = {
   gorev: "📋", odev: "📎", ders: "🗓️", sinav: "📊",
@@ -78,7 +79,7 @@ export default function BildirimZili({ userId, rol }) {
             {okunmamis > 0 && (
               <button onClick={hepsiniOkunduYap} style={{
                 fontSize: 11, background: "none", border: "none", cursor: "pointer",
-                color: "#0F6E56", fontWeight: 600, padding: 0,
+                color: MARKA.zemin, fontWeight: 600, padding: 0,
               }}>Tümünü okundu yap</button>
             )}
           </div>
