@@ -35,6 +35,25 @@ export function baslikAyristir(baslik) {
   };
 }
 
+// ── TANITIM VİDEOSU MU ──────────────────────────────────────────
+// Bir oynatma listesinde konu anlatımının yanında kanalın kendi
+// duyuruları da geliyor: "kampa hoş geldiniz", "abone olmayı
+// unutmayın", tanıtım fragmanı. Bunlar ödev olmaz ama koç her
+// seçimde aralarından geçmek zorunda kalıyor.
+//
+// Bu bir ÖNERİ, otomatik eleme değil: içe aktarma ekranında "şunlar
+// tanıtım gibi görünüyor" diye işaretliyor, çıkarma kararını koç
+// veriyor. Otomatik elese, başlığında "tanıtım" geçen bir konu
+// videosu ("Reklam ve tanıtım metinleri") sessizce kaybolurdu.
+const TANITIM = [
+  /tan[ıi]t[ıi]m/i, /abone\s*ol/i, /ho[şs]\s*geldin/i, /duyuru/i,
+  /fragman/i, /\bintro\b/i, /kanal[ıi]m/i, /kampa\s*davet/i,
+  /nas[ıi]l\s*(kat[ıi]l|çal[ıi][şs]aca)/i, /kay[ıi]t\s*ol/i,
+  /\btrailer\b/i, /\bteaser\b/i,
+];
+
+export const tanitimMi = (baslik) => TANITIM.some(k => k.test(baslik ?? ""));
+
 // Karşılaştırma için sadeleştirme.
 //
 // ── NOKTASIZ ı, i'YE KATLANIYOR ─────────────────────────────────

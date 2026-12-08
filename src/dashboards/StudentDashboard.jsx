@@ -49,6 +49,7 @@ import HaftaninSozu from "../components/HaftaninSozu";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
+import KonuTakibi from "../components/KonuTakibi";
 import Testlerim from "../components/Testlerim";
 import Envanterlerim from "../components/Envanterlerim";
 import OkumaKartim from "../components/OkumaKartim";
@@ -81,6 +82,9 @@ const OGRENCI_MODULLERI = [
 
   { id: "gelisim",   ad: "Gelişimim",            simge: SIMGE.gelisim,   sayfa: "gelisim",  sutun: "ana", hedefler: ["bolum-sinav"] },
   { id: "grafikler", ad: "Çalışma Grafiklerim",  simge: SIMGE.grafik,    sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-grafik"] },
+  // Konu takibi gelişim sayfasında: "müfredatın ne kadarı bitti"
+  // sorusu, netler ve çalışma grafikleriyle aynı soruya bakıyor.
+  { id: "konu-takibi", ad: "Konu Takibim",       simge: SIMGE.konu,      sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-konu-takibi"] },
   { id: "basarilar", ad: "Başarılarım",          simge: SIMGE.basari,    sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-rozet"] },
 
   { id: "mesajlar",  ad: "Mesajlar",             simge: SIMGE.mesaj,     sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
@@ -1225,6 +1229,14 @@ export default function StudentDashboard({ userId, userName }) {
           { ad: "Doğruluk",      icerik: <DogrulukTrendi tests={testSessions} color={c} /> },
           { ad: "Ders dağılımı", icerik: <DersDagilimi tests={testSessions} color={c} /> },
         ]} />
+    </>),
+    // Çizelgeyi koç dolduruyor; öğrenci okuyor. Tek istisna KOÇSUZ
+    // öğrenci: üçüncü pakette kendi koçu olduğu için kendi
+    // çizelgesini kendi işaretliyor (görevlerde ve çalışma planında
+    // da aynı kural).
+    "konu-takibi": (<>
+        <KonuTakibi studentId={userId} color={c} duzenlenebilir={kocsuz}
+          baslik="Konu Takibim" />
     </>),
     "basarilar": (<>
         <Bolum simge={SIMGE.basari} baslik="Başarılarım" color={c} sekmeler={[

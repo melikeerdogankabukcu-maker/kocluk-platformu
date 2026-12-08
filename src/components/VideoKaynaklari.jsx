@@ -4,7 +4,7 @@ import { calistir } from "../lib/db";
 import { analizGonder, analizGetir } from "../lib/servisApi";
 import { API_URL } from "../lib/config";
 import { useTopics } from "../lib/TopicsContext";
-import { kazanimTahmini, sureMetni, kapakAdresi,
+import { kazanimTahmini, sureMetni, kapakAdresi, tanitimMi,
          dersGunleri, videolariYay, gorevSatirlari } from "../lib/videoKaynagi";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
@@ -24,7 +24,11 @@ import SectionTitle from "./SectionTitle";
 // oturumuyla yapıyor. Böylece "kaynağı kim ekleyebilir, kim görebilir"
 // kararı satır güvenliğinde (RLS) kalıyor.
 
-const BOS_FORM = { adres: "", ders: "", yukleniyor: false, sonuc: null, hata: null };
+// `cikarilan`: içe aktarma ÖNİZLEMESİNDE kaydedilmeyecek videoların
+// dis_id'leri. Kaydetmeden eleniyor, yani tanıtım videoları tabloya
+// hiç girmiyor — sonradan temizlemekten ucuz.
+const BOS_FORM = { adres: "", ders: "", yukleniyor: false, sonuc: null, hata: null,
+                   cikarilan: [] };
 
 export default function VideoKaynaklari({ userId, students = [], color: c, baslik = "Video Kaynakları" }) {
   const { EXAM_TOPICS, examSubjectsOf, topicsOf } = useTopics();
@@ -50,6 +54,10 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
   //   "ulasilamadi"  = soramadık
   const [servisHazir, setHazir]   = useState(null);
   const [islemde, setIslemde]     = useState(false);
+  // Çıkarılan videolar listeden düşüyor ama kaybolmuyor: bu anahtar
+  // onları geri getiriyor. Varsayılan kapalı — açık olsaydı çıkarma
+  // ekranda hiçbir şeyi değiştirmezdi.
+  const [gizliGoster, setGizliGoster] = useState(false);
 
   // ── ATAMA ─────────────────────────────────────────────────────
   // Seçim video kimliklerinden oluşuyor; boşsa atama paneli çıkmıyor.
@@ -126,15 +134,27 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
       const res = await analizGonder("/video/liste", { adres: form.adres.trim() });
       const govde = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(govde.detail || `Liste okunamadı (HTTP ${res.status})`);
-      setForm(f => ({ ...f, yukleniyor: false, sonuc: govde }));
+      setForm(f => ({ ...f, yukleniyor: false, sonuc: govde, cikarilan: [] }));
     } catch (e) {
       setForm(f => ({ ...f, yukleniyor: false, hata: e.message }));
     }
   };
 
+  // Önizlemede çıkarılan videolar. Kaydet ve sayaç aynı listeyi
+  // okusun diye tek yerden türetiliyor.
+  const kaydedilecek = (form.sonuc?.videolar ?? [])
+    .filter(v => !form.cikarilan.includes(v.dis_id));
+
+  const cikarmaDegis = (disId) => setForm(f => ({
+    ...f,
+    cikarilan: f.cikarilan.includes(disId)
+      ? f.cikarilan.filter(x => x !== disId)
+      : [...f.cikarilan, disId],
+  }));
+
   const kaydet = async () => {
     const s = form.sonuc;
-    if (!s) return;
+    if (!s || !kaydedilecek.length) return;
     setIslemde(true);
 
     const { veri: kaynak, hata } = await calistir(
@@ -149,7 +169,7 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
     // Konu tahmini İSTEMCİDE: müfredat listesi burada hazır
     // (TopicsContext) ve sunucuya müfredatı ikinci kez taşımak
     // gerekmiyor. Tahmin yanlışsa koç aşağıdaki listeden düzeltiyor.
-    const satirlar = s.videolar.map(v => {
+    const satirlar = kaydedilecek.map(v => {
       const t = kazanimTahmini(v.baslik, EXAM_TOPICS, form.ders);
       return {
         kaynak_id: kaynak.id, dis_id: v.dis_id, baslik: v.baslik,
@@ -173,7 +193,9 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
   // fizik videosunu kimya gününe atmak, o gün üç fen dersi demek
   // olurdu ve "günde 2 fen dersi" dengesi bozulurdu.
   const odevVer = async (kaynakVideolari) => {
-    const liste = kaynakVideolari.filter(v => v.durum !== "kaldirildi");
+    // Yalnız 'var': 'kaldirildi' YouTube'da yok, 'gizli' koçun
+    // listeden çıkardığı. İkisi de ödev olmaz.
+    const liste = kaynakVideolari.filter(v => v.durum === "var");
     if (!liste.length || !atama.ogrenciler.length || !atama.baslangic) return;
     setIslemde(true);
 
@@ -213,18 +235,24 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
       if (!res.ok) throw new Error(govde.detail || "Liste okunamadı");
 
       const { veri: mevcut } = await calistir(
-        supabase.from("kaynak_videolari").select("id, dis_id").eq("kaynak_id", kaynak.id),
+        supabase.from("kaynak_videolari").select("id, dis_id, durum").eq("kaynak_id", kaynak.id),
         "Mevcut videolar", { sessiz: true });
-      const harita = new Map((mevcut ?? []).map(r => [r.dis_id, r.id]));
+      const harita = new Map((mevcut ?? []).map(r => [r.dis_id, r]));
 
       const yeniler = [];
       for (const v of govde.videolar ?? []) {
-        const id = harita.get(v.dis_id);
-        if (id) {
+        const mevcutSatir = harita.get(v.dis_id);
+        if (mevcutSatir) {
+          // ── ÇIKARILAN VİDEO GERİ GELMİYOR ───────────────────
+          // YouTube her videoyu 'var' diye veriyor. Durumu körü
+          // körüne yazsaydık koçun listeden çıkardığı tanıtım
+          // videoları her yenilemede geri gelirdi — çıkarmanın
+          // kalıcı olmasının tek sebebi bu satır.
           await calistir(
             supabase.from("kaynak_videolari").update({
-              baslik: v.baslik, sira: v.sira, sure_sn: v.sure_sn, durum: v.durum,
-            }).eq("id", id), "Video guncelleme", { sessiz: true });
+              baslik: v.baslik, sira: v.sira, sure_sn: v.sure_sn,
+              ...(mevcutSatir.durum === "gizli" ? {} : { durum: v.durum }),
+            }).eq("id", mevcutSatir.id), "Video guncelleme", { sessiz: true });
         } else {
           const t = kazanimTahmini(v.baslik, EXAM_TOPICS, kaynak.ders ?? null);
           yeniler.push({
@@ -261,6 +289,24 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
     if (secili?.id === kaynak.id) { setSecili(null); setVideolar([]); }
     await yukle();
   };
+
+  // ── LİSTEDEN ÇIKARMA ──────────────────────────────────────────
+  // Satır SİLİNMİYOR, 'gizli' işaretleniyor. Silseydik "Yenile"
+  // listeyi YouTube'dan baştan okuyup tabloda olmayan her videoyu
+  // yeni sayardı: çıkarılan tanıtım videoları ilk yenilemede geri
+  // gelir, koç aynı işi her seferinde tekrarlardı.
+  //
+  // 'kaldirildi' ile karıştırılmıyor: o YouTube'da yok demek, bu
+  // "duruyor ama bu listede istemiyorum" demek.
+  const durumYaz = async (video, durum) => {
+    setVideolar(vs => vs.map(v => v.id === video.id ? { ...v, durum } : v));
+    setSecililer(s => { const y = new Set(s); y.delete(video.id); return y; });
+    await calistir(
+      supabase.from("kaynak_videolari").update({ durum }).eq("id", video.id),
+      "Video durumu", { sessiz: true });
+  };
+
+  const gizliSayisi = videolar.filter(v => v.durum === "gizli").length;
 
   // Konu eşleştirmesi anında kaydediliyor. "Kaydet" düğmesi koysaydık
   // koç 122 satırı düzeltip basmayı unuttuğunda hepsi kaybolurdu.
@@ -412,12 +458,84 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                     {form.sonuc.kanal} · {form.sonuc.video_sayisi} video
                     {form.sonuc.kayip_sayisi > 0 && ` · ${form.sonuc.kayip_sayisi} kaldırılmış`}
                   </div>
-                  <button onClick={kaydet} disabled={islemde}
+
+                  {/* ── KAYDETMEDEN ELEME ──────────────────────────
+                      Listede konu anlatımının yanında kanalın
+                      duyuruları da geliyor ("abone olun", tanıtım).
+                      Burada çıkarılan video tabloya HİÇ girmiyor;
+                      sonradan temizlemekten ucuz ve koçun ödev
+                      seçtiği liste baştan temiz oluyor. */}
+                  {(form.sonuc.videolar?.length ?? 0) > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: BOSLUK.xs,
+                                  marginTop: BOSLUK.xs }}>
+                      <div style={{ display: "flex", gap: BOSLUK.s, alignItems: "baseline",
+                                    flexWrap: "wrap" }}>
+                        <span style={{ flex: 1, minWidth: 150, fontSize: YAZI.mikro,
+                                       color: RENK.metinSoluk }}>
+                          İşareti kaldırdığınız video kaydedilmez.
+                          {" "}<b>{kaydedilecek.length}</b> video kaydedilecek.
+                        </span>
+                        {/* Öneri, otomatik eleme değil: başlığında
+                            "tanıtım" geçen bir KONU videosu sessizce
+                            kaybolmasın diye kararı koç veriyor. */}
+                        {(() => {
+                          const tanitimlar = form.sonuc.videolar.filter(v => tanitimMi(v.baslik));
+                          const hepsiCikti = tanitimlar.length > 0 &&
+                            tanitimlar.every(v => form.cikarilan.includes(v.dis_id));
+                          if (!tanitimlar.length || hepsiCikti) return null;
+                          return (
+                            <button type="button"
+                              onClick={() => setForm(f => ({
+                                ...f,
+                                cikarilan: [...new Set([...f.cikarilan,
+                                                        ...tanitimlar.map(v => v.dis_id)])],
+                              }))}
+                              style={kucukDugme()}>
+                              Tanıtım gibi görünen {tanitimlar.length} videoyu çıkar
+                            </button>
+                          );
+                        })()}
+                      </div>
+
+                      <div style={{
+                        maxHeight: 240, overflowY: "auto", display: "flex",
+                        flexDirection: "column", gap: 2,
+                        border: `1px solid ${RENK.cizgi}`, borderRadius: KOSE.s,
+                        padding: BOSLUK.xs,
+                      }}>
+                        {form.sonuc.videolar.map(v => {
+                          const cikti = form.cikarilan.includes(v.dis_id);
+                          return (
+                            <label key={v.dis_id} style={{
+                              display: "flex", gap: BOSLUK.xs, alignItems: "center",
+                              fontSize: YAZI.mikro, cursor: "pointer",
+                              color: cikti ? RENK.metinCokSoluk : RENK.metinBaslik,
+                              textDecoration: cikti ? "line-through" : "none",
+                            }}>
+                              <input type="checkbox" checked={!cikti}
+                                onChange={() => cikarmaDegis(v.dis_id)}
+                                style={{ flexShrink: 0, width: 15, height: 15 }} />
+                              <span style={{ flex: 1, minWidth: 0, overflow: "hidden",
+                                             textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {v.baslik}
+                              </span>
+                              <span style={{ flexShrink: 0, color: RENK.metinCokSoluk }}>
+                                {sureMetni(v.sure_sn)}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <button onClick={kaydet} disabled={islemde || !kaydedilecek.length}
                     style={kucukDugme({
                       background: c.bg, color: "#fff", border: "none",
                       alignSelf: "flex-start", marginTop: BOSLUK.xs,
+                      opacity: (islemde || !kaydedilecek.length) ? 0.5 : 1,
                     })}>
-                    {islemde ? "Kaydediliyor…" : "Kaynağı kaydet"}
+                    {islemde ? "Kaydediliyor…" : `Kaynağı kaydet (${kaydedilecek.length} video)`}
                   </button>
                 </div>
               )}
@@ -469,6 +587,21 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                     anında kaydediliyor.
                   </div>
 
+                  {gizliSayisi > 0 && (
+                    <div style={{ display: "flex", gap: BOSLUK.xs, alignItems: "baseline",
+                                  flexWrap: "wrap" }}>
+                      <span style={{ flex: 1, minWidth: 140, fontSize: YAZI.mikro,
+                                     color: RENK.metinSoluk }}>
+                        {gizliSayisi} video listeden çıkarılmış. Ödev seçiminde ve
+                        plan bloğunda görünmüyorlar.
+                      </span>
+                      <button type="button" onClick={() => setGizliGoster(g => !g)}
+                        style={kucukDugme()}>
+                        {gizliGoster ? "Gizle" : "Göster"}
+                      </button>
+                    </div>
+                  )}
+
                   {/* ── ATAMA PANELİ ──────────────────────────── */}
                   {atama.acik ? (
                     <div style={{
@@ -479,7 +612,7 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                       <div style={{ fontSize: YAZI.ikincil, fontWeight: 700, color: RENK.metinBaslik }}>
                         {secililer.size
                           ? `${secililer.size} video atanacak`
-                          : `Kaynağın tamamı atanacak (${videolar.filter(v => v.durum !== "kaldirildi").length} video)`}
+                          : `Kaynağın tamamı atanacak (${videolar.filter(v => v.durum === "var").length} video)`}
                       </div>
                       <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
                         {/* Günler dersten geliyor, koç seçmiyor: hazır
@@ -553,11 +686,12 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                       {secililer.size ? `${secililer.size} videoyu ata` : "Öğrenciye ata"}
                     </button>
                   )}
-                  {videolar.map(v => (
+                  {videolar.filter(v => gizliGoster || v.durum !== "gizli").map(v => (
                     <div key={v.id} style={{
                       display: "flex", gap: BOSLUK.s, alignItems: "center",
                       padding: BOSLUK.xs, borderRadius: KOSE.s,
                       background: v.durum === "kaldirildi" ? RENK.uyari.zemin : "transparent",
+                      opacity: v.durum === "gizli" ? 0.55 : 1,
                       flexWrap: "wrap",
                     }}>
                       {/* Seçim: boş bırakılırsa kaynağın TAMAMI atanıyor.
@@ -566,7 +700,7 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                           olurdu. */}
                       <input type="checkbox" checked={secililer.has(v.id)}
                         onChange={() => secimDegis(v.id)}
-                        disabled={v.durum === "kaldirildi"}
+                        disabled={v.durum !== "var"}
                         aria-label={`${v.baslik} seç`}
                         style={{ flexShrink: 0, width: 16, height: 16 }} />
                       <img src={kapakAdresi(v.dis_id)} alt="" width={64} height={36}
@@ -577,9 +711,26 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                         </div>
                         <div style={{ fontSize: YAZI.mikro, color: RENK.metinSoluk }}>
                           {sureMetni(v.sure_sn)}
-                          {v.durum === "kaldirildi" && " · kaldırılmış"}
+                          {v.durum === "kaldirildi" && " · YouTube'dan kaldırılmış"}
+                          {v.durum === "gizli" && " · listeden çıkarıldı"}
                         </div>
                       </div>
+
+                      {/* Çıkarma satırın kendisinde: tanıtım videosunu
+                          gören koç aynı yerde eleyebilsin. */}
+                      <button type="button"
+                        onClick={() => durumYaz(v, v.durum === "gizli" ? "var" : "gizli")}
+                        disabled={v.durum === "kaldirildi"}
+                        title={v.durum === "gizli"
+                          ? "Videoyu listeye geri al"
+                          : "Videoyu listeden çıkar (silinmez, geri alınabilir)"}
+                        style={kucukDugme({
+                          padding: "2px 8px", fontSize: YAZI.mikro,
+                          color: v.durum === "gizli" ? RENK.metinSoluk : RENK.hata.metin,
+                          opacity: v.durum === "kaldirildi" ? 0.4 : 1,
+                        })}>
+                        {v.durum === "gizli" ? "Geri al" : "Çıkar"}
+                      </button>
                       <select value={v.exam_type ?? ""}
                         onChange={e => konuYaz(v, "exam_type", e.target.value)}
                         style={{ fontSize: YAZI.mikro, padding: 3, borderRadius: KOSE.s,

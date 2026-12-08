@@ -9,6 +9,34 @@ listede tıkanmaların çoğu kod değil: izin, hesap, bütçe ve karar.
 
 ---
 
+## ✅ 8 Aralık 2026'da bitenler
+
+**Yeni ikon seti.** Ultramarin zeminde kepli "m+". `public/` içindeki
+web ikonları (favicon.svg + 16/32/48 PNG, apple-touch-icon,
+icon-192/512, maskable-512) değişti; Play Console'a yüklenecek 512'lik
+`magaza/google_play_512.png`. **7 Aralık'ta üretilen `MEKAPP.aab`
+eskidi**: TWA'da içerik canlı siteden gelir ama kabuğun simgesi paketin
+içindedir. Yüklemeden önce PWABuilder'da aynı `signing.keystore` ile
+yeniden üretilmeli (bkz. `PLAY_STORE.md`).
+
+**Tanıtım videoları eleniyor.** İçe aktarma önizlemesi artık videoları
+listeliyor; işareti kaldırılan kaydedilmiyor. Kaydedilmiş kaynakta da
+satırın yanındaki "Çıkar" var — satır silinmiyor, `'gizli'`
+işaretleniyor, yoksa "Yenile" onları geri getirirdi
+(`video_gizleme_migration.sql`).
+
+**Plan bloğunda video seçimi başlığı ve süreyi dolduruyor.** Önceden
+yalnız adresi dolduruyordu.
+
+**Konu takip çizelgesi.** Kâğıttaki "KONU TAKİP ÇİZELGESİ.xlsx"in
+uygulama hâli: konular satır, kaynaklar sütun, kutucuklar işaretli.
+Koç işaretliyor (koçsuz öğrenci kendisi), öğrenci çizelgeyi ve
+grafiği, veli grafiği görüyor. Kitap sütunları `soru_bankalari`'ndan
+geliyor — öğrenci de koç da kendi kitabını oraya ekleyebiliyor, ikinci
+bir kitap listesi açılmadı (`konu_takibi_migration.sql`).
+
+---
+
 ## ✅ 3 Aralık 2026'da bitenler
 
 **Öğrenci profili de kendi sayfasında.** Koçta profil beşinci sayfaydı,
