@@ -7,18 +7,28 @@
 | Paket adı | **`co.mekapp.twa`** | Sahip olunan alan adının ters çevrilmişi. İlk yüklemeden sonra DEĞİŞMİYOR. |
 | Adres | **`https://mekapp.co`** | www değil; `assetlinks.json` apex'te yönlendirmesiz duruyor. |
 | Uygulama adı / simge | MEKAPP / ultramarin zeminde kepli **m+** | `public/manifest.webmanifest`, canlı. 8 Aralık'ta yenilendi. |
-| İmza parmak izi | `30:9C:83:…:1C:9D` | 7 Aralık'ta üretilen anahtar. `assetlinks.json`'da. |
+| İmza parmak izi | `5B:86:1B:…:BD:FF` | **8 Aralık'ta üretilen** anahtar. `assetlinks.json`'da. 7 Aralık'taki `30:9C:…` artık geçersiz. |
 
 **Paket üretildi (7 Aralık).** PWABuilder, `MEKAPP.aab` (1,04 MB) +
 `signing.keystore`. Zip `Documents/KENDİ İŞİMİN PATRONUYUM/` altında.
 
-> ⚠️ **8 Aralık'ta ikon değişti, o paket eskidi.** TWA'da içerik canlı
-> siteden gelir ama **kabuğun simgesi `.aab` içine gömülüdür**: eski
-> paket yüklenirse telefonun ana ekranında hâlâ eski yeşil M çıkar.
-> Yüklemeden önce PWABuilder'da paketi **yeniden üret** ve "I have an
-> existing signing key" ile **aynı `signing.keystore`u** ver. Yeni bir
-> anahtarla üretilen paket Play tarafından aynı uygulama sayılmaz ve
-> `assetlinks.json`'daki parmak izi de tutmaz.
+**Paket 8 Aralık'ta YENİDEN üretildi** — ikon değiştiği için gerekti:
+TWA'da içerik canlı siteden gelir ama **kabuğun simgesi `.aab` içine
+gömülüdür**, eski paket yüklenseydi ana ekranda hâlâ eski yeşil M
+çıkardı. Yeni zip: `Documents/KENDİ İŞİMİN PATRONUYUM/mekapp-Google
+play package.zip` (`MEKAPP.aab`, 1,22 MB). İçindeki `.aab`'nin
+ultramarin simgeyi taşıdığı açılarak doğrulandı.
+
+> ⚠️ **İMZA ANAHTARI DEĞİŞTİ.** Yeni paket PWABuilder'ın ürettiği YENİ
+> bir anahtarla imzalandı (`5B:86:1B:…`), 7 Aralık'taki `30:9C:…` ile
+> değil. **Play'e o tarihte hiçbir şey yüklenmemişti**, bu yüzden
+> sakıncası yok: tek sonucu `assetlinks.json`'daki parmak izini
+> değiştirmekti ve o yapıldı.
+>
+> Bundan sonrası için geçerli anahtar **yeni zipteki
+> `signing.keystore`**. İlk yükleme yapıldıktan sonra bu anahtar
+> kaybolursa uygulama bir daha GÜNCELLENEMEZ. Zipi depo dışında,
+> yedekli bir yerde saklayın; depoya girmedi ve girmeyecek.
 Anahtar depoya **girmedi** ve girmeyecek; parmak izi herkese açık bir
 değer olduğu için `assetlinks.json`'da duruyor.
 
