@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { supabase } from "../supabase";
 import { GIZLILIK_YOLU } from "../lib/gizlilik";
+import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import { MARKA } from "../lib/marka";
 
 // KVKK onay kapısı — metni onaylamamış kullanıcı panele giremiyor.
 //
@@ -51,12 +53,8 @@ export default function KvkkOnayi({ userName, onOnaylandi, onCikis }) {
         boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10, background: "#0F6E56",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontWeight: 700, fontSize: 18, color: "#fff",
-          }}>M</div>
-          <span style={{ fontWeight: 700, fontSize: 18, color: "#111" }}>MEKAPP</span>
+          <MekappIsareti boyut={36} />
+          <MekappYazisi boyut={18} renk="#111" acikZemin />
         </div>
 
         <h2 style={{ fontSize: 19, fontWeight: 700, color: "#111", margin: "0 0 8px" }}>
@@ -73,7 +71,7 @@ export default function KvkkOnayi({ userName, onOnaylandi, onCikis }) {
           href={GIZLILIK_YOLU} target="_blank" rel="noopener noreferrer"
           style={{
             display: "block", textAlign: "center", padding: "10px 0",
-            borderRadius: 12, border: "1.5px solid #0F6E56", color: "#0F6E56",
+            borderRadius: 12, border: `1.5px solid ${MARKA.zemin}`, color: MARKA.zemin,
             fontSize: 13, fontWeight: 600, textDecoration: "none", marginBottom: 18,
           }}
         >
@@ -111,7 +109,7 @@ export default function KvkkOnayi({ userName, onOnaylandi, onCikis }) {
           disabled={!isaretli || calisiyor}
           style={{
             width: "100%", padding: "12px 0", borderRadius: 12, border: "none",
-            background: isaretli ? "#0F6E56" : "#D8D3CC", color: "#fff",
+            background: isaretli ? MARKA.zemin : "#D8D3CC", color: "#fff",
             fontSize: 14, fontWeight: 700,
             cursor: isaretli && !calisiyor ? "pointer" : "not-allowed",
             opacity: calisiyor ? 0.7 : 1, marginBottom: 10,

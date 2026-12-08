@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
 import { GIZLILIK_YOLU } from "./lib/gizlilik";
+import MekappIsareti, { MekappYazisi } from "./components/MekappIsareti";
+import { COLORS as PALET } from "./lib/theme";
 
 // Supabase hataları İngilizce ve teknik geliyor ("email rate limit exceeded").
 // Kullanıcının ekranında ne yapması gerektiği yazsın diye çevriliyor.
@@ -75,11 +77,13 @@ export default function Auth({ onLogin }) {
   const [bilgi, setBilgi] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const COLORS = {
-    student: "#0F6E56",
-    teacher: "#534AB7",
-    parent: "#854F0B",
-  };
+  // ── RENKLER TEK YERDEN ────────────────────────────────────────
+  // Burada rollerin hex'leri ELLE yazılıydı ve theme.js'tekilerin
+  // kopyasıydı. Marka rengi ultramarine dönünce bu kopya yeşil kaldı:
+  // giriş ekranının simgesi mavi, düğmesi yeşil çıktı. İkinci bir
+  // liste tutmanın bedeli bu — artık paletin kendisinden okunuyor.
+  const COLORS = Object.fromEntries(
+    Object.entries(PALET).map(([rol, p]) => [rol, p.bg]));
 
   const handleSubmit = async () => {
     if (!isLogin && !kvkkOnay) {
@@ -149,13 +153,11 @@ export default function Auth({ onLogin }) {
       }}>
         {/* Logo */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 28 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10,
-            background: COLORS[role], display: "flex",
-            alignItems: "center", justifyContent: "center",
-            fontWeight: 700, fontSize: 18, color: "#fff",
-          }}>M</div>
-          <span style={{ fontWeight: 700, fontSize: 18, color: "#111" }}>MEKAPP</span>
+          {/* Giriş ekranında TAM simge: arkasında rol rengi yok,
+              kullanıcı burada uygulamayı tanıyor. Telefonundaki
+              simgenin aynısını görmesi gerekiyor. */}
+          <MekappIsareti boyut={36} />
+          <MekappYazisi boyut={18} renk="#111" acikZemin />
         </div>
 
         {/* Başlık */}
@@ -318,7 +320,7 @@ export default function Auth({ onLogin }) {
         {/* E-posta onayı bekleniyor */}
         {bilgi && (
           <div style={{
-            background: "#EFF7F2", color: "#0F6E56", fontSize: 12,
+            background: PALET.student.light, color: PALET.student.text, fontSize: 12,
             padding: "10px 14px", borderRadius: 10, marginBottom: 16,
             lineHeight: 1.5,
           }}>{bilgi}</div>

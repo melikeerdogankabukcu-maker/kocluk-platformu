@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { MARKA } from "../lib/marka";
 
 // Tembel yüklenen parçalar için hata sınırı.
 //
@@ -67,7 +68,7 @@ export default class ParcaSinir extends Component {
           onClick={() => this.setState({ hata: null })}
           style={{
             padding: "10px 24px", borderRadius: 12, border: "none",
-            background: "#0F6E56", color: "#fff", fontSize: 14,
+            background: MARKA.zemin, color: "#fff", fontSize: 14,
             fontWeight: 700, cursor: "pointer",
           }}>Tekrar dene</button>
       </div>

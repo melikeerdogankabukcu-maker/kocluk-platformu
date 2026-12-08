@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTercih } from "../lib/TercihContext";
+import { COLORS } from "../lib/theme";
 
 // iPhone'da "ana ekrana ekle" yönlendirmesi.
 //
@@ -70,7 +71,7 @@ export default function AnaEkranaEkle() {
   return (
     <div style={{
       margin: "10px 12px 0", padding: "11px 13px", borderRadius: 12,
-      background: c?.light ?? "#EAF4F0", color: c?.text ?? "#0F6E56",
+      background: c?.light ?? COLORS.student.light, color: c?.text ?? COLORS.student.text,
       display: "flex", alignItems: "flex-start", gap: 10,
       fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
     }}>

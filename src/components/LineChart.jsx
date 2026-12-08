@@ -1,9 +1,10 @@
 import { useState, useRef, useLayoutEffect } from "react";
+import { MARKA } from "../lib/marka";
 
 // Bağımlılıksız hafif SVG çizgi grafik — sınav net gelişimi için.
 // Harici grafik kütüphanesi eklemek bundle'ı ikiye katlayacağı için elle çizildi.
 // points: [{ tarih: "YYYY-MM-DD", ad, net }] — kronolojik artan sırada
-export default function LineChart({ points = [], color = "#0F6E56", height = 190 }) {
+export default function LineChart({ points = [], color = MARKA.zemin, height = 190 }) {
   const wrapRef = useRef(null);
   const [width, setWidth] = useState(0);
 

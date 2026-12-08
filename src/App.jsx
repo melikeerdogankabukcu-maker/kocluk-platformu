@@ -11,6 +11,7 @@ import { onayGuncelMi } from "./lib/gizlilik";
 import { servisiUyandir } from "./hooks/useAnaliz";
 import { TopicsProvider } from "./lib/TopicsContext";
 import { TercihSaglayici } from "./lib/TercihContext";
+import MekappIsareti from "./components/MekappIsareti";
 // ── PANELLER AYRI PARÇALARDA ────────────────────────────────────
 // Bir kullanıcı üç panelden yalnız BİRİNİ açıyor; üçü birden tek
 // dosyada olunca öğrenci koç panelini de indiriyordu. Ana paket
@@ -255,12 +256,13 @@ function YuklemeEkrani() {
       fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
     }}>
       <div style={{ textAlign: "center" }}>
-        <div style={{
-          width: 44, height: 44, borderRadius: 12,
-          background: "#0F6E56", display: "flex", alignItems: "center",
-          justifyContent: "center", fontWeight: 700, fontSize: 22,
-          color: "#fff", margin: "0 auto 14px",
-        }}>K</div>
+        {/* Yeşil zeminde "K" vardı: ne uygulamanın adıyla ne de
+            simgesiyle tutuyordu. Gömülü SVG, çünkü bu ekran ağ
+            beklerken çiziliyor — işaret için ikinci bir istek,
+            işaretin tam da gerektiği anda gecikmesi demekti. */}
+        <div style={{ width: 44, margin: "0 auto 14px" }}>
+          <MekappIsareti boyut={44} />
+        </div>
         <div style={{ fontSize: 14, color: "#aaa" }}>Yükleniyor...</div>
       </div>
     </div>
