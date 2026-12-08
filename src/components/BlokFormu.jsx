@@ -53,19 +53,57 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
   //
   // Liste yalnız VİDEO bloğu seçiliyken yükleniyor; her blok formu
   // açılışında yüzlerce satır çekmenin anlamı yok.
-  const [kaynakVideolari, setKaynakVideolari] = useState([]);
+  //
+  // ── SÜZGEÇ NEDEN SUNUCUDA ─────────────────────────────────────
+  // Sorgunun 500 satır sınırı var. Birkaç oynatma listesi içe
+  // aktarıldığında toplam bunu aşıyor ve sınır, hangi dersin
+  // videolarının kesildiğini söylemeden kesiyordu. Ders seçiliyken
+  // süzgeci sunucuya vermek, o dersin TAMAMININ gelmesini sağlıyor.
+  // Konu süzgeci istemcide: gelen küme zaten küçük.
+  //
+  // ── SÜZGEÇ AÇIK KAPI BIRAKIYOR ────────────────────────────────
+  // Sunucu süzgeci o dersin dışındakileri hiç getirmiyor. Ders
+  // seçiliyken eşleşen video yoksa koç, süzgeci kapatmadan başka bir
+  // video seçemezdi. `tumVideolar` o kapı. Ders değişince kendiliğinden
+  // kapanıyor (ders select'inin onChange'inde): yeni dersin süzgeci
+  // kapalı başlasa, daraltmanın anlamı kalmazdı.
+  const [tumVideolar, setTumVideolar] = useState(false);
+  const videoAnahtar = (tumVideolar || !form.ders) ? "*" : form.ders;
+
+  // Gelen liste HANGİ SÜZGEÇLE çekildiğiyle birlikte tutuluyor. Ayrı
+  // bir "yükleniyor" bayrağı yerine bu: bayrağı efektin gövdesinde
+  // true'ya çekmek ek bir render turu demek ve lint de haklı olarak
+  // uyarıyor. Burada "yükleniyor" türetiliyor — istenen süzgeç ile
+  // elimizdeki ayrıysa istek yolda. `anahtar: null` henüz hiç
+  // çekilmediği anlamına geliyor ve "*" ile karışmıyor.
+  const [yuk, setYuk] = useState({ anahtar: null, liste: [] });
+  const kaynakVideolari = yuk.liste;
+  const videoYukleniyor = form.tur === "video" && yuk.anahtar !== videoAnahtar;
+
   useEffect(() => {
-    if (form.tur !== "video" || kaynakVideolari.length) return;
+    if (form.tur !== "video") return;
     let iptal = false;
-    calistir(
-      supabase.from("kaynak_videolari")
-        .select("id, dis_id, baslik, subject, topic, durum")
-        .eq("durum", "var").order("subject").order("sira").limit(500),
+    let sorgu = supabase.from("kaynak_videolari")
+      .select("id, dis_id, baslik, subject, topic, durum")
+      .eq("durum", "var");
+    if (videoAnahtar !== "*") {
+      // Değer çift tırnak içinde: ders adlarında boşluk var ("Türk Dili
+      // ve Edebiyatı") ve tırnaksız yazıldığında PostgREST'in `or`
+      // ayrıştırıcısı virgülde bölüyor.
+      //
+      // Dersi boş olan videolar da geliyor: konu eşleştirmesi bir
+      // TAHMİN ve kaynak içe aktarılırken ders girilmemiş olabilir.
+      // Ders seçildi diye bunları gizlemek, o videoları hiçbir yerden
+      // seçilemez hâle getirirdi.
+      sorgu = sorgu.or(`subject.eq."${videoAnahtar}",subject.is.null`);
+    }
+    calistir(sorgu.order("subject").order("sira").limit(500),
       "Kaynak videolari", { sessiz: true }
-    ).then(({ veri }) => { if (!iptal) setKaynakVideolari(veri ?? []); });
+    ).then(({ veri }) => {
+      if (!iptal) setYuk({ anahtar: videoAnahtar, liste: veri ?? [] });
+    });
     return () => { iptal = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.tur]);
+  }, [form.tur, videoAnahtar]);
   // Bitiş saati kendiliğinden mi dolduruldu? Koç elle yazdıysa artık
   // dokunulmuyor (ders planlamadaki "1 saat önerisi" ile aynı kural).
   const [bitisOto, setBitisOto] = useState(!blok?.bitis_saati);
@@ -123,6 +161,58 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
     () => kaynak.bolumler.filter(b => b.banka_id === form.banka_id),
     [kaynak.bolumler, form.banka_id]
   );
+
+  // ── VİDEO LİSTESİ: DERS VE KONUYA GÖRE ÖBEKLER ────────────────
+  // Tek düz liste yüzlerce satır olabiliyor ve koç aradığı videoyu
+  // bulamıyordu. Form zaten ders ve konu soruyor; liste onlara göre
+  // daraltılıyor.
+  //
+  // DARALTMA GİZLEMİYOR: eşleşen videolar üstte ayrı bir öbekte,
+  // eşleşmeyenler altta kalıyor. Sıkı süzgeç olsaydı konusu yanlış
+  // tahmin edilmiş bir video (eşleştirme TAHMİN, bkz.
+  // VideoKaynaklari.jsx) seçilemez hâle gelirdi — koç da videonun
+  // kaybolduğunu düşünürdü.
+  //
+  // `konuGoster`: satır başına konu adı yazılsın mı. Öbeğin kendisi
+  // bir konuysa gereksiz tekrar; "diğer konular" öbeğinde ise satırı
+  // ayırt eden tek şey o.
+  const videoObekleri = useMemo(() => {
+    const obek = (ad, liste, konuGoster = true) =>
+      liste.length ? [{ ad, liste, konuGoster }] : [];
+    const dersiYok = kaynakVideolari.filter(v => !v.subject);
+
+    // Ders seçilmemiş ya da koç süzgeci kapatmış: dersine göre
+    // öbeklenip veriliyor, çünkü düz liste tam da şikâyet edilen hâl.
+    if (!form.ders || tumVideolar) {
+      const dersli = kaynakVideolari.filter(v => v.subject);
+      const dersler = [...new Set(dersli.map(v => v.subject))].sort((a, b) => a.localeCompare(b, "tr"));
+      return [
+        ...dersler.flatMap(d => obek(d, dersli.filter(v => v.subject === d))),
+        ...obek("Dersi belirtilmemiş", dersiYok),
+      ];
+    }
+
+    const dersin = kaynakVideolari.filter(v => v.subject === form.ders);
+    if (!form.konu) {
+      return [...obek(form.ders, dersin), ...obek("Dersi belirtilmemiş", dersiYok)];
+    }
+    const konunun = dersin.filter(v => v.topic === form.konu);
+    return [
+      ...obek(form.konu, konunun, false),
+      ...obek(`${form.ders} — diğer konular`, dersin.filter(v => v.topic !== form.konu)),
+      ...obek("Dersi belirtilmemiş", dersiYok),
+    ];
+  }, [kaynakVideolari, form.ders, form.konu, tumVideolar]);
+
+  // Seçilen ders/konuyla gerçekten eşleşen video sayısı. Öbeklerin
+  // ilkinden okunmuyor: eşleşen hiç yoksa ilk öbek "diğer konular"
+  // ya da "dersi belirtilmemiş" oluyor ve sayı yanlış şeyi sayardı.
+  const eslesenVideo = useMemo(() => {
+    if (!form.ders) return null;
+    return kaynakVideolari.filter(v =>
+      v.subject === form.ders && (!form.konu || v.topic === form.konu)
+    ).length;
+  }, [kaynakVideolari, form.ders, form.konu]);
 
   // Başlık önerisi
   useEffect(() => {
@@ -211,17 +301,26 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
           <>
             <div style={{ display: "flex", gap: BOSLUK.xs, flexWrap: "wrap" }}>
               {sinavTurleri.map(t => (
-                <button key={t} onClick={() => setForm(f => ({ ...f, exam_type: t, ders: "", konu: "" }))} style={{
-                  flex: 1, padding: "6px 0", borderRadius: KOSE.m, cursor: "pointer",
-                  fontSize: YAZI.kucuk, fontWeight: 600,
-                  border: `1.5px solid ${form.exam_type === t ? c.mid : RENK.cizgi}`,
-                  background: form.exam_type === t ? c.light : "#fff",
-                  color: form.exam_type === t ? c.text : RENK.metinSoluk,
-                }}>{t}</button>
+                <button key={t}
+                  onClick={() => {
+                    setForm(f => ({ ...f, exam_type: t, ders: "", konu: "" }));
+                    setTumVideolar(false);
+                  }}
+                  style={{
+                    flex: 1, padding: "6px 0", borderRadius: KOSE.m, cursor: "pointer",
+                    fontSize: YAZI.kucuk, fontWeight: 600,
+                    border: `1.5px solid ${form.exam_type === t ? c.mid : RENK.cizgi}`,
+                    background: form.exam_type === t ? c.light : "#fff",
+                    color: form.exam_type === t ? c.text : RENK.metinSoluk,
+                  }}>{t}</button>
               ))}
             </div>
             <div style={{ display: "flex", gap: BOSLUK.s }}>
-              <select value={form.ders} onChange={e => setForm(f => ({ ...f, ders: e.target.value, konu: "" }))}
+              <select value={form.ders}
+                onChange={e => {
+                  setForm(f => ({ ...f, ders: e.target.value, konu: "" }));
+                  setTumVideolar(false);   // yeni ders süzgeçli başlasın
+                }}
                 style={{ ...girdi, flex: 1 }}>
                 <option value="">Ders{form.tur === "video" ? " (isteğe bağlı)" : ""}...</option>
                 {examSubjectsOf(form.exam_type).map(d => <option key={d} value={d}>{d}</option>)}
@@ -285,23 +384,65 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
 
             {/* Kaynaktan seçim. Boş bırakılırsa aşağıya elle adres
                 yazılabiliyor: her video bir kaynakta olmak zorunda
-                değil. */}
-            {kaynakVideolari.length > 0 && (
+                değil.
+
+                Yüklenirken ÖBEKLER ÇİZİLMİYOR: elimizdeki liste bir
+                önceki dersin, yeni ders süzgeciyle kesişmiyor ve koç
+                bir an "video kalmadı" görürdü. */}
+            {(kaynakVideolari.length > 0 || videoYukleniyor) && (
               <select
                 value=""
+                disabled={videoYukleniyor}
                 onChange={e => {
                   const v = kaynakVideolari.find(x => x.id === e.target.value);
                   if (v) alan("video_url", `https://www.youtube.com/watch?v=${v.dis_id}`);
                 }}
-                style={{ ...girdi, marginBottom: BOSLUK.s }}>
-                <option value="">Kaynaklardan seç…</option>
-                {kaynakVideolari.map(v => (
-                  <option key={v.id} value={v.id}>
-                    {[v.subject, v.topic].filter(Boolean).join(" · ")}
-                    {v.subject || v.topic ? " — " : ""}{v.baslik}
-                  </option>
+                style={{ ...girdi, marginBottom: BOSLUK.xs }}>
+                <option value="">
+                  {videoYukleniyor ? "Videolar yükleniyor…" : "Kaynaklardan seç…"}
+                </option>
+                {/* Ders adı optgroup'ta duruyor, satırda tekrarlanmıyor:
+                    "Matematik · Türev — Türev nedir" her satırda aynı
+                    öneki taşıyordu ve başlık ekrana sığmıyordu. */}
+                {!videoYukleniyor && videoObekleri.map(o => (
+                  <optgroup key={o.ad} label={`${o.ad} (${o.liste.length})`}>
+                    {o.liste.map(v => (
+                      <option key={v.id} value={v.id}>
+                        {o.konuGoster && v.topic ? `${v.topic} — ` : ""}{v.baslik}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
+            )}
+
+            {/* Süzgecin ne yaptığını söyleyen satır ve kapatma düğmesi.
+                Sessiz kalsa koç, eşleşen video olmadığında listeyi
+                bozuk sanırdı. */}
+            {!videoYukleniyor && form.ders && (
+              <div style={{
+                display: "flex", gap: BOSLUK.xs, alignItems: "baseline",
+                flexWrap: "wrap", marginBottom: BOSLUK.s,
+              }}>
+                <span style={{
+                  flex: 1, minWidth: 160, fontSize: YAZI.mikro,
+                  color: eslesenVideo ? RENK.metinSoluk : RENK.uyari.metin,
+                }}>
+                  {tumVideolar
+                    ? "Tüm derslerin videoları listelendi."
+                    : eslesenVideo
+                      ? `${form.konu || form.ders} için ${eslesenVideo} video listenin başında.`
+                      : `${form.konu || form.ders} ile eşleşen video yok.`}
+                </span>
+                <button type="button" onClick={() => setTumVideolar(t => !t)}
+                  style={{
+                    background: "none", border: "none", padding: 0,
+                    fontFamily: "inherit", fontSize: YAZI.mikro, fontWeight: 600,
+                    color: c.text, cursor: "pointer", textDecoration: "underline",
+                  }}>
+                  {tumVideolar ? "Yalnız bu dersi göster" : "Tüm videoları göster"}
+                </button>
+              </div>
             )}
 
             <input value={form.video_url} onChange={e => alan("video_url", e.target.value)}
