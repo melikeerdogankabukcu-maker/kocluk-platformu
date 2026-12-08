@@ -4,6 +4,7 @@ import { calistir } from "../lib/db";
 import { useTopics } from "../lib/TopicsContext";
 import { GUNLER, DILIMLER, TURLER, videoCoz, dilimTahmini, saatDakika, saatKisalt } from "../lib/calismaPlani";
 import { saatEkle } from "../lib/lessonHelpers";
+import { baslikAyristir } from "../lib/videoKaynagi";
 import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
 import Modal from "./Modal";
 
@@ -84,7 +85,7 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
     if (form.tur !== "video") return;
     let iptal = false;
     let sorgu = supabase.from("kaynak_videolari")
-      .select("id, dis_id, baslik, subject, topic, durum")
+      .select("id, dis_id, baslik, subject, topic, durum, sure_sn")
       .eq("durum", "var");
     if (videoAnahtar !== "*") {
       // Değer çift tırnak içinde: ders adlarında boşluk var ("Türk Dili
@@ -226,6 +227,39 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
     if (form.tur === "video") oneri = form.konu ? `${form.konu} — konu anlatımı` : "Konu videosu";
     setForm(f => (f.baslik === oneri ? f : { ...f, baslik: oneri }));
   }, [form.tur, form.konu, form.ders, form.bolum_id, kaynak.bolumler, baslikElle]);
+
+  // ── KAYNAKTAN VİDEO SEÇİMİ ────────────────────────────────────
+  // Seçim üç alanı birden dolduruyor: adres, BAŞLIK ve SÜRE. Önceden
+  // yalnız adresi dolduruyordu; koç başlığı ("Konu videosu") ve süreyi
+  // elle yazmak zorundaydı, oysa ikisi de seçtiği videonun bilinen
+  // özelliği. Süre yanlış girildiğinde plan bloğu da yanlış uzunlukta
+  // çıkıyordu.
+  //
+  // Başlık HAM DEĞİL, ayrıştırılmış: kaynak başlıkları çoğu zaman
+  // "12) Newton Yasaları | Kuvvet ve Hareket | Dinamik" kalıbında ve
+  // tamamı bir plan bloğu başlığı olarak okunmuyor. Kalıp yoksa
+  // baslikAyristir başlığı olduğu gibi veriyor.
+  //
+  // `setBaslikElle(true)`: başlık artık videodan geliyor, konu/ders
+  // değişince öneri efekti üstüne yazmasın.
+  const videoSec = (id) => {
+    const v = kaynakVideolari.find(x => x.id === id);
+    if (!v) return;
+    setBaslikElle(true);
+    // Saniye dakikaya yuvarlanıyor; 40 saniyelik video 0 dk olmasın.
+    const dk = v.sure_sn ? Math.max(1, Math.round(v.sure_sn / 60)) : null;
+    const ad = baslikAyristir(v.baslik).ad || v.baslik;
+    setForm(f => ({
+      ...f,
+      video_url: `https://www.youtube.com/watch?v=${v.dis_id}`,
+      baslik: ad,
+      // Süresi bilinmeyen video koçun yazdığı süreyi silmesin.
+      sure_dk: dk ?? f.sure_dk,
+      bitis_saati: (bitisOto && f.baslangic_saati && dk)
+        ? saatEkle(f.baslangic_saati, dk)
+        : f.bitis_saati,
+    }));
+  };
 
   const bolumSec = (id) => {
     const bol = kaynak.bolumler.find(b => b.id === id);
@@ -393,10 +427,7 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
               <select
                 value=""
                 disabled={videoYukleniyor}
-                onChange={e => {
-                  const v = kaynakVideolari.find(x => x.id === e.target.value);
-                  if (v) alan("video_url", `https://www.youtube.com/watch?v=${v.dis_id}`);
-                }}
+                onChange={e => videoSec(e.target.value)}
                 style={{ ...girdi, marginBottom: BOSLUK.xs }}>
                 <option value="">
                   {videoYukleniyor ? "Videolar yükleniyor…" : "Kaynaklardan seç…"}
