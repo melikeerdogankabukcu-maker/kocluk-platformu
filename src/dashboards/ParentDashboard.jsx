@@ -22,6 +22,7 @@ import SeviyeAvatar from "../components/SeviyeAvatar";
 import OgrenciAvatari from "../components/OgrenciAvatari";
 import useAvatarlar from "../hooks/useAvatarlar";
 import VeliRaporu from "../components/VeliRaporu";
+import KonuTakibi from "../components/KonuTakibi";
 import { useProgramAtama } from "../hooks/useProgramAtama";
 import Mesajlar from "../components/Mesajlar";
 import Bolum from "../components/Bolum";
@@ -397,6 +398,14 @@ export default function ParentDashboard({ userId, userName }) {
                     ))}
                   </Card>
           ) },
+          // Koçun doldurduğu konu takip çizelgesi. Veli ÇİZELGEYİ
+          // değil GRAFİĞİ görüyor: velinin sorusu "müfredatın ne
+          // kadarı bitti", hangi konunun hangi kitaptan çalışıldığı
+          // değil — ve o ayrıntı veliyle çocuğu arasında bir denetim
+          // listesine dönerdi.
+          { ad: "Konu Takibi", id: "bolum-konu-takibi",
+            icerik: <KonuTakibi studentId={child.id} color={c} yalnizGrafik
+              baslik={`${child.full_name.split(" ")[0]} — Konu Takibi`} /> },
         ]} />
 
         <Bolum simge={SIMGE.basari} baslik="Başarılar" color={c} sekmeler={[

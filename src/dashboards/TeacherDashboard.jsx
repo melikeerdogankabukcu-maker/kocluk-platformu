@@ -44,6 +44,7 @@ import useAvatarlar from "../hooks/useAvatarlar";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
 import VideoKaynaklari from "../components/VideoKaynaklari";
+import KonuTakibi from "../components/KonuTakibi";
 import OdevOnerisi from "../components/OdevOnerisi";
 import PanelDuzen from "../components/PanelDuzen";
 import SayfaGezinme, { ALT_SERIT_YUKSEKLIGI } from "../components/SayfaGezinme";
@@ -1150,6 +1151,15 @@ export default function TeacherDashboard({ userId, userName, role }) {
             icerik: <EnvanterYonetimi userId={userId} students={students} color={c} /> },
           { ad: "Okuma", id: "bolum-okuma",
             icerik: <OkumaYonetimi userId={userId} students={students} color={c} /> },
+          // Konu takip çizelgesi ölçme bölümünde: "müfredatın ne kadarı
+          // bitti" sorusu netlerle ve haftalık gelişimle aynı soruya
+          // bakıyor. İçerik sekmelerine konsaydı koç, öğrencinin
+          // durumunu kaynakların arasında arardı.
+          { ad: "Konu Takibi", id: "bolum-konu-takibi",
+            icerik: students.length > 0
+              ? <KonuTakibi students={students} color={c} duzenlenebilir
+                  baslik="Konu Takip Çizelgesi" />
+              : null },
         ]} />
     </>),
     "odev-onerisi": (<>
