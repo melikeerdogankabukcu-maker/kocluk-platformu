@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "co.mekapp.twa",
       "sha256_cert_fingerprints": [
-        "5B:86:1B:09:C0:8A:CE:24:D3:22:C8:19:C3:3E:53:1B:7A:44:B1:0D:38:B1:16:11:E2:E8:FE:13:D4:62:BD:FF"
+        "5B:86:1B:09:C0:8A:CE:24:D3:22:C8:19:C3:3E:53:1B:7A:44:B1:0D:38:B1:16:11:E2:E8:FE:13:D4:62:BD:FF",
+        "1C:0F:3C:11:BE:48:13:10:26:EF:45:C5:02:7E:8E:68:EA:7A:48:12:A6:33:DE:D3:07:EC:B6:C2:F9:4D:F0:00"
       ]
     }
   }
