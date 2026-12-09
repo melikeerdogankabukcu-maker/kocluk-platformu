@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTercih } from "../lib/TercihContext";
 import { COLORS } from "../lib/theme";
+import { kurulumDurumu } from "../lib/cihaz";
 
 // iPhone'da "ana ekrana ekle" yönlendirmesi.
 //
@@ -26,65 +27,212 @@ import { COLORS } from "../lib/theme";
 // bulunmuyor. Kullanıcının Paylaş menüsünden kendisi eklemesi
 // gerekiyor, o yüzden tek yol anlatmak.
 //
-// ── RAHATSIZ ETMİYOR ────────────────────────────────────────────
-// Yalnız iPhone/iPad Safari'de ve yalnız uygulama ana ekrandan
-// açılmamışsa çıkıyor. Kapatılınca bir daha gösterilmiyor (cihazda
-// işaretleniyor); depolama kapalıysa kapatma yine çalışıyor, sadece
-// sonraki açılışta tekrar görünüyor.
+// ── UYGULAMA İÇİ TARAYICI AYRI ANLATILIYOR ──────────────────────
+// Bağlantı WhatsApp'tan geliyorsa pencere WKWebView oluyor ve orada
+// Paylaş menüsünde "Ana Ekrana Ekle" MADDESİ YOK. Eski sürüm bu
+// durumu ayırmıyordu, yani kullanıcı olmayan bir maddeyi arıyordu.
+// Artık önce Safari'ye yönlendiriliyor.
+//
+// ── ERTELİYOR, TAMAMEN SUSMUYOR ─────────────────────────────────
+// Kapatınca 7 gün görünmüyor. Üç kez kapatılırsa bir daha
+// çıkmıyor — ilk dokunuşta sonsuza kadar susmak, yönlendirmeyi
+// okumadan kapatan kullanıcıyı kalıcı olarak kaybettiriyordu.
+// Depolama kapalıysa kapatma yine çalışıyor, sadece sonraki
+// açılışta tekrar görünüyor.
 
-const ANAHTAR = "ustad.anaekran.kapatildi";
+const ANAHTAR = "mekapp.anaekran";
+const ESKI_ANAHTAR = "ustad.anaekran.kapatildi";
+const ERTELEME_GUN = 7;
+const BIKTIRMA_SINIRI = 3;
 
-// Safari'de mi, iOS'ta mı, zaten kurulu mu?
-export function iosSafariMi() {
-  if (typeof navigator === "undefined" || typeof window === "undefined") return false;
-  const ua = navigator.userAgent || "";
-  // iPadOS 13+ kendini Mac gibi tanıtıyor; dokunma noktası sayısı ayırıyor.
-  const ios = /iPhone|iPod|iPad/.test(ua)
-    || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
-  if (!ios) return false;
-  // iOS'ta her tarayıcı WebKit; CriOS/FxiOS gibi kabuklarda Paylaş
-  // menüsündeki adım farklı, o yüzden yalnız Safari'ye anlatılıyor.
-  if (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return false;
-  return true;
+function durumOku() {
+  try {
+    // Eski sürümde kapatmış olanlar yeniden rahatsız edilmiyor.
+    if (localStorage.getItem(ESKI_ANAHTAR) === "1") return { sayac: BIKTIRMA_SINIRI, sonra: 0 };
+    const ham = localStorage.getItem(ANAHTAR);
+    if (!ham) return { sayac: 0, sonra: 0 };
+    const d = JSON.parse(ham);
+    return { sayac: Number(d?.sayac) || 0, sonra: Number(d?.sonra) || 0 };
+  } catch {
+    return { sayac: 0, sonra: 0 };
+  }
 }
 
-export function anaEkrandanMi() {
-  if (typeof window === "undefined") return false;
-  return window.navigator.standalone === true
-    || window.matchMedia?.("(display-mode: standalone)")?.matches === true;
+const gizliMi = (d) => d.sayac >= BIKTIRMA_SINIRI || Date.now() < d.sonra;
+
+// iOS Paylaş simgesi: kutudan yukarı çıkan ok. Metinde "kutudan çıkan
+// ok" diye tarif etmek yerine simgenin kendisi gösteriliyor; menüde
+// aranan şey birebir bu.
+function PaylasSimgesi({ boyut = 15 }) {
+  return (
+    <svg width={boyut} height={boyut} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true"
+      style={{ verticalAlign: "-2px", flexShrink: 0 }}>
+      <path d="M8 11H6v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9h-2" />
+      <path d="M12 3v12" />
+      <path d="M8.5 6.5 12 3l3.5 3.5" />
+    </svg>
+  );
+}
+
+// "Ana Ekrana Ekle" satırının yanındaki kare-artı simgesi.
+function ArtiSimgesi({ boyut = 15 }) {
+  return (
+    <svg width={boyut} height={boyut} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true"
+      style={{ verticalAlign: "-2px", flexShrink: 0 }}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
+      <path d="M12 8.5v7M8.5 12h7" />
+    </svg>
+  );
+}
+
+// Her tarayıcı için adımlar. Paylaş simgesinin YERİ söylenmiyor:
+// iPhone'da kullanıcı adres çubuğunu üste alabiliyor, iPad'de zaten
+// üstte. "Alttaki simge" demek yarı kullanıcıda yanlış oluyordu.
+function adimlar(durum) {
+  const nerede = durum.ipad ? "üstteki araç çubuğunda" : "adres çubuğunda";
+  switch (durum.tur) {
+    case "chrome":
+    case "edge":
+      return [
+        <>Adres çubuğunun yanındaki <b>•••</b> menüsünü aç</>,
+        <><b>Ana Ekrana Ekle</b>'ye dokun <ArtiSimgesi /></>,
+        <>Sağ üstteki <b>Ekle</b>'ye dokun</>,
+      ];
+    case "firefox":
+      return [
+        <>Sağ alttaki <b>•••</b> menüsünü aç</>,
+        <><b>Ana Ekrana Ekle</b>'ye dokun <ArtiSimgesi /></>,
+        <>Sağ üstteki <b>Ekle</b>'ye dokun</>,
+      ];
+    case "opera":
+      return [
+        <>Menüyü aç, <b>Ana Ekrana Ekle</b>'yi seç <ArtiSimgesi /></>,
+        <>Sağ üstteki <b>Ekle</b>'ye dokun</>,
+      ];
+    default: // safari
+      return [
+        <>Safari'de {nerede} <PaylasSimgesi /> <b>Paylaş</b> simgesine dokun</>,
+        <>Listeyi yukarı kaydır, <b>Ana Ekrana Ekle</b>'yi seç <ArtiSimgesi /></>,
+        <>Sağ üstteki <b>Ekle</b>'ye dokun</>,
+      ];
+  }
 }
 
 export default function AnaEkranaEkle() {
   // Kancalar erken dönüşten ÖNCE: koşullu kanca çağrısı React'i bozar.
   const { palet: c } = useTercih();
-  const [kapali, setKapali] = useState(() => {
-    try { return localStorage.getItem(ANAHTAR) === "1"; } catch { return false; }
-  });
+  const [durumKaydi, setDurumKaydi] = useState(durumOku);
+  const [acik, setAcik] = useState(false);
+  const [kopyalandi, setKopyalandi] = useState(false);
 
-  if (kapali || !iosSafariMi() || anaEkrandanMi()) return null;
+  const durum = kurulumDurumu();
+  if (!durum || gizliMi(durumKaydi)) return null;
 
   const kapat = () => {
-    setKapali(true);
-    try { localStorage.setItem(ANAHTAR, "1"); } catch { /* yok sayılıyor */ }
+    const yeni = {
+      sayac: durumKaydi.sayac + 1,
+      sonra: Date.now() + ERTELEME_GUN * 86400000,
+    };
+    setDurumKaydi(yeni);
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(yeni)); } catch { /* yok sayılıyor */ }
+  };
+
+  const kopyala = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      setKopyalandi(true);
+      setTimeout(() => setKopyalandi(false), 2500);
+    } catch {
+      // Pano izni yoksa adres zaten ekranda yazılı; kullanıcı elle alır.
+      setKopyalandi(false);
+    }
+  };
+
+  const zemin = c?.light ?? COLORS.student.light;
+  const yazi = c?.text ?? COLORS.student.text;
+  const vurgu = c?.mid ?? COLORS.student.mid;
+  const uygulamaIci = durum.tur === "uygulama-ici";
+
+  const dugme = {
+    background: "none", border: `1px solid ${vurgu}`, color: yazi,
+    borderRadius: 999, padding: "4px 11px", fontSize: 12, cursor: "pointer",
+    fontFamily: "inherit", fontWeight: 600, whiteSpace: "nowrap",
   };
 
   return (
     <div style={{
       margin: "10px 12px 0", padding: "11px 13px", borderRadius: 12,
-      background: c?.light ?? COLORS.student.light, color: c?.text ?? COLORS.student.text,
-      display: "flex", alignItems: "flex-start", gap: 10,
+      background: zemin, color: yazi,
       fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
     }}>
-      <span style={{ fontSize: 18, lineHeight: 1.2, flexShrink: 0 }} aria-hidden="true">📲</span>
-      <div style={{ flex: "1 1 180px", minWidth: 180, fontSize: 12.5, lineHeight: 1.55 }}>
-        <b>Uygulamayı ana ekranına ekle.</b> Bağlantın bir an koptuğunda
-        sayfa yine açılır. Safari'de alttaki <b>Paylaş</b> simgesine
-        (kutudan çıkan ok) dokun, listeden <b>Ana Ekrana Ekle</b>'yi seç.
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <span style={{ fontSize: 18, lineHeight: 1.2, flexShrink: 0 }} aria-hidden="true">📲</span>
+
+        <div style={{ flex: "1 1 180px", minWidth: 160, fontSize: 12.5, lineHeight: 1.55 }}>
+          {uygulamaIci ? (
+            <>
+              <b>Uygulamayı ana ekranına ekle.</b> Bağlantın bir an
+              koptuğunda sayfa yine açılır. Ama bunu
+              {durum.uygulama ? ` ${durum.uygulama} içindeki` : " bu"} pencerede
+              yapamazsın — önce <b>Safari</b>'de açman gerekiyor.
+            </>
+          ) : (
+            <>
+              <b>Uygulamayı ana ekranına ekle.</b> Bağlantın bir an
+              koptuğunda sayfa yine açılır, uygulama kendi penceresinde
+              açılır.
+            </>
+          )}
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+            <button type="button" onClick={() => setAcik(a => !a)}
+              aria-expanded={acik} style={dugme}>
+              {acik ? "Gizle" : "Nasıl yapılır?"}
+            </button>
+            {uygulamaIci && (
+              <button type="button" onClick={kopyala} style={dugme}>
+                {kopyalandi ? "Kopyalandı ✓" : "Adresi kopyala"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <button onClick={kapat} aria-label="Kapat" style={{
+          flexShrink: 0, background: "none", border: "none", cursor: "pointer",
+          color: "inherit", opacity: 0.6, fontSize: 15, padding: "0 2px", lineHeight: 1,
+        }}>✕</button>
       </div>
-      <button onClick={kapat} aria-label="Kapat" style={{
-        flexShrink: 0, background: "none", border: "none", cursor: "pointer",
-        color: "inherit", opacity: 0.6, fontSize: 15, padding: "0 2px", lineHeight: 1,
-      }}>✕</button>
+
+      {acik && (
+        <ol style={{
+          margin: "10px 0 0", paddingLeft: 20, fontSize: 12.5,
+          lineHeight: 1.8, display: "grid", gap: 2,
+        }}>
+          {uygulamaIci ? (
+            <>
+              <li>
+                Bu pencerenin köşesindeki <b>•••</b> menüsünden
+                {" "}<b>Safari'de Aç</b>'a dokun.
+              </li>
+              <li>
+                Menüde yoksa: <b>Adresi kopyala</b>'ya dokun, Safari'yi aç,
+                adres çubuğuna yapıştır.
+              </li>
+              <li>
+                Safari'de {durum.ipad ? "üstteki" : "adres çubuğundaki"}
+                {" "}<PaylasSimgesi /> <b>Paylaş</b> simgesi →
+                {" "}<b>Ana Ekrana Ekle</b> <ArtiSimgesi />
+              </li>
+            </>
+          ) : (
+            adimlar(durum).map((adim, i) => <li key={i}>{adim}</li>)
+          )}
+        </ol>
+      )}
     </div>
   );
 }
