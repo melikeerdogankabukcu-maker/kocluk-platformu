@@ -6,6 +6,9 @@ import { MARKA } from "../lib/marka";
 const TUR_IKON = {
   gorev: "📋", odev: "📎", ders: "🗓️", sinav: "📊",
   odeme: "💳", baglanti: "🔗", test: "🧪", rozet: "🏅", plan: "📅",
+  // Hesapla ilgili olanlar: yeni kayıt bildirimi ve yöneticinin
+  // yaptığı değişiklikler (giriş adresi gibi).
+  kayit: "👤", hesap: "🔑",
 };
 
 // Üst bardaki bildirim zili: okunmamış sayacı + açılır liste.
