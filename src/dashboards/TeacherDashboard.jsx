@@ -26,6 +26,8 @@ import DenetimKaydi from "../components/DenetimKaydi";
 import RolYonetimi from "../components/RolYonetimi";
 import KurumYonetimi from "../components/KurumYonetimi";
 import KurumPaneli from "../components/KurumPaneli";
+import TopluKullaniciYukle from "../components/TopluKullaniciYukle";
+import Davetler from "../components/Davetler";
 import useKurumRolu from "../hooks/useKurumRolu";
 import { useGruplar } from "../hooks/useGruplar";
 import ProgramDuzenleyici from "../components/ProgramDuzenleyici";
@@ -158,6 +160,8 @@ export default function TeacherDashboard({ userId, userName, role }) {
   // verseydi sekme listede durup boş açılırdı (Testler sekmesindeki
   // hata).
   const kurum = useKurumRolu(userId);
+  // Toplu yükleme bitince davet listesini tazelemek için artan sayaç.
+  const [davetYenile, setDavetYenile] = useState(0);
   // Program Kütüphanesi'nden plana aktarım olunca plan panosu yeniden okusun
   const [planSurumu, setPlanSurumu] = useState(0);
   // Öğrenci başına TÜM zamanların plan blokları: satırdaki ilerleme çubuğu,
@@ -1133,6 +1137,20 @@ export default function TeacherDashboard({ userId, userName, role }) {
               : null },
           { ad: "Veliler", icerik: <VeliBaglantilari userId={userId} rol={role} color={c} /> },
           { ad: "Gruplar", icerik: <GrupYonetimi userId={userId} students={students} color={c} onDegisti={gruplariTazele} /> },
+          // Toplu yükleme Bağlantılar'da: koçun burada yaptığı iş
+          // "kim benim öğrencim" ve toplu yükleme de tam bunu kuruyor.
+          // Öğrenci kaydolduğunda kendiliğinden bu listeye düşüyor.
+          { ad: "Toplu Yükle",
+            icerik: (
+              <>
+                <TopluKullaniciYukle
+                  color={c}
+                  kocDavetiVar={role === "admin" || kurum.yonetici}
+                  onKapat={() => setDavetYenile(n => n + 1)}
+                  onBitti={() => { setDavetYenile(n => n + 1); loadData(); }} />
+                <Davetler color={c} yenile={davetYenile} />
+              </>
+            ) },
         ]} />
     </>),
     "olcme": (<>

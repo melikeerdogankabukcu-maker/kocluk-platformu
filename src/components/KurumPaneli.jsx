@@ -7,6 +7,8 @@ import { dosyaGecerli } from "../lib/soruSayfasi";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
+import TopluKullaniciYukle from "./TopluKullaniciYukle";
+import Davetler from "./Davetler";
 
 // Kurum yöneticisinin paneli: koçlar, öğrenciler, devir, özet.
 //
@@ -40,6 +42,8 @@ function KurumYoneticiPaneli({ color: c, baslik, kurum }) {
   const [islemde, setIslemde] = useState(false);
   const [mesaj, setMesaj] = useState(null);      // { tur: 'iyi'|'kotu', metin }
   const [devir, setDevir] = useState({});        // ogrenci_id -> yeni koc id
+  const [yukleAcik, setYukleAcik] = useState(false);
+  const [davetYenile, setDavetYenile] = useState(0);
 
   const yukle = useCallback(async () => {
     setYukleniyor(true);
@@ -134,9 +138,32 @@ function KurumYoneticiPaneli({ color: c, baslik, kurum }) {
               cursor: eposta.trim() ? "pointer" : "default",
             }}>{islemde ? "..." : "Ekle"}</button>
           </div>
-          <div style={{ fontSize: YAZI.mikro, color: RENK.metinSilik, lineHeight: 1.5, marginBottom: BOSLUK.m }}>
+          <div style={{ fontSize: YAZI.mikro, color: RENK.metinSilik, lineHeight: 1.5, marginBottom: 6 }}>
             Koçun sistemde kayıtlı ve öğretmen rolünde olması gerekiyor.
             Başka bir kuruma bağlıysa önce oradan ayrılmalı.
+          </div>
+
+          {/* Toplu yükleme, yukarıdaki tek tek eklemenin tamamlayıcısı:
+              oradaki alan YALNIZ kayıtlı koçu kuruma alıyor, buradaki
+              henüz kaydolmamış kişiler için. Bir okul kurulurken
+              ikincisi gerekiyor — 300 kişinin önce kendiliğinden
+              kaydolmasını beklemek diye bir seçenek yok. */}
+          {!yukleAcik ? (
+            <button onClick={() => setYukleAcik(true)} style={{
+              alignSelf: "flex-start", fontSize: YAZI.mikro, padding: "5px 12px",
+              borderRadius: KOSE.tam, border: `1.5px solid ${c.mid}`, background: "#fff",
+              color: c.text, fontWeight: 600, cursor: "pointer", marginBottom: BOSLUK.m,
+            }}>⬆ Koç ve öğrencileri toplu yükle</button>
+          ) : (
+            <TopluKullaniciYukle
+              color={c}
+              kocDavetiVar
+              onKapat={() => setYukleAcik(false)}
+              onBitti={() => setDavetYenile(n => n + 1)} />
+          )}
+
+          <div style={{ marginBottom: BOSLUK.m }}>
+            <Davetler color={c} yenile={davetYenile} />
           </div>
 
           {mesaj && (

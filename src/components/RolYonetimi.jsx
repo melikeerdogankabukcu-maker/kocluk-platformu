@@ -5,6 +5,9 @@ import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import SifreSifirlaDugmesi from "./SifreSifirlaDugmesi";
+import TopluKullaniciYukle from "./TopluKullaniciYukle";
+import KullaniciDuzenle from "./KullaniciDuzenle";
+import Davetler from "./Davetler";
 
 // Rol yönetimi — yalnızca admin.
 //
@@ -29,6 +32,10 @@ export default function RolYonetimi({ userId, color: c }) {
   // an arasında değeri değiştirip başka öğrenciye bağlanabilirdi.
   const [secilenOgrenci, setSecilenOgrenci] = useState({});
   const [kurumlar, setKurumlar] = useState([]);
+  const [yukleAcik, setYukleAcik] = useState(false);
+  const [duzenlenen, setDuzenlenen] = useState(null);   // kullanıcı id
+  // Davet listesini yükleme sonrası tazelemek için artan sayaç.
+  const [davetYenile, setDavetYenile] = useState(0);
 
   const yukle = useCallback(async () => {
     setLoading(true);
@@ -165,6 +172,36 @@ export default function RolYonetimi({ userId, color: c }) {
     yukle();
   };
 
+  // Silme GERİ ALINAMAZ: auth.users satırı gidiyor, CASCADE zinciri
+  // görevleri, deneme sonuçlarını, mesajları, bağlantıları beraberinde
+  // götürüyor. Onay kutusunda ne gideceği tek tek yazılı ve adın
+  // yazılması isteniyor — "Evet"e refleksle basılan bir onay, bir
+  // öğrencinin bütün yılını silmek için fazla ucuz olurdu.
+  const kullaniciSil = async (kisi) => {
+    const beklenen = (kisi.full_name ?? "").trim();
+    const yazilan = window.prompt(
+      `${beklenen} hesabı KALICI olarak silinecek.\n\n` +
+      `Birlikte silinenler: görevleri, deneme sonuçları, test çözümleri, ` +
+      `çalışma planı, mesajları, bildirimleri, koç ve veli bağlantıları.\n\n` +
+      `Bu işlem GERİ ALINAMAZ.\n\n` +
+      `Onaylamak için kişinin adını yazın:`
+    );
+    if (yazilan === null) return;
+    if (yazilan.trim().toLocaleLowerCase("tr") !== beklenen.toLocaleLowerCase("tr")) {
+      window.alert("Ad eşleşmedi, silinmedi.");
+      return;
+    }
+
+    setIslemde(kisi.id);
+    const { hata } = await calistir(
+      supabase.rpc("kullanici_sil", { p_kisi: kisi.id }),
+      "Kullanici silme", { sessiz: true });
+    setIslemde(null);
+    if (hata) { window.alert(hata.message ?? "Silinemedi."); return; }
+    setDuzenlenen(null);
+    yukle();
+  };
+
   // İşlem bekleyenler üstte: onay bekleyen hesaplar ve öğretmen talepleri
   const islemBekler = (k) =>
     k.onay_durumu === "beklemede" || (k.talep_rol && k.talep_rol !== k.role);
@@ -268,7 +305,36 @@ export default function RolYonetimi({ userId, color: c }) {
           ))}
         </div>
       )}
+
+      {/* Düzenle — kendi satırı dahil herkeste: adını buradan
+          düzeltebilmek zararsız. */}
+      <button
+        onClick={() => setDuzenlenen(d => d === k.id ? null : k.id)}
+        style={{
+          flexShrink: 0, fontSize: 10, padding: "3px 8px", borderRadius: 99,
+          border: "none", cursor: "pointer", fontWeight: 600,
+          background: duzenlenen === k.id ? c.light : "#f2f2f0",
+          color:      duzenlenen === k.id ? c.text  : "#777",
+        }}>{duzenlenen === k.id ? "Kapat" : "Düzenle"}</button>
+
+      {/* Silme en sağda ve ayrı renkte: yanlışlıkla basılması en pahalı
+          düğme, komşusundan ayırt edilebilmeli. Yönetici hesapları ve
+          kendi hesabı hedef olamıyor — sunucu da reddediyor. */}
+      {k.id !== userId && k.role !== "admin" && (
+        <button onClick={() => kullaniciSil(k)} disabled={islemde === k.id} style={{
+          flexShrink: 0, fontSize: 10, padding: "3px 8px", borderRadius: 99,
+          border: "none", cursor: "pointer", fontWeight: 600,
+          background: "#FFF0F0", color: "#A32D2D",
+        }}>Sil</button>
+      )}
       </div>
+
+      {duzenlenen === k.id && (
+        <KullaniciDuzenle
+          kisi={k} color={c}
+          onKapat={() => setDuzenlenen(null)}
+          onKaydedildi={() => { setDuzenlenen(null); yukle(); }} />
+      )}
 
       {veliSecimi && (
         <div style={{ marginTop: 7, paddingTop: 7, borderTop: "1px dashed #EFD9A8" }}>
@@ -330,6 +396,25 @@ export default function RolYonetimi({ userId, color: c }) {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+          {/* Toplu yükleme EN ÜSTTE: yöneticinin bu karttaki en
+              zaman alıcı işi tek tek onaylamak ve bağlamaktı; onu
+              ortadan kaldıran araç listenin altına gömülmemeli. */}
+          {!yukleAcik ? (
+            <button onClick={() => setYukleAcik(true)} style={{
+              alignSelf: "flex-start", fontSize: 11, padding: "5px 12px",
+              borderRadius: 99, border: `1.5px solid ${c.mid}`, background: "#fff",
+              color: c.text, fontWeight: 600, cursor: "pointer",
+            }}>⬆ Kullanıcıları toplu yükle</button>
+          ) : (
+            <TopluKullaniciYukle
+              color={c}
+              kocDavetiVar
+              onKapat={() => setYukleAcik(false)}
+              onBitti={() => setDavetYenile(n => n + 1)} />
+          )}
+
+          <Davetler color={c} yenile={davetYenile} />
+
           {bekleyen.length > 0 && (
             <div>
               <div style={{ fontSize: 10, fontWeight: 700, color: "#854F0B", marginBottom: 5 }}>
