@@ -42,11 +42,26 @@ Bu yüzden "Haftanın tüm konuları" (branş denemesi) ve "Genel Deneme"
 gibi satırlar bilerek boş `konu` ile geçiyor: onlar bir müfredat
 konusu değil, çalışma adımı.
 
-── 7. SINIF PROGRAMI KONUSUZ ─────────────────────────────────────
-exam_topics'te 7. sınıf müfredatı YOK (LGS tohumu 8. sınıf içeriği).
-O program yine de içe aktarılıyor ama satırlarının çoğunda `konu`
-boş kalıyor: çizelge olarak çalışıyor, konu analizine girmiyor.
-Rapor bunu oranla gösteriyor.
+── 7. SINIF ESKİ MÜFREDATA GÖRE YAZILMIŞ ─────────────────────────
+7. sınıf müfredatı artık exam_topics'te var
+(`yedinci_sinif_mufredati_migration.sql`, exam_type = '7. Sınıf') ve
+MEB'in 2026-2027 programından, yani Türkiye Yüzyılı Maarif
+Modeli'nden alındı.
+
+CSV ise ESKİ (2018) programa göre hazırlanmış. Başlıkların çoğu
+karşılığını buluyor ve aşağıdaki el ile eşleme sözlüğüyle bağlandı,
+ama altı başlığın yeni programda karşılığı YOK:
+
+    Fen · Hücre ve Bölünmeler          hücre 7. sınıftan çıktı
+    Sosyal · Ülkemizde Nüfus           nüfus 7. sınıfta değil
+    Türkçe · Cümlede Anlam             Maarif Türkçe'de ünite değil
+    İngilizce · Appearance and Personality
+    İngilizce · Biographies            temalar tamamen değişti
+    Din · Ahlaki Davranışlar           ahlak ayrı derse taşındı
+
+Bunlar bilerek boş `konu` ile geçiyor. Yakın bir kazanıma bağlamak
+öğrencinin konu ilerlemesine hiç çalışmadığı bir başlığı yazardı.
+Çözüm kodda değil: CSV'deki o satırlar güncellenmeli.
 """
 
 import argparse
@@ -67,7 +82,7 @@ VARSAYILAN_KAYNAK = os.path.expanduser(
 
 # Müfredat tohumları depo kökündeki .sql dosyalarına yayılmış.
 MUFREDAT_DESENI = re.compile(
-    r"\(\s*(?:'[0-9]{4}'\s*,\s*)?'(TYT|AYT|LGS|KPSS|DGS)'\s*,"
+    r"\(\s*(?:'[0-9]{4}'\s*,\s*)?'(TYT|AYT|LGS|KPSS|DGS|7\. Sınıf)'\s*,"
     r"\s*'([^']*)'\s*,\s*'((?:[^']|'')*)'")
 
 
@@ -179,9 +194,88 @@ ELLE_ESLEME = {
         ("AYT", "Edebiyat", "Edebi Metinler (Düzyazı)"),
 }
 
+# ── DOSYAYA BAĞLI EL İLE EŞLEME ─────────────────────────────────
+# Yukarıdaki sözlüğün anahtarı (ders, konu) ve dosyadan bağımsız.
+# 7. sınıf için bu YETMEZ: "Türkçe · Sözcükte Anlam" hem 7. sınıf
+# hem LGS çizelgesinde geçiyor ve ikisi ayrı müfredata bağlanmalı.
+# Dosyadan bağımsız bir anahtar yazılsaydı 7. sınıf eşlemesi LGS
+# satırını da kaçırır, LGS konusu sessizce 7. sınıf kazanımına
+# bağlanırdı.
+#
+# Bu sözlük ÖNCE bakılıyor; bulunamazsa ELLE_ESLEME'ye düşülüyor.
+ELLE_ESLEME_DOSYA = {
+    "06_7_Sinif.csv": {
+        # ── Matematik ──
+        ("Matematik", "Tam Sayılarla İşlemler"):
+            ("7. Sınıf", "Matematik", "Tam Sayılar"),
+        ("Matematik", "Rasyonel Sayılar"):
+            ("7. Sınıf", "Matematik", "Rasyonel Sayılar ve Farklı Temsilleri"),
+        ("Matematik", "Cebirsel İfadeler"):
+            ("7. Sınıf", "Matematik", "Cebirsel İfadelerle İşlemler"),
+        ("Matematik", "Eşitlik ve Denklem"):
+            ("7. Sınıf", "Matematik", "Denklem ve Eşitsizlikler"),
+
+        # ── Türkçe ──
+        # Maarif Türkçe'de dil bilgisi ayrı ünite değil; karşılıklar
+        # öğrenme çıktılarında adı geçen maddeler.
+        #
+        # None = BİLEREK EŞLEŞMESİN. Otomatik eşleştirme "Cümlede
+        # Anlam"ı 0.50 puanla "Derin Anlam"a bağlıyordu; tek ortak
+        # kelime "Anlam". Derin anlam metnin yüzey anlamının ötesini
+        # okumak, cümlede anlam ise cümleler arası anlam ilişkileri —
+        # ayrı şeyler. Öğrencinin konu ilerlemesine hiç çalışmadığı
+        # bir başlık düşerdi.
+        ("Türkçe", "Cümlede Anlam"): None,
+        ("Türkçe", "Sözcükte Anlam"):
+            ("7. Sınıf", "Türkçe", "Söz Varlığı"),
+        ("Türkçe", "Fiiller ve Fiilimsiye Giriş"):
+            ("7. Sınıf", "Türkçe", "Fiil Çekim Ekleri (Kip ve Kişi)"),
+        ("Türkçe", "Paragrafta Anlam"):
+            ("7. Sınıf", "Türkçe", "Metin Yapıları"),
+
+        # ── Fen Bilimleri ──
+        ("Fen Bilimleri", "Güneş Sistemi ve Ötesi"):
+            ("7. Sınıf", "Fen Bilimleri", "Uzayda Neler Var?"),
+        ("Fen Bilimleri", "Kuvvet ve Enerji"):
+            ("7. Sınıf", "Fen Bilimleri", "Kuvvet, İş ve Enerji İlişkisi"),
+        ("Fen Bilimleri", "Saf Madde ve Karışımlar"):
+            ("7. Sınıf", "Fen Bilimleri", "Saf Maddeler"),
+
+        # ── Sosyal Bilgiler ──
+        ("Sosyal Bilgiler", "İletişim ve İnsan İlişkileri"):
+            ("7. Sınıf", "Sosyal Bilgiler",
+             "Gruplarda ve Sosyal Hayatta İletişimin Önemi"),
+        ("Sosyal Bilgiler", "Türk Tarihinde Yolculuk"):
+            ("7. Sınıf", "Sosyal Bilgiler",
+             "Osmanlı Devleti'nin Cihan Devleti Hâline Gelmesini Sağlayan Politikalar"),
+        ("Sosyal Bilgiler", "Ekonomi ve Sosyal Hayat"):
+            ("7. Sınıf", "Sosyal Bilgiler",
+             "Ekonomik Gelişmişlik ile Üretim, Dağıtım ve Tüketim Arasındaki Döngü"),
+
+        # ── İngilizce ──
+        # Yeni programın tema adları; alt başlıkları CSV'dekini karşılıyor
+        # ("sports events in different parts of the world",
+        #  "animals and natural resources in nature").
+        ("İngilizce", "Sports"):
+            ("7. Sınıf", "İngilizce", "Life in the World & Culture"),
+        ("İngilizce", "Wild Animals"):
+            ("7. Sınıf", "İngilizce", "Life in Nature"),
+
+        # ── Din Kültürü ──
+        ("Din Kültürü", "Melek ve Ahiret İnancı"):
+            ("7. Sınıf", "Din Kültürü",
+             "Melek ve Ahiret İnancının İnsan Davranışına Etkileri"),
+        ("Din Kültürü", "Hac ve Kurban"):
+            ("7. Sınıf", "Din Kültürü", "Hac ve Umre İbadeti"),
+        ("Din Kültürü", "Allah'ın Kulu ve Elçisi Hz. Muhammed"):
+            ("7. Sınıf", "Din Kültürü", "Hz. Muhammed'in Daveti: Mekke Dönemi"),
+    },
+}
+
 # El ile eşlemenin kullanıldığı anahtarlar; `dogrula` boşta kalanı
 # hata sayıyor.
 ELLE_KULLANIM = set()
+ELLE_KULLANIM_DOSYA = set()
 
 
 def sinav_adaylari(dosya, ders):
@@ -199,11 +293,13 @@ def sinav_adaylari(dosya, ders):
 
     ad = DERS_ESLEME.get(d, d)
 
-    # LGS ve 7. sınıf dosyaları ortaokul içeriği: lise müfredatında
-    # aranmamalı. 7. sınıfta karşılık çıkmayacak (tohum 8. sınıf) ama
-    # TYT'de aramak daha kötü olurdu: 7. sınıf "Oran Orantı" maddesini
-    # TYT kazanımına bağlamak konu analizine yanlış veri sokardı.
-    if "LGS" in dosya or "7_Sinif" in dosya:
+    # Ortaokul dosyaları lise müfredatında aranmamalı: 7. sınıf
+    # "Oran Orantı" maddesini TYT kazanımına bağlamak konu analizine
+    # yanlış veri sokardı. Her biri KENDİ müfredatında aranıyor —
+    # 7. sınıf LGS'de de aranmıyor, çünkü LGS yalnız 8. sınıf içeriği.
+    if "7_Sinif" in dosya:
+        return [("7. Sınıf", ad)]
+    if "LGS" in dosya:
         return [("LGS", ad)]
 
     # 9/10/11. sınıf: sınıf müfredatı yok ama bu başlıklar TYT ve AYT
@@ -243,9 +339,24 @@ def kazanim_bul(dosya, ders, konu, mufredat, esik):
     # El ile eşleme otomatik aramanın ÖNÜNDE: otomatik puan düşük
     # olduğu için buraya yazıldı, yani kazanması gerekiyor.
     # inf puanı raporda el ile eşlemeyi otomatik tam puandan ayırıyor.
-    elle = ELLE_ESLEME.get((ders.strip(), konu))
+    anahtar = (ders.strip(), konu)
+
+    # Dosyaya bağlı sözlük ÖNCE: aynı (ders, konu) iki çizelgede
+    # farklı müfredata bağlanabiliyor.
+    dosyasi = os.path.basename(dosya)
+    tablo = ELLE_ESLEME_DOSYA.get(dosyasi, {})
+    if anahtar in tablo:
+        ELLE_KULLANIM_DOSYA.add((dosyasi,) + anahtar)
+        hedef = tablo[anahtar]
+        # None: otomatik eşleştirmenin kurduğu yanlış bağ kesiliyor.
+        # 0.0 puanla dönüyor, yani raporda "eşleşmedi" olarak çıkıyor.
+        if hedef is None:
+            return None, 0.0
+        return hedef, float("inf")
+
+    elle = ELLE_ESLEME.get(anahtar)
     if elle:
-        ELLE_KULLANIM.add((ders.strip(), konu))
+        ELLE_KULLANIM.add(anahtar)
         return elle, float("inf")
 
     enIyi, enPuan = None, 0.0
@@ -393,6 +504,13 @@ def sql_uret(programlar):
 -- veri var. Markdown kaynaklı altı program ('hazir-%') ayrı duruyor
 -- ve bu göç onlara DOKUNMUYOR.
 --
+-- ── ÖNCE 7. SINIF MÜFREDATI ─────────────────────────────────
+-- yedinci_sinif_mufredati_migration.sql BU DOSYADAN ÖNCE
+-- çalıştırılmalı. 7. sınıf çizelgesinin konuları exam_topics'teki
+-- '7. Sınıf' kazanımlarına bağlı; o göç çalışmadan aşağıdaki
+-- 3. doğrulama sorgusu o satırları öksüz olarak listeler.
+-- (Programlar yine de yazılır; eksik olan yalnız konu analizi.)
+--
 -- ── TEKRAR ÇALIŞTIRILABİLİR ─────────────────────────────────
 -- kod UNIQUE ve çakışmada içerik GÜNCELLENİYOR. Atanmış programlar
 -- bozulmuyor: atama anında içerik program_atamalari.program_icerik'e
@@ -491,6 +609,24 @@ def dogrula(programlar, mufredat):
             print("HATA: '%s' kazanımı %s/%s müfredatında yok (kaynak: %s / %s)"
                   % (kazanim, sinav, dersAdi, anahtar[0], anahtar[1]))
             hata += 1
+
+    # Dosyaya bağlı sözlük aynı iki denetimden geçiyor.
+    for dosya, tablo in sorted(ELLE_ESLEME_DOSYA.items()):
+        if dosya not in PROGRAMLAR:
+            print("HATA: el ile eşleme bilinmeyen dosyaya bağlı → %s" % dosya)
+            hata += 1
+        for (ders, konu), hedef in sorted(tablo.items(), key=lambda x: x[0]):
+            if (dosya, ders, konu) not in ELLE_KULLANIM_DOSYA:
+                print("HATA: el ile eşleme hiçbir satıra denk gelmedi → %s (%s) %s"
+                      % (dosya, ders, konu))
+                hata += 1
+            if hedef is None:
+                continue        # bilerek eşleşmiyor, denetlenecek kazanım yok
+            sinav, dersAdi, kazanim = hedef
+            if kazanim not in mufredat.get((sinav, dersAdi), []):
+                print("HATA: '%s' kazanımı %s/%s müfredatında yok (kaynak: %s / %s / %s)"
+                      % (kazanim, sinav, dersAdi, dosya, ders, konu))
+                hata += 1
 
     for p in programlar:
         if p["dosya"] not in PROGRAMLAR:

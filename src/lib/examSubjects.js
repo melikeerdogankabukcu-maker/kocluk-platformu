@@ -34,6 +34,12 @@ export const DERS_SIRASI = {
   LGS: ["Türkçe", "İnkılap Tarihi", "Din Kültürü", "İngilizce",
         "Matematik", "Fen Bilimleri"],
 
+  // 7. sınıfın sınavı yok; sıra okul karnesindeki ders sırası.
+  // Alfabetik bırakılsaydı "Din Kültürü" başa, "Türkçe" sona
+  // düşerdi — koçun aradığı ilk iki ders en sonda kalırdı.
+  "7. Sınıf": ["Türkçe", "Matematik", "Fen Bilimleri",
+               "Sosyal Bilgiler", "İngilizce", "Din Kültürü"],
+
   // Genel Yetenek (Türkçe, Matematik) → Genel Kültür (Tarih, Coğrafya,
   // Vatandaşlık) → ayrı oturumdaki Eğitim Bilimleri
   KPSS: ["Türkçe", "Matematik", "Geometri",
