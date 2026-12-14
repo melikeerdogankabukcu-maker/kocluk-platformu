@@ -3,6 +3,8 @@ import { supabase } from "./supabase";
 import { GIZLILIK_YOLU } from "./lib/gizlilik";
 import MekappIsareti, { MekappYazisi } from "./components/MekappIsareti";
 import { COLORS as PALET } from "./lib/theme";
+import Tanitim from "./components/Tanitim";
+import { tanitimGoruldu, tanitimiIsaretle } from "./lib/tanitim";
 
 // Supabase hataları İngilizce ve teknik geliyor ("email rate limit exceeded").
 // Kullanıcının ekranında ne yapması gerektiği yazsın diye çevriliyor.
@@ -59,6 +61,12 @@ function hataMesaji(error) {
 
 export default function Auth({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
+  // Tanıtım yalnız İLK açılışta kendiliğinden geliyor. Sonraki her
+  // girişte doğrudan form açılıyor; tanıtıma aşağıdaki "MEKAPP nedir?"
+  // bağlantısından ulaşılıyor. Kapatma kararı ilk çizimde okunuyor
+  // (useState'in tembel başlangıcı) — her yeniden çizimde localStorage
+  // okumanın anlamı yok.
+  const [tanitim, setTanitim] = useState(() => !tanitimGoruldu());
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -84,6 +92,23 @@ export default function Auth({ onLogin }) {
   // liste tutmanın bedeli bu — artık paletin kendisinden okunuyor.
   const COLORS = Object.fromEntries(
     Object.entries(PALET).map(([rol, p]) => [rol, p.bg]));
+
+  // Tanıtım kapandığında bir daha kendiliğinden açılmıyor; damga
+  // ATILAMASA bile (gizli sekme) bu oturumda kapalı kalıyor, çünkü
+  // kararı `tanitim` durumu taşıyor.
+  const tanitimiKapat = () => {
+    tanitimiIsaretle();
+    setTanitim(false);
+  };
+
+  // Tanıtımdaki rol kutusu kayıt formunu O ROLLE açıyor: kullanıcı
+  // kendini tarif eden kutuya bastıktan sonra aynı seçimi formda
+  // ikinci kez yapmasın.
+  const tanitimdanKaydol = (rol) => {
+    setRole(rol);
+    setIsLogin(false);
+    tanitimiKapat();
+  };
 
   const handleSubmit = async () => {
     if (!isLogin && !kvkkOnay) {
@@ -140,6 +165,10 @@ export default function Auth({ onLogin }) {
     setLoading(false);
   };
 
+  if (tanitim) return (
+    <Tanitim onKaydol={tanitimdanKaydol} onGiris={tanitimiKapat} />
+  );
+
   return (
     <div style={{
       minHeight: "100vh", background: "#f7f4ef",
@@ -164,9 +193,25 @@ export default function Auth({ onLogin }) {
         <h2 style={{ fontSize: 22, fontWeight: 700, color: "#111", marginBottom: 6 }}>
           {isLogin ? "Giriş Yap" : "Hesap Oluştur"}
         </h2>
-        <p style={{ fontSize: 13, color: "#888", marginBottom: 24 }}>
+        <p style={{ fontSize: 13, color: "#888", marginBottom: 14 }}>
           {isLogin ? "Hesabına giriş yap" : "Yeni hesap oluştur"}
         </p>
+
+        {/* Tanıtım bir kez görüldükten sonra kendiliğinden açılmıyor;
+            tek kapısı burası. Kayıt olmaya karar vermeden önce "bu
+            uygulama bana mı?" sorusunu soran kullanıcı, formu
+            terk etmek zorunda kalmasın. */}
+        <button
+          onClick={() => setTanitim(true)}
+          style={{
+            background: "none", border: "none", padding: 0, marginBottom: 22,
+            color: COLORS[role], fontSize: 12.5, fontWeight: 600,
+            cursor: "pointer", textDecoration: "underline",
+            fontFamily: "inherit",
+          }}
+        >
+          MEKAPP nedir, kimler kullanır?
+        </button>
 
         {/* Rol Seçimi */}
         {!isLogin && (
