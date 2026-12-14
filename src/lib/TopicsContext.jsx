@@ -14,7 +14,10 @@ const TopicsCtx = createContext(null);
 // yeni bir müfredat eklendiğinde arayüz kendiliğinden tanıyor. Sıra ise
 // alfabetik olmamalı: öğretmen TYT/AYT'yi en sık kullanıyor, onlar başta
 // dursun. Listede olmayan türler sona alfabetik eklenir.
-const TUR_SIRASI = ["TYT", "AYT", "LGS", "KPSS", "DGS"];
+// "7. Sınıf" LGS'nin yanında: ikisi de ortaokul, aynı koç art arda
+// kullanıyor. Listede olmasaydı sona alfabetik düşerdi — rakamla
+// başladığı için KPSS/DGS'nin de ardına, yani ilgisiz bir yere.
+const TUR_SIRASI = ["TYT", "AYT", "LGS", "7. Sınıf", "KPSS", "DGS"];
 const turleriSirala = (turler) => [
   ...TUR_SIRASI.filter(t => turler.includes(t)),
   ...turler.filter(t => !TUR_SIRASI.includes(t)).sort((a, b) => a.localeCompare(b, "tr")),
