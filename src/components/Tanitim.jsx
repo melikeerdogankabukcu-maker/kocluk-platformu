@@ -2,6 +2,7 @@ import { MARKA } from "../lib/marka";
 import { COLORS as PALET } from "../lib/theme";
 import { GIZLILIK_YOLU } from "../lib/gizlilik";
 import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import TanitimZemin from "./TanitimZemin";
 
 // ── GİRİŞ EKRANININ TANITIMI ────────────────────────────────────
 //
@@ -93,10 +94,12 @@ export default function Tanitim({ onKaydol, onGiris }) {
 
   return (
     <div style={{
+      position: "relative",            // zemin bunun içinde konumlanıyor
       minHeight: "100vh", background: "#f7f4ef",
       fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
-      padding: "28px 16px 48px",
+      padding: "18px 16px 48px",
     }}>
+      <TanitimZemin />
       {/* ── SOLA YASLAMA AÇIKÇA ─────────────────────────────────
           index.css'te `#root { text-align: center }` var (Vite
           şablonundan kalma) ve uygulamanın tamamına yayılıyor.
@@ -104,24 +107,54 @@ export default function Tanitim({ onKaydol, onGiris }) {
           ortalanıyor; iki satırdan uzun paragrafta okunurluk
           düşüyor. Kuralı #root'tan kaldırmak uygulamanın HER
           ekranını etkilerdi — bu işin kapsamı o değil. */}
-      <div style={{ maxWidth: 560, margin: "0 auto", textAlign: "left" }}>
+      <div style={{
+        position: "relative", zIndex: 1,   // zeminin üstünde
+        maxWidth: 560, margin: "0 auto", textAlign: "left",
+      }}>
 
-        {/* ── BAŞLIK ─────────────────────────────────────────── */}
-        <div style={{ textAlign: "center", marginBottom: 26 }}>
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 18,
-          }}>
-            <MekappIsareti boyut={40} />
-            <MekappYazisi boyut={20} renk="#111" acikZemin />
+        {/* ── ÜST BAR ────────────────────────────────────────────
+            "Giriş Yap" sağ üstte: hesabı OLAN kullanıcı tanıtımı
+            okumak için gelmiyor, kendi paneline gitmek istiyor.
+            Sayfanın dibindeki bağlantıya ulaşmak için bütün
+            tanıtımı geçmesi gerekiyordu. Aradığı düğmenin
+            tarayıcıda alışık olduğu yerde durması, bir ekran
+            dolusu kaydırmadan kısa. */}
+        <header style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          gap: 12, marginBottom: 30,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+            <MekappIsareti boyut={34} />
+            <MekappYazisi boyut={17} renk="#111" acikZemin />
           </div>
+          <button
+            onClick={onGiris}
+            style={{
+              flexShrink: 0,
+              padding: "9px 18px", borderRadius: 10,
+              border: `1.5px solid ${MARKA.zemin}`, background: "#fff",
+              color: MARKA.zemin, fontSize: 13, fontWeight: 700,
+              cursor: "pointer", fontFamily: "inherit",
+            }}
+          >
+            Giriş Yap
+          </button>
+        </header>
+
+        {/* ── KAHRAMAN ───────────────────────────────────────── */}
+        <div style={{ textAlign: "center", marginBottom: 34 }}>
           <h1 style={{
-            fontSize: 25, fontWeight: 700, color: "#111",
-            lineHeight: 1.3, margin: "0 0 10px",
+            fontSize: 27, fontWeight: 700, color: "#111",
+            lineHeight: 1.28, margin: "0 0 12px",
           }}>
             Öğrenci koçluğu, tek yerde
           </h1>
+          {/* Bu paragraf desenin ÜZERİNDE duruyor; #777 krem zeminde
+              zaten 4.5:1'in altındaydı, desen eklenince büsbütün
+              zayıflardı. Beyaz kutuların içindeki #777'ler olduğu
+              gibi kaldı — onların zemini düz beyaz. */}
           <p style={{
-            fontSize: 14, color: "#777", lineHeight: 1.65, margin: 0,
+            fontSize: 14, color: "#5F5B54", lineHeight: 1.65, margin: 0,
           }}>
             Koç haftalık programı hazırlar, görev atar ve ilerleyişi sayılarla
             görür. Öğrenci ne çalışacağını açıp bakar, yaptığını işaretler.
@@ -129,14 +162,30 @@ export default function Tanitim({ onKaydol, onGiris }) {
           </p>
         </div>
 
-        {/* ── KİM KULLANIR ───────────────────────────────────── */}
-        <Baslik>Siz hangisisiniz?</Baslik>
-        <p style={{
-          fontSize: 12.5, color: "#999", lineHeight: 1.6,
-          margin: "0 0 14px", textAlign: "center",
-        }}>
-          Size uyan kutuya dokunun — kayıt formu o rolle açılır.
-        </p>
+        {/* ── ŞİMDİ KAYDOL ───────────────────────────────────── */}
+        <div style={{ textAlign: "center", marginBottom: 16 }}>
+          <div style={{
+            fontSize: 12.5, color: "#6B675F", marginBottom: 2,
+          }}>
+            Hesabınız yok mu?
+          </div>
+          <h2 style={{
+            fontSize: 22, fontWeight: 700, color: MARKA.zemin,
+            margin: "0 0 10px", lineHeight: 1.3,
+          }}>
+            Şimdi Kaydol
+          </h2>
+          <div style={{
+            fontSize: 14.5, fontWeight: 700, color: "#111", marginBottom: 4,
+          }}>
+            Size hangisi uyuyor?
+          </div>
+          <p style={{
+            fontSize: 12.5, color: "#6B675F", lineHeight: 1.6, margin: 0,
+          }}>
+            Size uyan kutuya dokunun — kayıt formu o rolle açılır.
+          </p>
+        </div>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 30 }}>
           {ROLLER.map((r, i) => (
@@ -288,7 +337,9 @@ function Baslik({ children }) {
   return (
     <h2 style={{
       fontSize: 11.5, fontWeight: 700, letterSpacing: 0.8,
-      textTransform: "uppercase", color: "#aaa",
+      // #aaa desenli krem zeminde okunmuyordu; büyük harf ve küçük
+      // punto zaten en zor birleşim.
+      textTransform: "uppercase", color: "#857F76",
       margin: "0 0 10px", textAlign: "center",
     }}>{children}</h2>
   );
