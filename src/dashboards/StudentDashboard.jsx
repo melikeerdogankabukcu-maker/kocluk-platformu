@@ -46,6 +46,7 @@ import SeviyeAvatar from "../components/SeviyeAvatar";
 import OgrenciAvatari from "../components/OgrenciAvatari";
 import HesabiSil from "../components/HesabiSil";
 import HaftaninSozu from "../components/HaftaninSozu";
+import HaftalikNot from "../components/HaftalikNot";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
@@ -71,7 +72,7 @@ import { programTakvimOgeleri, atamaProgrami } from "../lib/studyPrograms";
 // Kartın kendi başlığından türetilemezdi — başlık modülün içinde,
 // bazen bir sayaçla birlikte ("Gruplar (3)") kuruluyor.
 const OGRENCI_MODULLERI = [
-  { id: "ozet",      ad: "Özet",                 simge: SIMGE.bugun,     sayfa: "bugun",    sutun: "ana" },
+  { id: "ozet",      ad: "Özet",                 simge: SIMGE.bugun,     sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-haftalik-not"] },
   { id: "plan",      ad: "Haftalık Planım",      simge: SIMGE.plan,      sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-plan"] },
   { id: "takvim",    ad: "Takvimim",             simge: SIMGE.takvim,    sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-ders"] },
 
@@ -785,6 +786,14 @@ export default function StudentDashboard({ userId, userName }) {
                   doğrudan hedef alanlarının olduğu forma götürüyor. */}
               <SinavHedefi profil={profile} enIyiNet={enIyiNet} color={c}
                 onDuzenle={() => { setShowProfileForm(true); sayfayaGit("profil"); }} />
+
+              {/* Koçun bu haftaki notu — haftanın sözünün ÜSTÜNDE.
+                  İkisi de birer şerit ama biri sabit bir listeden
+                  geliyor, öteki koçun o öğrenciye yazdığı söz; sıra
+                  buna göre. Koç bu hafta yazmadıysa hiç çıkmıyor. */}
+              <div id="bolum-haftalik-not">
+                <HaftalikNot studentId={userId} color={c} />
+              </div>
 
               {/* Haftanın sözü — istatistiklerin üstünde. Panele her
                   girişte görülen ama sıranın önüne geçmeyen bir yer. */}

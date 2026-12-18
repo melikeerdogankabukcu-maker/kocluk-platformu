@@ -9,6 +9,7 @@ const TUR_IKON = {
   // Hesapla ilgili olanlar: yeni kayıt bildirimi ve yöneticinin
   // yaptığı değişiklikler (giriş adresi gibi).
   kayit: "👤", hesap: "🔑",
+  not: "📝",
 };
 
 // Üst bardaki bildirim zili: okunmamış sayacı + açılır liste.

@@ -402,34 +402,42 @@ ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
 
 ## K. Yeni istekler — 19 Aralık 2026
 
-Dördü de **istek hâlinde**; tasarlanmadı, ölçülmedi, hiçbiri
-başlanmadı. Aşağıdaki notlar neyin hazır olduğunu ve her birinde
-hangi kararın sizde olduğunu gösteriyor.
+**19 Aralık 2026: dört maddenin de kararları verildi; K.1 yapıldı.**
+Kalan üçü hâlâ istek hâlinde — tasarlanmadı, ölçülmedi, başlanmadı —
+ama artık açık soruları yok, doğrudan plana girebilirler.
 
-### K.1 Koçun haftalık notu, öğrencinin ana sayfasında
+### K.1 Koçun haftalık notu — ✅ 19 Aralık 2026
 
-Koç her hafta öğrenciye bir not yazar; not öğrencinin **Bugün**
-sayfasında durur.
+Koç her hafta öğrenciye bir not yazıyor; not öğrencinin **Bugün**
+sayfasında, haftanın sözünün üstünde duruyor. Velisi de okuyor.
 
-Mesajlaşma bunu çözmüyor: mesaj akışta aşağı kayar, haftalık not
-hafta boyunca gözün takıldığı yerde sabit durmalı. Yerleşim için
-örnek elde — `HaftaninSozu` şeridi tam bu işi yapıyor (kart değil
-şerit, çünkü motivasyon metni panelin asıl işiyle aynı ağırlıkta
-durursa gürültü olur). Fark: içerik sabit bir listeden değil koçtan
-gelecek ve öğrenciye özel olacak.
+Mesajlaşma bunu çözmüyordu: mesaj akışta aşağı kayar, haftalık not
+hafta boyunca gözün takıldığı yerde sabit durmalı.
 
-Gereken: `haftalik_notlar` tablosu (koç, öğrenci, hafta başlangıcı,
-metin) + RLS — koç kendi öğrencisine yazar, öğrenci okur. Yeni not
-gelince bildirim (`notifications`'a yeni bir tür).
+`haftalik_notlar` tablosu + RLS (`haftalik_not_migration.sql`).
+Koç panelinde Planlama sayfasında, haftalık planların yanında —
+plan ne çalışılacağını söylüyor, not bu hafta neye dikkat
+edileceğini.
 
-Karar sizde:
-- **Veli görsün mü?** Koçun öğrenciye yazdığı not velinin de
-  okuyacağı bir şeyse koç ona göre yazar; okumayacaksa daha açık
-  yazar. İkisi aynı metin olamaz.
-- **Eski notlar.** Hafta geçince kaybolsun mu, öğrenci geriye
-  bakabilsin mi? Arşiv varsa koç sildiğini geri alamaz.
-- **Koçsuz öğrenci.** Kart hiç çıkmasın mı, yoksa öğrenci kendine
-  mi yazsın? (Üçüncü pakette her yerde bu soru çıkıyor.)
+Verilen kararlar:
+
+- **Veli görüyor.** Koç notu yazarken bunu biliyor: uyarı metin
+  kutusunun ÜSTÜNDE duruyor, yazmaya başlamadan önce okunacağı
+  yerde. Sonradan öğrenmek, yazılmış bir metni geri alamamak demek.
+- **Hafta başına tek not, KOÇ BAŞINA.** Öğrencinin iki koçu
+  olabiliyor (`ikinci_koc_migration.sql`); `(öğrenci, hafta)` tekil
+  olsaydı ikinci koç birincinin notunu ezerdi. İkisi de yazarsa
+  öğrenci iki not görüyor, her birinin altında kimin yazdığı.
+- **Yalnız içinde bulunulan hafta gösteriliyor.** Koç bu hafta
+  yazmadıysa şerit hiç çıkmıyor; geçen haftanın notunu bırakmak,
+  koçun bu hafta bir şey söylediği izlenimi verirdi. Geçmiş tabloda
+  duruyor — gösterilmesi ayrı bir iş.
+- **Koçsuz öğrenci kendine not yazmıyor.** Not yoksa kart çıkmıyor.
+  Kendi kendine "bu hafta şuna dikkat et" yazdırmak, planın
+  kendisiyle aynı işi ikinci kez yapmak olurdu.
+
+Bildirim öğrenciye ve velisine düşüyor; güncellemede yalnız metin
+değiştiyse gidiyor (bir harf düzeltmesi ikinci bildirim atmasın).
 
 ### K.2 Öğrencinin hedef görselleri
 
@@ -449,13 +457,20 @@ servisleriyle kısıtlanmıştı. Yükleme öncesi küçültme (1600 px /
 JPEG 0.8) zaten istemcide var; buna ek olarak **öğrenci başına adet
 sınırı** konmalı.
 
-Karar sizde:
-- **Nerede çıkacak?** Her açılışta tam ekran bir karşılama, üçüncü
-  günde kapatılmayı öğretir. Bugün sayfasının üstünde değişen bir
-  şerit daha uzun ömürlü olur. İkisi ayrı iş.
-- **Kim görüyor?** Öğrenci kendi yüklediği görseli koçun ve velinin
-  göreceğini biliyor mu? Kullanıcıların bir bölümü 18 yaş altı;
-  uygunsuz bir görseli kimin kaldıracağı baştan belli olmalı.
+**Kararlar verildi (19 Aralık 2026):**
+
+- **Bugün sayfasında değişen bir şerit.** Tam ekran karşılama değil.
+  Gerekçe: her açılışta önüne çıkan tam ekran, üçüncü günde
+  kapatılmayı öğretir ve hedef görseli motive etmek yerine aşılacak
+  bir engele dönüşür. Şerit her açılışta sıradakini gösteriyor,
+  yani hedef yine karşılıyor ama yolu kesmiyor.
+- **Kaldırma yetkisi: koç, kurum yöneticisi, admin.** Öğrenci
+  yükler, silebilir; kaldırma yetkisi bu üçünde.
+- **Yüklenen görsel koça BİLDİRİM olarak düşüyor**, küçültülmüş
+  hâliyle. Denetimin çalışması buna bağlı: koçun "acaba bir şey
+  yüklendi mi" diye bakması gerekmiyor, yüklenen şey karşısına
+  geliyor. Küçük boy iki işi birden yapıyor — zil listesinde yer
+  kaplamıyor ve koç tam boy açmadan karar verebiliyor.
 
 ### K.3 Yapılmayan hedefler için etkili geri bildirim
 
@@ -472,8 +487,10 @@ Pop-up'ın tuzağı: her açılışta çıkan uyarı **kapatılmayı öğretir**
 Koç tarafı belki daha değerli: "bu hafta üç öğrencin görevlerinin
 yarısını yapmadı", tek tek bakmaya gerek kalmadan.
 
-Karar sizde: **ton**. 18 yaş altı kullanıcıda suçlayıcı dil bırakma
-sebebi olur. Metinleri siz yazarsanız doğru olur.
+**Ton kararı verildi (19 Aralık 2026): sakin bir hatırlatma,
+hedefe yönelik ve motive edici.** Suçlama yok, sayı dökümü yok.
+"Üç görevini yapmadın" değil, "hedefine giden yolda şunlar seni
+bekliyor". Metinler bu çerçevede yazılacak.
 
 ### K.4 Oyunlaştırmanın görsel zenginleşmesi ve canlı avatar
 
@@ -502,9 +519,15 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    Gerileme hassas — ceza gibi hissettirirse uygulamayı bırakma
    sebebi olur, hiç gerilemezse de anlamını yitirir.
 
-Karar sizde: canlı avatar öğrencinin bugün seçtiği simgenin **yerine**
-mi geçecek, yanında mı duracak? Yerine geçerse seçtiği avatarı
-kaybeden öğrenciler olur.
+**Karar verildi (19 Aralık 2026): canlı avatar seçili simgenin
+YERİNE geçiyor.** Yan yana duran iki avatar, hangisinin "o" olduğunu
+belirsiz bırakırdı.
+
+Buradan çıkan iş: bugün simge seçmiş öğrenciler var ve seçimleri
+kaybolacak. Geçişte ya mevcut seçim canlı avatarın türünü belirlemeli
+(seçtiği hayvan canlı hâlinin de türü olur), ya da herkese bir kez
+yeniden seçtirilmeli. İlki daha az sürtünme yaratır ama çizim setini
+seçenek sayısı kadar çoğaltır.
 
 ---
 
