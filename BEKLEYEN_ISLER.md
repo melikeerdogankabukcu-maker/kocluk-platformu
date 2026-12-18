@@ -402,9 +402,23 @@ ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
 
 ## K. Yeni istekler — 19 Aralık 2026
 
-**19 Aralık 2026: dört maddenin de kararları verildi; K.1 yapıldı.**
-Kalan üçü hâlâ istek hâlinde — tasarlanmadı, ölçülmedi, başlanmadı —
-ama artık açık soruları yok, doğrudan plana girebilirler.
+**19 Aralık 2026: dört maddenin de kararları verildi. K.1 ve K.3
+yapıldı.** Kalan ikisi sıraya kondu — aşağıdaki sıra gerekçesiyle
+birlikte yazılı.
+
+**Sıra ve gerekçesi.** K.3 ile K.4'ün "günlük/haftalık hatırlatma"
+parçası AYNI MEKANİZMA: ikisi de öğrenciye yapılmayan işi nazikçe
+hatırlatıyor. Ayrı ayrı yapılsaydı iki ayrı dırdır sistemi olurdu,
+o yüzden K.4c K.3'ün içine alındı.
+
+1. ✅ K.1 — haftalık not
+2. ✅ K.3 — hatırlatma (K.4c dahil)
+3. **K.4a** — rozet koşullarını tek kaynağa taşı; "bu rozet için 3
+   görev daha" bunsuz yazılamıyor. Hatırlatmaya ikinci bir içerik
+   kaynağı olarak da bağlanır.
+4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
+5. **K.4b** — çizilmiş rozet ve seviye seti
+6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
 
 ### K.1 Koçun haftalık notu — ✅ 19 Aralık 2026
 
@@ -472,25 +486,42 @@ sınırı** konmalı.
   geliyor. Küçük boy iki işi birden yapıyor — zil listesinde yer
   kaplamıyor ve koç tam boy açmadan karar verebiliyor.
 
-### K.3 Yapılmayan hedefler için etkili geri bildirim
+### K.3 Yapılmayan hedefler için geri bildirim — ✅ 19 Aralık 2026
 
-Bugün bildirim zili **pasif**: yapılmayan görev kendiliğinden kimseyi
-uyarmıyor, koç bakmadıkça fark edilmiyor. Veri hazır — `tasks`
-(`is_done`, son tarih) ve haftalık özet zaten bu soruyu yanıtlıyor.
+Bildirim zili **pasifti**: yapılmayan görev kendiliğinden kimseyi
+uyarmıyor, koç bakmadıkça fark edilmiyordu. Artık iki taraf da
+görüyor, iki ayrı biçimde.
 
-Pop-up'ın tuzağı: her açılışta çıkan uyarı **kapatılmayı öğretir** ve
-üçüncü günden sonra okunmaz. İşe yaraması için eşik gerekiyor
-(üst üste kaç gün? haftanın yüzde kaçı?), bir de erteleme/susturma —
-`AnaEkranaEkle`'de aynı sorun için kurulan kalıp burada da kullanılır
-(7 gün erteleme, üç kapatmadan sonra bir daha çıkmama).
+**Öğrenci: günde bir kez sakin bir hatırlatma.** Verilen ton kararına
+göre: suçlama yok, sayı dökümü yok. Başlık "Hedefine giden yolda",
+gövde öğrencinin KENDİ hedefine bağlanıyor — "TYT · 480 puan hedefin
+için bekleyen 3 iş var". Hedef girilmemişse cümle sade kuruluyor,
+uydurma hedef yazılmıyor.
 
-Koç tarafı belki daha değerli: "bu hafta üç öğrencin görevlerinin
-yarısını yapmadı", tek tek bakmaya gerek kalmadan.
+**Koç: "Bu hafta geride kalanlar" kartı**, Özet sayfasında
+sayıların hemen altında. Sayılar "ne kadar" diyor, bu kart "kimde"
+diyor. Koçta pop-up YOK: koç panele zaten bakmak için giriyor,
+önünü kesmenin anlamı yok.
 
-**Ton kararı verildi (19 Aralık 2026): sakin bir hatırlatma,
-hedefe yönelik ve motive edici.** Suçlama yok, sayı dökümü yok.
-"Üç görevini yapmadın" değil, "hedefine giden yolda şunlar seni
-bekliyor". Metinler bu çerçevede yazılacak.
+Pop-up'ın tuzağına karşı üç kural:
+
+1. Yalnız **son tarihi geçmiş** iş varsa çıkıyor. Bekleyen iş normal,
+   gecikmiş iş bir sinyal. Bugün son tarihli olan gecikmiş sayılmıyor.
+2. Günde en fazla bir kez.
+3. "Sonra" denince o gün bir daha yok.
+
+Damga pencere GERÇEKTEN göründüğünde yazılıyor, panel açılışında
+değil: bugün hiç gecikmiş işi olmayan öğrencinin günü harcanmasın,
+işi akşam gecikirse hatırlatma yine çıkabilsin.
+
+**Tek gecikme tanımı** (`src/lib/hatirlatma.js`) iki tarafın da
+kaynağı. İki ayrı tanım olsaydı koçun gördüğüyle öğrencinin gördüğü
+ayrışır, konuşurken farklı sayı söylerlerdi. Dosyada React yok;
+eşikler ve metin kararları sınanabilir yerde duruyor.
+
+**Kapsam:** v1 yalnız GÖREVLERE bakıyor (`tasks.due_date`). Haftalık
+plan bloklarının kaçırılanları henüz sayılmıyor — ayrı bir artırım,
+plan verisi öğrenci panelinde ayrı bir yerden geliyor.
 
 ### K.4 Oyunlaştırmanın görsel zenginleşmesi ve canlı avatar
 

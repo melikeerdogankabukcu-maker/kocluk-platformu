@@ -47,6 +47,7 @@ import OgrenciAvatari from "../components/OgrenciAvatari";
 import HesabiSil from "../components/HesabiSil";
 import HaftaninSozu from "../components/HaftaninSozu";
 import HaftalikNot from "../components/HaftalikNot";
+import Hatirlatma from "../components/Hatirlatma";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
@@ -791,6 +792,12 @@ export default function StudentDashboard({ userId, userName }) {
                   İkisi de birer şerit ama biri sabit bir listeden
                   geliyor, öteki koçun o öğrenciye yazdığı söz; sıra
                   buna göre. Koç bu hafta yazmadıysa hiç çıkmıyor. */}
+              {/* Gecikmiş işler için günde bir kez sakin hatırlatma.
+                  ÖZET içeriğinde duruyor çünkü öğrencinin panele
+                  girdiğinde ilk gördüğü sayfa bu; kendisi sabit
+                  konumlu bir pencere, yerleşimi etkilemiyor. */}
+              <Hatirlatma gorevler={tasks} profil={profile} color={c} />
+
               <div id="bolum-haftalik-not">
                 <HaftalikNot studentId={userId} color={c} />
               </div>
