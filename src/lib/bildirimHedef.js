@@ -22,6 +22,11 @@ const HEDEFLER = {
   odeme:    { student: "bolum-ders",     teacher: "bolum-ders",  parent: "bolum-odeme" },
   baglanti: { student: "bolum-baglanti", teacher: "bolum-baglanti" },
   rozet:    { student: "bolum-rozet",    parent:  "bolum-rozet" },
+  // Haftalık not: öğrencide ve velide ÖZET kartı (not şeridi orada),
+  // koçta yazdığı kart. Koçun kendi yazdığı nota bildirim gitmiyor
+  // ama ikinci koç yazdığında gidiyor.
+  not:      { student: "bolum-haftalik-not", parent: "bolum-haftalik-not",
+              teacher: "bolum-haftalik-not" },
   mesaj:    { student: "bolum-mesaj",    teacher: "bolum-mesaj", parent: "bolum-mesaj" },
   // Plan bloğu tamamlandı (koça) / onaylandı-iade edildi (öğrenciye)
   plan:     { student: "bolum-plan",     teacher: "bolum-plan" },

@@ -58,6 +58,7 @@ import {
 import { DuzenDugmesi, ModulListesi, SirayiSifirla } from "../components/ModulDuzeni";
 import { useGenisEkran } from "../hooks/useGenisEkran";
 import CalismaPlani from "../components/CalismaPlani";
+import HaftalikNotYaz from "../components/HaftalikNotYaz";
 import { useHaftalikPlanlar } from "../hooks/useHaftalikPlanlar";
 import { ogrencilerinBloklari, blokSayisi } from "../lib/planVerisi";
 import { GUN_KISA, DILIMLER, TURLER, ilerleme, sureMetni, saatAraligi, blokAltBilgi } from "../lib/calismaPlani";
@@ -80,6 +81,10 @@ const KOC_MODULLERI = [
 
   { id: "plan",         ad: "Haftalık Planlar",    simge: SIMGE.plan,       sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-plan"] },
   { id: "takvim",       ad: "Takvim",              simge: SIMGE.takvim,     sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-ders"] },
+  // Haftalık not planın YANINDA: plan ne çalışılacağını söylüyor,
+  // not bu hafta neye dikkat edileceğini. Aynı sayfada olmaları,
+  // koçun haftayı kurarken ikisini birlikte düşünmesi için.
+  { id: "haftalik-not", ad: "Haftalık Not",         simge: SIMGE.mesaj,      sayfa: "planlama",   sutun: "yan", hedefler: ["bolum-haftalik-not"] },
   { id: "odev-onerisi", ad: "Ödev Öner",           simge: SIMGE.yapayZeka,  sayfa: "planlama",   sutun: "yan" },
   { id: "icerik",       ad: "İçerik",              simge: SIMGE.kaynak,     sayfa: "planlama",   sutun: "yan", hedefler: ["bolum-soru-bankasi"] },
 
@@ -1179,6 +1184,9 @@ export default function TeacherDashboard({ userId, userName, role }) {
                   baslik="Konu Takip Çizelgesi" />
               : null },
         ]} />
+    </>),
+    "haftalik-not": (<>
+        <HaftalikNotYaz userId={userId} students={students} color={c} />
     </>),
     "odev-onerisi": (<>
         {/* Ödev önerisi — kaynakların hemen üstünde: öneriler o

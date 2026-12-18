@@ -28,6 +28,7 @@ import Mesajlar from "../components/Mesajlar";
 import Bolum from "../components/Bolum";
 import PanelDuzen from "../components/PanelDuzen";
 import HaftalikOzet from "../components/HaftalikOzet";
+import HaftalikNot from "../components/HaftalikNot";
 import CalismaPlani from "../components/CalismaPlani";
 import { programTakvimOgeleri } from "../lib/studyPrograms";
 
@@ -290,6 +291,19 @@ export default function ParentDashboard({ userId, userName }) {
                   </div>
                 </div>
               )}
+              {/* Koçun bu haftaki notu. Çocuğun hedefinin hemen altında:
+                  veli "hedefi ne" ile "koç bu hafta ne diyor"u arka
+                  arkaya okuyor. Koç notu yazarken velinin de okuduğunu
+                  BİLİYOR (HaftalikNotYaz'daki uyarı), yani burada
+                  görünmesi sürpriz değil.
+
+                  Not yoksa hiçbir şey çizilmiyor — bileşen null dönüyor,
+                  o yüzden burada ayrıca koşul yok. */}
+              <div id="bolum-haftalik-not">
+                <HaftalikNot studentId={child.id} color={c}
+                  baslik={`${child.full_name.split(" ")[0]} için bu hafta`} />
+              </div>
+
               {/* Genel değerlendirme: çaba (görev tamamlama) + sonuç (sınav trendi) birleşimi */}
               {analiz?.genel_degerlendirme && (() => {
                 const gd = analiz.genel_degerlendirme;
