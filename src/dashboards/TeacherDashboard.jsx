@@ -59,6 +59,7 @@ import { DuzenDugmesi, ModulListesi, SirayiSifirla } from "../components/ModulDu
 import { useGenisEkran } from "../hooks/useGenisEkran";
 import CalismaPlani from "../components/CalismaPlani";
 import HaftalikNotYaz from "../components/HaftalikNotYaz";
+import GeriKalanlar from "../components/GeriKalanlar";
 import { useHaftalikPlanlar } from "../hooks/useHaftalikPlanlar";
 import { ogrencilerinBloklari, blokSayisi } from "../lib/planVerisi";
 import { GUN_KISA, DILIMLER, TURLER, ilerleme, sureMetni, saatAraligi, blokAltBilgi } from "../lib/calismaPlani";
@@ -580,6 +581,13 @@ export default function TeacherDashboard({ userId, userName, role }) {
                     sub="yapıldı" color={c.mid} />
                 )}
               </div>
+
+              {/* Geride kalanlar — sayıların HEMEN ALTINDA. Sayılar
+                  "ne kadar" diyor, bu kart "kimde" diyor; koçun
+                  sonraki hareketi ikincisinden çıkıyor. Kimse geride
+                  değilse kart hiç çizilmiyor. */}
+              <GeriKalanlar ogrenciler={students} gorevler={Object.values(taskMap).flat()}
+                avatarlar={ogrenciAvatarlari} color={c} />
     </>),
     "ogrenciler": (<>
         {/* Öğrenciler — panelin ana işi, geniş blokta */}
