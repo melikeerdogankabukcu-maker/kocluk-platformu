@@ -1,6 +1,6 @@
 # Bekleyen İşler
 
-31 Ekim 2026'da çıkarıldı, **1 Aralık 2026'da güncellendi**. Kaynak:
+31 Ekim 2026'da çıkarıldı, **19 Aralık 2026'da güncellendi**. Kaynak:
 `YOL_HARITASI.md`, `DIJITAL_TEST.md`, `KURUM_ALTYAPISI.md`,
 `OKUMA_VE_ENVANTER.md`, `OCR.md`, `PLAY_STORE.md` ve oturum notları.
 
@@ -397,6 +397,114 @@ Kullanıcı 3 Aralık'ta ikisini de sonraya bıraktı:
 
 **Bu iki madde hatırlatılmadan açılmayacak.** Şema beklemeye hazır:
 ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
+
+---
+
+## K. Yeni istekler — 19 Aralık 2026
+
+Dördü de **istek hâlinde**; tasarlanmadı, ölçülmedi, hiçbiri
+başlanmadı. Aşağıdaki notlar neyin hazır olduğunu ve her birinde
+hangi kararın sizde olduğunu gösteriyor.
+
+### K.1 Koçun haftalık notu, öğrencinin ana sayfasında
+
+Koç her hafta öğrenciye bir not yazar; not öğrencinin **Bugün**
+sayfasında durur.
+
+Mesajlaşma bunu çözmüyor: mesaj akışta aşağı kayar, haftalık not
+hafta boyunca gözün takıldığı yerde sabit durmalı. Yerleşim için
+örnek elde — `HaftaninSozu` şeridi tam bu işi yapıyor (kart değil
+şerit, çünkü motivasyon metni panelin asıl işiyle aynı ağırlıkta
+durursa gürültü olur). Fark: içerik sabit bir listeden değil koçtan
+gelecek ve öğrenciye özel olacak.
+
+Gereken: `haftalik_notlar` tablosu (koç, öğrenci, hafta başlangıcı,
+metin) + RLS — koç kendi öğrencisine yazar, öğrenci okur. Yeni not
+gelince bildirim (`notifications`'a yeni bir tür).
+
+Karar sizde:
+- **Veli görsün mü?** Koçun öğrenciye yazdığı not velinin de
+  okuyacağı bir şeyse koç ona göre yazar; okumayacaksa daha açık
+  yazar. İkisi aynı metin olamaz.
+- **Eski notlar.** Hafta geçince kaybolsun mu, öğrenci geriye
+  bakabilsin mi? Arşiv varsa koç sildiğini geri alamaz.
+- **Koçsuz öğrenci.** Kart hiç çıkmasın mı, yoksa öğrenci kendine
+  mi yazsın? (Üçüncü pakette her yerde bu soru çıkıyor.)
+
+### K.2 Öğrencinin hedef görselleri
+
+Öğrenci hedefini temsil eden görseller yükler; uygulama açılışında
+değişerek karşısına çıkar.
+
+⚠ **Üç ay kuralıyla çakışıyor.** I.1'deki saklama süresi 90 günden
+eski fotoğrafları siliyor ve yalnız `sorular/`, `kitaplar/`,
+`kurum/` ve profil fotoğraflarını ayrı tutuyor. Hedef görselleri o
+listeye **eklenmezse öğrencinin hedef panosu üç ay sonra kendiliğinden
+boşalır** — hem de kimse sebebini anlamadan. Bu madde yazılırken
+`araclar/depo_bakim.py` ve ileride yazılacak cron rotası birlikte
+güncellenmeli.
+
+Kota da hatırlanmalı: 24 Kasım'da depo dolduğu için proje bütün
+servisleriyle kısıtlanmıştı. Yükleme öncesi küçültme (1600 px /
+JPEG 0.8) zaten istemcide var; buna ek olarak **öğrenci başına adet
+sınırı** konmalı.
+
+Karar sizde:
+- **Nerede çıkacak?** Her açılışta tam ekran bir karşılama, üçüncü
+  günde kapatılmayı öğretir. Bugün sayfasının üstünde değişen bir
+  şerit daha uzun ömürlü olur. İkisi ayrı iş.
+- **Kim görüyor?** Öğrenci kendi yüklediği görseli koçun ve velinin
+  göreceğini biliyor mu? Kullanıcıların bir bölümü 18 yaş altı;
+  uygunsuz bir görseli kimin kaldıracağı baştan belli olmalı.
+
+### K.3 Yapılmayan hedefler için etkili geri bildirim
+
+Bugün bildirim zili **pasif**: yapılmayan görev kendiliğinden kimseyi
+uyarmıyor, koç bakmadıkça fark edilmiyor. Veri hazır — `tasks`
+(`is_done`, son tarih) ve haftalık özet zaten bu soruyu yanıtlıyor.
+
+Pop-up'ın tuzağı: her açılışta çıkan uyarı **kapatılmayı öğretir** ve
+üçüncü günden sonra okunmaz. İşe yaraması için eşik gerekiyor
+(üst üste kaç gün? haftanın yüzde kaçı?), bir de erteleme/susturma —
+`AnaEkranaEkle`'de aynı sorun için kurulan kalıp burada da kullanılır
+(7 gün erteleme, üç kapatmadan sonra bir daha çıkmama).
+
+Koç tarafı belki daha değerli: "bu hafta üç öğrencin görevlerinin
+yarısını yapmadı", tek tek bakmaya gerek kalmadan.
+
+Karar sizde: **ton**. 18 yaş altı kullanıcıda suçlayıcı dil bırakma
+sebebi olur. Metinleri siz yazarsanız doğru olur.
+
+### K.4 Oyunlaştırmanın görsel zenginleşmesi ve canlı avatar
+
+Elde olan: `badges` tablosu, `lib/badges.js` (gösterim bilgileri),
+`lib/gamification.js` (puan tablosu), `SeviyeAvatar`, `Rozetler`
+(kazanılmayanlar soluk gösteriliyor, yani hedef zaten görünüyor).
+
+Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
+
+1. **"Bu rozet için şunu tamamla."** Rozet koşulları bugün yalnız
+   SQL'de (`rozetleri_guncelle`); arayüz koşulu bilmiyor, o yüzden
+   "3 görev daha" yazamıyor. Koşullar tek kaynaktan okunabilir hâle
+   gelmeli. İki yere yazılırsa ayrışır — aynı tuzağa müfredat
+   eşleştirmede düşülmüştü, o yüzden iki içe aktarıcı eşleştirmeyi
+   paylaşıyor.
+2. **Günlük/haftalık hatırlatma.** Uygulama içi bildirim zili bugün
+   var ve bu iş için yeter. **Telefon bildirimi ayrı bir iştir**:
+   TWA'da web push, izin akışı ve bir gönderim altyapısı gerekiyor.
+   Hangisi olduğu baştan ayrılmalı, çünkü maliyetleri aynı değil.
+3. **Rozet ve seviye görselleri.** Bugünküler emoji; çizilmiş bir set
+   işin görsel yükünü tek başına taşır. Dış bağımlılık yok, en ucuz
+   kalem.
+4. **Canlı avatar (Forest / sanal bebek).** **En büyük kalem.**
+   Öğrencinin çalışmasıyla büyüyen bir varlık: çizim seti (her durum
+   için ayrı), durum makinesi, ve çalışılmayınca gerileme kuralı.
+   Gerileme hassas — ceza gibi hissettirirse uygulamayı bırakma
+   sebebi olur, hiç gerilemezse de anlamını yitirir.
+
+Karar sizde: canlı avatar öğrencinin bugün seçtiği simgenin **yerine**
+mi geçecek, yanında mı duracak? Yerine geçerse seçtiği avatarı
+kaybeden öğrenciler olur.
 
 ---
 
