@@ -523,11 +523,17 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
 YERİNE geçiyor.** Yan yana duran iki avatar, hangisinin "o" olduğunu
 belirsiz bırakırdı.
 
-Buradan çıkan iş: bugün simge seçmiş öğrenciler var ve seçimleri
-kaybolacak. Geçişte ya mevcut seçim canlı avatarın türünü belirlemeli
-(seçtiği hayvan canlı hâlinin de türü olur), ya da herkese bir kez
-yeniden seçtirilmeli. İlki daha az sürtünme yaratır ama çizim setini
-seçenek sayısı kadar çoğaltır.
+**Geçiş kararı (19 Aralık 2026): herkese bir kez yeniden
+seçtirilecek.** Mevcut simgeyi canlı avatarın türüne çevirmek
+seçenek sayısı kadar çizim seti gerektirirdi; yeniden seçtirmek
+çizim yükünü seçilen birkaç türle sınırlı tutuyor.
+
+Bundan çıkan iş: **bir kerelik seçim ekranı**. Panele giren öğrenci
+avatarı kaybolmuş olarak bulmamalı — seçim yapılana kadar eski simge
+durmalı ve seçim bir kez istenmeli, her açılışta değil. Seçimin
+yapılıp yapılmadığı kullanıcı kaydında tutulacak; `localStorage`
+yetmez, öğrenci başka bir cihazdan girince seçim ekranı yine
+karşısına çıkardı.
 
 ---
 
