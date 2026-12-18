@@ -413,9 +413,7 @@ o yüzden K.4c K.3'ün içine alındı.
 
 1. ✅ K.1 — haftalık not
 2. ✅ K.3 — hatırlatma (K.4c dahil)
-3. **K.4a** — rozet koşullarını tek kaynağa taşı; "bu rozet için 3
-   görev daha" bunsuz yazılamıyor. Hatırlatmaya ikinci bir içerik
-   kaynağı olarak da bağlanır.
+3. ✅ K.4a — rozet koşulları tek kaynağa
 4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
 5. **K.4b** — çizilmiş rozet ve seviye seti
 6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
@@ -531,12 +529,23 @@ Elde olan: `badges` tablosu, `lib/badges.js` (gösterim bilgileri),
 
 Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
 
-1. **"Bu rozet için şunu tamamla."** Rozet koşulları bugün yalnız
-   SQL'de (`rozetleri_guncelle`); arayüz koşulu bilmiyor, o yüzden
-   "3 görev daha" yazamıyor. Koşullar tek kaynaktan okunabilir hâle
-   gelmeli. İki yere yazılırsa ayrışır — aynı tuzağa müfredat
-   eşleştirmede düşülmüştü, o yüzden iki içe aktarıcı eşleştirmeyi
-   paylaşıyor.
+1. ✅ **"Bu rozet için şunu tamamla." — 19 Aralık 2026.** Koşullar
+   `rozetleri_guncelle` içinde elle yazılmış 22 IF satırıydı ve
+   arayüz hiçbirini bilmiyordu. Artık `rozet_kurallari` tablosunda:
+   hem rozeti veren mantık hem arayüz aynı satırdan okuyor
+   (`rozet_ilerlemesi_migration.sql`). Eşik değiştirmek tek satır
+   UPDATE; kod değişmiyor.
+
+   Rozet kartında kilitli rozetlerin altında "3 görev daha" yazıyor
+   ve liste **eşiğe yakınlığa** göre sıralı. Kartın üstünde bir
+   "SIRADAKİ ROZET" satırı var; aynı satır, hatırlatma penceresi
+   zaten açıldıysa onun içinde de çıkıyor — ama hatırlatmayı
+   AÇTIRMIYOR. Rozet teşviki, günde bir kez önü kesilecek kadar
+   acil değil.
+
+   Sayılamayan beş rozet (net artışı, program bitirme, hafta
+   tamamlama) tabloda yok: bunlar bir sayacın eşiği değil bir
+   durumun gerçekleşmesi, "3 tane daha" cümlesi kurulamaz.
 2. **Günlük/haftalık hatırlatma.** Uygulama içi bildirim zili bugün
    var ve bu iş için yeter. **Telefon bildirimi ayrı bir iştir**:
    TWA'da web push, izin akışı ve bir gönderim altyapısı gerekiyor.

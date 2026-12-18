@@ -4,6 +4,9 @@ import {
   bugunGosterildiMi, bugunGosterildi,
 } from "../lib/hatirlatma";
 import { bolumeGit } from "../lib/bildirimHedef";
+import { supabase } from "../supabase";
+import { rozetBilgi } from "../lib/badges";
+import { enYakinRozet, kalanMetni } from "../lib/rozetIlerleme";
 import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
 
 // ── ÖĞRENCİYE SAKİN HATIRLATMA (bekleyen işler K.3) ─────────────
@@ -29,9 +32,10 @@ import { RENK, BOSLUK, KOSE, YAZI } from "../lib/tasarim";
 
 const EN_FAZLA_SATIR = 3;
 
-export default function Hatirlatma({ gorevler = [], profil, color: c }) {
+export default function Hatirlatma({ studentId, gorevler = [], profil, color: c }) {
   const [izinli] = useState(() => !bugunGosterildiMi());
   const [kapatildi, setKapatildi] = useState(false);
+  const [yakin, setYakin] = useState(null);
 
   const gecikmis = useMemo(() => gecikmisIsler(gorevler), [gorevler]);
   const gorunur = izinli && !kapatildi && gecikmis.length > 0;
@@ -39,6 +43,25 @@ export default function Hatirlatma({ gorevler = [], profil, color: c }) {
   useEffect(() => {
     if (gorunur) bugunGosterildi();
   }, [gorunur]);
+
+  // ── SIRADAKİ ROZET, YALNIZ PENCERE AÇILACAKSA ─────────────────
+  // Sorgu `gorunur` olunca atılıyor, panel her açıldığında değil:
+  // pencere nadiren çıkıyor ve bu veri yalnız onun içinde
+  // kullanılıyor. Hatırlatmayı AÇTIRMIYOR, yalnız açıldıysa
+  // zenginleştiriyor — rozet teşviki, günde bir kez önü kesilecek
+  // kadar acil bir şey değil.
+  useEffect(() => {
+    if (!gorunur || !studentId) return;
+    let iptal = false;
+    (async () => {
+      const { data, error } = await supabase.rpc("rozet_ilerlemesi", { p_user: studentId });
+      if (iptal) return;
+      // Göç çalışmadıysa uç yok; satır hiç çıkmıyor, pencere çalışmaya devam ediyor.
+      if (error) { console.warn("[Hatırlatma rozet]", error.message); return; }
+      setYakin(enYakinRozet((data ?? []).filter(x => !x.kazanildi)));
+    })();
+    return () => { iptal = true; };
+  }, [gorunur, studentId]);
 
   if (!gorunur) return null;
 
@@ -102,6 +125,26 @@ export default function Hatirlatma({ gorevler = [], profil, color: c }) {
             </div>
           )}
         </div>
+
+        {/* Teşvik satırı: ceza değil hedef gösteriyor. Ton kararı
+            "motive edici" diyordu; gecikmeyi söyleyip bırakmak
+            yalnız yarısı. */}
+        {yakin && (
+          <div style={{
+            display: "flex", alignItems: "center", gap: BOSLUK.s,
+            padding: "9px 12px", borderRadius: KOSE.m,
+            background: RENK.yuzey, border: `1px solid ${RENK.cizgi}`,
+            marginBottom: BOSLUK.l, marginTop: -BOSLUK.s,
+          }}>
+            <span style={{ fontSize: 15, flexShrink: 0 }} aria-hidden="true">
+              {rozetBilgi(yakin.kod).emoji}
+            </span>
+            <span style={{ fontSize: YAZI.ikincil, color: RENK.metinIkincil, lineHeight: 1.45 }}>
+              <b style={{ color: c.text }}>{rozetBilgi(yakin.kod).ad}</b> rozeti için{" "}
+              {kalanMetni(yakin)}
+            </span>
+          </div>
+        )}
 
         <div style={{ display: "flex", gap: BOSLUK.s }}>
           <button onClick={goster} style={{

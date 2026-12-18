@@ -796,7 +796,7 @@ export default function StudentDashboard({ userId, userName }) {
                   ÖZET içeriğinde duruyor çünkü öğrencinin panele
                   girdiğinde ilk gördüğü sayfa bu; kendisi sabit
                   konumlu bir pencere, yerleşimi etkilemiyor. */}
-              <Hatirlatma gorevler={tasks} profil={profile} color={c} />
+              <Hatirlatma studentId={userId} gorevler={tasks} profil={profile} color={c} />
 
               <div id="bolum-haftalik-not">
                 <HaftalikNot studentId={userId} color={c} />
