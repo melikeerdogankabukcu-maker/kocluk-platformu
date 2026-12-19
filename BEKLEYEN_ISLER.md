@@ -1,6 +1,6 @@
 # Bekleyen İşler
 
-31 Ekim 2026'da çıkarıldı, **19 Aralık 2026'da güncellendi**. Kaynak:
+31 Ekim 2026'da çıkarıldı, **20 Aralık 2026'da güncellendi**. Kaynak:
 `YOL_HARITASI.md`, `DIJITAL_TEST.md`, `KURUM_ALTYAPISI.md`,
 `OKUMA_VE_ENVANTER.md`, `OCR.md`, `PLAY_STORE.md` ve oturum notları.
 
@@ -137,6 +137,52 @@ sığmayan sekmelerin görünmez olması.
 
 **Müfredat yazım hatası** — AYT Fizik "Savit" → "Sabit"; canlıdaki
 satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
+
+---
+
+## SIRADAKİ İŞLER — 20 Aralık 2026
+
+Bu bölüm dosyanın geri kalanının ÖZETİ, yeni bir iş listesi değil.
+Ayrıntı ve gerekçeler ilgili harfli bölümde duruyor.
+
+### Bende — sırayla
+
+1. **I.1 · Saklama süresinin kendiliğinden işlemesi.** Gizlilik
+   metninde "üç ay" yazılı bir taahhüt var ama `depo_bakim.py`'yi
+   birinin hatırlayıp çalıştırması gerekiyor. Yazılı söz ile gerçek
+   davranış arasındaki tek açık bu, o yüzden başta.
+   **Açık karar:** sunucuda disk yok, silinen dosya yedeklenemiyor —
+   yedeksiz mi silinsin, yoksa silinenin yolu bir kayıt tablosuna mı
+   yazılsın? (Öneri: tabloya yazılsın. Dosya geri gelmiyor ama
+   "şu fotoğraf ne oldu" sorusu cevapsız kalmıyor.)
+
+2. **K.4·2 · Telefon bildirimi.** Uygulama içi hatırlatma K.3'te
+   yapıldı ve günlük işi görüyor. Kalan kısım TWA'da web push: izin
+   akışı, abonelik saklama ve bir gönderim ucu. **Büyük iş** —
+   uygulama içi bildirimin yetmediği görülmeden başlanmamalı.
+
+3. **B · Cevap anahtarı tablosu.** `cevap_anahtarlari` hâlâ bölüme
+   bağlı; sorular `dogru_cevap` taşıdığı için pratikte aşıldı.
+   Temizlik, düşük değer — ilk ikisi bitmeden sıra gelmesin.
+
+### Sizde — ben başlayamam
+
+| iş | bölüm | ne gerekiyor |
+|---|---|---|
+| Hukuki inceleme | A | metin hazır, inceletilmedi |
+| Satıcı statüsü beyanı | — | **son tarih Şubat 2027**; yapılmazsa uygulamalar dünya genelinde kalkıyor |
+| 12 testçinin 14 günü | A | sayaç kesintisiz dolmalı |
+| `.aab` yeniden üretimi | A | yeni simgeyle, aynı keystore ile |
+| Asistan API anahtarı | A | `ANTHROPIC_API_KEY` Render'a |
+| PDF ölçümü | B | bir PDF kitabın yolu |
+| OCR servisi | B | ücretli plan |
+| Yayınevi izni, Pro plan | C | karar ve yazışma |
+| Google Meet bağlantısı | E | Google Cloud projesi |
+| Beş deneme/içerik maddesi | F | uçtan uca denenmesi |
+| 7. sınıf çizelgesinin altı başlığı | K.2 | CSV'de güncellenmesi |
+
+**J (müfredat sürümü) bilerek listede yok:** 3 Aralık'ta "hatırlatılmadan
+açılmayacak" diye karara bağlandı.
 
 ---
 
