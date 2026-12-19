@@ -71,8 +71,12 @@ BEGIN
          kimlik = auth.uid()
       OR ogrencim_mi(kimlik)
       OR admin_mi()
-      OR EXISTS (SELECT 1 FROM family_links
-                  WHERE parent_id = auth.uid() AND student_id = kimlik)
+      -- `fl.` ŞART: `student_id` hem bu işlevin ÇIKTI SÜTUNU hem
+      -- family_links'in sütunu. Nitelenmeyince PL/pgSQL çıktı
+      -- değişkenini seçiyor ve göç 42702 ile düşüyor
+      -- ("column reference student_id is ambiguous").
+      OR EXISTS (SELECT 1 FROM family_links fl
+                  WHERE fl.parent_id = auth.uid() AND fl.student_id = kimlik)
     );
 
     RETURN QUERY
