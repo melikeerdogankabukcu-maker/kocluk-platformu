@@ -1,6 +1,6 @@
 # Bekleyen İşler
 
-31 Ekim 2026'da çıkarıldı, **19 Aralık 2026'da güncellendi**. Kaynak:
+31 Ekim 2026'da çıkarıldı, **20 Aralık 2026'da güncellendi**. Kaynak:
 `YOL_HARITASI.md`, `DIJITAL_TEST.md`, `KURUM_ALTYAPISI.md`,
 `OKUMA_VE_ENVANTER.md`, `OCR.md`, `PLAY_STORE.md` ve oturum notları.
 
@@ -402,6 +402,8 @@ ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
 
 ## K. Yeni istekler — 19 Aralık 2026
 
+(Melike'nin 18 Aralık'taki listesi ayrı: **L bölümü**.)
+
 **19 Aralık 2026: dört maddenin de kararları verildi. K.1, K.3, K.4a
 ve K.2 yapıldı; geriye oyunlaştırmanın görsel yarısı kaldı.**
 Sıra — aşağıdaki sıra gerekçesiyle
@@ -594,6 +596,31 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    orada YENİDEN YAZILMIYOR, `ogrenci_puan` çağrılıyor — kopyalansa
    koç listesindeki seviyeyle öğrencinin kendi panelindeki seviye
    ayrışırdı.
+
+---
+
+## L. Melike'nin istek listesi — 18 Aralık 2026
+
+Sıra Melike'nin verdiği sıra. **2 ile 5 aynı temele dayanıyor**
+(öğrencinin sınıfı + hedef sınavı) ve birlikte ele alınmalı; **8 de
+5'i besliyor** (formdaki hedef/sınıf/sınav bilgisi profil alanlarına
+akıyor).
+
+| # | iş | durum |
+|---|---|---|
+| 0 | **8. sınıf LGS yıllık programı** — 14 Eyl 2026 → 13 Haz 2027, 39 hafta, 664 satır; ara tatil ve yarıyıl tekrar haftaları, son 5 hafta deneme kampı. Üretici `araclar/lgs_yillik_program.py`, koddaki yedek `src/lib/lgsYillikProgram.js`, göç `lgs_yillik_program_migration.sql` | ✅ canlıda (18 Ara 2026, `kod = lgs_yillik`; 664 satır birebir doğrulandı). **Kod 20 Aralık'ta depoya alındı** — o güne kadar yalnız ana checkout'ta duruyordu |
+| 1 | **Haftalık program çıktısı:** yapılan çalışmalar da yazdırılsın; yazdırırken başlangıç günü seçilebilsin | bekliyor |
+| 2 | **Programı seviyeye göre atama:** koç yalnızca öğrencinin sınıfına uygun program atayabilsin (12. sınıf/mezun → TYT-AYT, 7. sınıf → yalnız 7. sınıf). Programlara sınıf/sınav alanı gerekiyor | bekliyor — 5'e bağlı |
+| 3 | **Kendine koçluk yapan öğrenci video yükleyebilsin** (kendi içeriği için) | bekliyor |
+| 4 | **Konu takibi otomatik + manuel:** kitaptan çözüm girildikçe konu takipte kendiliğinden düşsün, elle de işaretlenebilsin | bekliyor |
+| 5 | **Öğrenci profilinde sınıf ve hedef sınav seçimi;** içerikler buna göre süzülsün | bekliyor — 2 ve 8 buna bağlı |
+| 6 | **Kayıtta onay e-postası gelmiyor** | arıza — incelenecek |
+| 7 | **Android'de bildirim ekrana düşmüyor** (açılır bildirim yok) | arıza — incelenecek |
+| 8 | **Öğrenci Tanıma ve İhtiyaç Analizi Formu MEKAPP'e** — kaynak `formlar/Ogrenci_Tanima_Formu.pdf` (8 sayfa). Üç bölüm, üç ayrı görünürlük: **A** öğrenci doldurur (kimlik, akademik durum + son 3 deneme tablosu, hedefler, çalışma alışkanlığı, öğrenme stili, motivasyon/kaygı 1–10, yaşam düzeni, beklenti); **B** veli doldurur (aile/ev ortamı, velinin gözünden öğrenci, hedef uyumu, ev kuralları, raporlama tercihi); **C** yalnız koç görür, öğrenci ve veliye **kapalı** (gözlem, profil özeti, risk alanları, ilk 2 hafta aksiyon planı, takip). A8'deki sağlık/özel durum sorusu özel nitelikli veri: ayrı açık rıza kutusu gerekir. A'daki hedef, sınıf ve sınav bilgisi 5. maddedeki profil alanlarını besliyor; son 3 deneme mevcut deneme kayıtlarına aktarılabilir. Sonda öğrenci/veli/koç onayı | bekliyor — 5 ile birlikte düşünülmeli |
+
+**Sıra önerisi:** 6 ve 7 arızalar, ucuz ve kullanıcıyı doğrudan
+etkiliyor — önce onlar. Sonra 5 → 2 → 8 zinciri (ikisi de 5'in
+alanlarını bekliyor). 1, 3 ve 4 bağımsız, araya girebilir.
 
 ---
 
