@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNotifications } from "../hooks/useNotifications";
 import { bildirimHedefi, bolumeGit } from "../lib/bildirimHedef";
 import { MARKA } from "../lib/marka";
+import GuvenliGorsel from "./GuvenliGorsel";
 
 const TUR_IKON = {
   gorev: "📋", odev: "📎", ders: "🗓️", sinav: "📊",
@@ -9,7 +10,7 @@ const TUR_IKON = {
   // Hesapla ilgili olanlar: yeni kayıt bildirimi ve yöneticinin
   // yaptığı değişiklikler (giriş adresi gibi).
   kayit: "👤", hesap: "🔑",
-  not: "📝",
+  not: "📝", hedef: "🎯",
 };
 
 // Üst bardaki bildirim zili: okunmamış sayacı + açılır liste.
@@ -126,6 +127,27 @@ export default function BildirimZili({ userId, rol }) {
                     {zamanFarki(b.created_at)}
                   </div>
                 </div>
+
+                {/* ── KÜÇÜK ÖNİZLEME ────────────────────────────
+                    Hedef görseli bildirimi küçültülmüş hâliyle
+                    geliyor (notifications.gorsel_yolu, 256 piksel).
+                    Koç "bir şey yüklendi" yazısını okuyup ayrıca
+                    bakmak zorunda kalmasın: ne yüklendiğini burada
+                    görüyor. Tam hâli indirilmiyor — zil listesinde
+                    1600 piksellik görsel mobilde israf.
+
+                    Sütun yoksa (göç çalışmadıysa) alan undefined
+                    geliyor ve hiçbir şey çizilmiyor. */}
+                {b.gorsel_yolu && (
+                  <GuvenliGorsel
+                    url={b.gorsel_yolu} alt=""
+                    style={{
+                      width: 38, height: 38, borderRadius: 8,
+                      objectFit: "cover", flexShrink: 0, display: "block",
+                    }}
+                    yedek={null}
+                  />
+                )}
                 <button onClick={(e) => { e.stopPropagation(); sil(b.id); }} title="Sil" style={{
                   background: "none", border: "none", cursor: "pointer",
                   color: "#ccc", fontSize: 13, padding: 0, flexShrink: 0, alignSelf: "flex-start",

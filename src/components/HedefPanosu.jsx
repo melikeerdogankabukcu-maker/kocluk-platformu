@@ -70,12 +70,20 @@ export default function HedefPanosu({ studentId, color: c }) {
     setYukleniyor(true);
     try {
       const damga = yeniDamga();
-      const uzanti = uzantiAl(dosya.name);
       const buyuk = await gorseliKucult(dosya, { enBuyuk: 1600 });
-      const kucuk = await gorseliKucult(dosya, { enBuyuk: 256 });
+      // `esik: 0` ŞART: gorseliKucult varsayılan olarak 600 KB'ın
+      // altındaki dosyaya dokunmuyor. Varsayılanla bırakılsaydı
+      // 300 KB'lık bir fotoğrafın "küçük hâli" özgün dosyanın
+      // kendisi olurdu ve bildirim tam boy görsel indirirdi —
+      // küçük hâlin varlık sebebi tam da bu.
+      const kucuk = await gorseliKucult(dosya, { enBuyuk: 256, esik: 0 });
 
-      const yol  = hedefYolu(studentId, damga, uzanti);
-      const kYol = hedefYolu(studentId, damga, uzanti, true);
+      // Uzantı SONUÇ dosyasından: küçültme PNG'yi JPEG'e çeviriyor
+      // ve ikisi farklı sonuçlanabiliyor (büyüğü atlanıp özgün PNG
+      // kalırken küçüğü JPEG olabilir). Özgün addan türetilseydi
+      // yol ".png" derken içerik JPEG olurdu.
+      const yol  = hedefYolu(studentId, damga, uzantiAl(buyuk.name));
+      const kYol = hedefYolu(studentId, damga, uzantiAl(kucuk.name), true);
 
       for (const [hedefYol, icerik] of [[yol, buyuk], [kYol, kucuk]]) {
         const { error } = await supabase.storage

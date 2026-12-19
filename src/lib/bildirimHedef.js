@@ -27,6 +27,9 @@ const HEDEFLER = {
   // ama ikinci koç yazdığında gidiyor.
   not:      { student: "bolum-haftalik-not", parent: "bolum-haftalik-not",
               teacher: "bolum-haftalik-not" },
+  // Hedef görseli: öğrencide kendi panosu (kaldırıldı bildirimi),
+  // koçta denetim kartı (yeni görsel bildirimi).
+  hedef:    { student: "bolum-hedef-panosu", teacher: "bolum-hedef-denetimi" },
   mesaj:    { student: "bolum-mesaj",    teacher: "bolum-mesaj", parent: "bolum-mesaj" },
   // Plan bloğu tamamlandı (koça) / onaylandı-iade edildi (öğrenciye)
   plan:     { student: "bolum-plan",     teacher: "bolum-plan" },
