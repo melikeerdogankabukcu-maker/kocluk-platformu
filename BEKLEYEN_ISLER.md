@@ -415,7 +415,7 @@ o yüzden K.4c K.3'ün içine alındı.
 2. ✅ K.3 — hatırlatma (K.4c dahil)
 3. ✅ K.4a — rozet koşulları tek kaynağa
 4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
-5. **K.4b** — çizilmiş rozet ve seviye seti
+5. ✅ K.4b — çizilmiş rozet seti
 6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
 
 ### K.1 Koçun haftalık notu — ✅ 19 Aralık 2026
@@ -550,9 +550,25 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    var ve bu iş için yeter. **Telefon bildirimi ayrı bir iştir**:
    TWA'da web push, izin akışı ve bir gönderim altyapısı gerekiyor.
    Hangisi olduğu baştan ayrılmalı, çünkü maliyetleri aynı değil.
-3. **Rozet ve seviye görselleri.** Bugünküler emoji; çizilmiş bir set
-   işin görsel yükünü tek başına taşır. Dış bağımlılık yok, en ucuz
-   kalem.
+3. ✅ **Çizilmiş rozet seti — 19 Aralık 2026.** Emoji üç sorunu
+   birden taşıyordu: her işletim sisteminde başka çiziliyor
+   (öğrencinin telefonundaki 🏋️ ile koçun ekranındaki aynı rozet
+   değil), markayla ilgisi yok, ve kilitliyi yalnız opaklık
+   anlatıyordu.
+
+   27 ayrı illüstrasyon yerine bir SİSTEM: madalyon biçimi sabit,
+   içindeki simge GRUBU anlatıyor (görev, test, sınav...), renk ve
+   altındaki noktalar aynı gruptaki BASAMAĞI. "Düzenli" ile
+   "Yılmaz"ın aynı ailenin iki basamağı olduğu bir bakışta
+   görünüyor — 📋 ile 💪 söylemiyordu. Yeni rozet eklemek artık
+   çizim işi değil.
+
+   Basamak oransal: yedi üyeli "Sınav" grubunun beşi aynı altın
+   madalyonu alıyordu, kontak sayfasında görüldü ve düzeltildi.
+   Noktalar renk körlüğü için: renk tek ayırt edici olamaz.
+
+   **Seviye avatarının çizimleri bu işte YOK** — K.4d onları
+   zaten değiştiriyor, şimdi çizmek boşa emek olurdu.
 4. **Canlı avatar (Forest / sanal bebek).** **En büyük kalem.**
    Öğrencinin çalışmasıyla büyüyen bir varlık: çizim seti (her durum
    için ayrı), durum makinesi, ve çalışılmayınca gerileme kuralı.

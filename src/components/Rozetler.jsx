@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { rozetBilgi, tumRozetler } from "../lib/badges";
 import { kalanMetni, kalanMiktar, enYakinRozet, ilerlemeHaritasi } from "../lib/rozetIlerleme";
+import RozetSimgesi from "./RozetSimgesi";
 import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
@@ -77,12 +78,15 @@ export default function Rozetler({ studentId, color: c, baslik = "Rozetlerim" })
         padding: "10px 6px", borderRadius: 12, minWidth: 78, flex: "1 1 78px",
         background: kazanildiMi ? c.light : "#fafaf8",
         border: `1px solid ${kazanildiMi ? c.mid + "44" : "#f0ede8"}`,
-        opacity: kazanildiMi ? 1 : 0.55,
       }}>
-        <span style={{ fontSize: 22, filter: kazanildiMi ? "none" : "grayscale(1)" }}>{r.emoji}</span>
+        {/* Emoji değil çizilmiş madalyon: emoji her işletim
+            sisteminde başka çiziliyor ve kilitli hâli yalnız
+            soluklukla anlatılıyordu. Biçim de söylüyor artık —
+            kesikli halka "henüz açılmadı", kurdele "verildi". */}
+        <RozetSimgesi kod={kod} kazanildi={kazanildiMi} boyut={40} />
         <span style={{
           fontSize: 10.5, fontWeight: 700, textAlign: "center", lineHeight: 1.25,
-          color: kazanildiMi ? c.text : "#999",
+          color: kazanildiMi ? c.text : "#8A8178",
         }}>{r.ad}</span>
         {/* "3 görev daha" — eşik ve sayım sunucudan geliyor
             (rozet_kurallari + rozet_ilerlemesi), burada yalnız
@@ -125,9 +129,7 @@ export default function Rozetler({ studentId, color: c, baslik = "Rozetlerim" })
           marginTop: 10, padding: "10px 12px", borderRadius: 12,
           background: c.light, border: `1px solid ${c.mid}22`,
         }}>
-          <span style={{ fontSize: 18, flexShrink: 0 }} aria-hidden="true">
-            {rozetBilgi(yakin.kod).emoji}
-          </span>
+          <RozetSimgesi kod={yakin.kod} kazanildi={false} boyut={34} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: 0.4, color: c.text, opacity: 0.75 }}>
               SIRADAKİ ROZET
