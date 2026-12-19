@@ -556,16 +556,21 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    değil), markayla ilgisi yok, ve kilitliyi yalnız opaklık
    anlatıyordu.
 
-   27 ayrı illüstrasyon yerine bir SİSTEM: madalyon biçimi sabit,
-   içindeki simge GRUBU anlatıyor (görev, test, sınav...), renk ve
-   altındaki noktalar aynı gruptaki BASAMAĞI. "Düzenli" ile
-   "Yılmaz"ın aynı ailenin iki basamağı olduğu bir bakışta
-   görünüyor — 📋 ile 💪 söylemiyordu. Yeni rozet eklemek artık
-   çizim işi değil.
+   İlk hâl bunu bir SİSTEMLE çözmüştü: madalyon biçimi sabit,
+   içindeki simge grubu anlatıyor. Tutarlıydı ama kullanıcının
+   tespiti doğru çıktı — **emojiler daha motive ediciydi**. 27
+   rozeti 8 simgeye indirmek "Yılmaz" ile "Düzenli"yi aynı resme
+   çeviriyordu; kazanılan şeyin kendine özgülüğü kayboluyordu.
+   Rozet tutarlı olmak için değil, istenmek için var.
 
-   Basamak oransal: yedi üyeli "Sınav" grubunun beşi aynı altın
-   madalyonu alıyordu, kontak sayfasında görüldü ve düzeltildi.
-   Noktalar renk körlüğü için: renk tek ayırt edici olamaz.
+   İkinci hâl: **her rozete kendi çizimi ve kendi rengi.** Filiz
+   yeşil, alev turuncu, madalya kendi metali. Tutarlılığı biçim
+   değil ortak dil taşıyor — hepsi 24×24 kutuda, aynı yumuşak
+   disk üzerinde, aynı çizgi ağırlığıyla.
+
+   Kilitlide çizim AYNI kalıyor, renkler griye düşüyor ve halka
+   kesikli oluyor: öğrenci neyi kazanacağını görüyor, silueti
+   tanıdık olduğu için kazandığında "işte o" diyor.
 
    **Seviye avatarının çizimleri bu işte YOK** — K.4d onları
    zaten değiştiriyor, şimdi çizmek boşa emek olurdu.
