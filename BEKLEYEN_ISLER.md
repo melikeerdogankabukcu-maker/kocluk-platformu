@@ -415,7 +415,7 @@ o yüzden K.4c K.3'ün içine alındı.
 2. ✅ K.3 — hatırlatma (K.4c dahil)
 3. ✅ K.4a — rozet koşulları tek kaynağa
 4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
-5. ✅ K.4b — çizilmiş rozet seti
+5. **K.4b** — çizilmiş rozet ve seviye seti
 6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
 
 ### K.1 Koçun haftalık notu — ✅ 19 Aralık 2026
@@ -550,30 +550,19 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    var ve bu iş için yeter. **Telefon bildirimi ayrı bir iştir**:
    TWA'da web push, izin akışı ve bir gönderim altyapısı gerekiyor.
    Hangisi olduğu baştan ayrılmalı, çünkü maliyetleri aynı değil.
-3. ✅ **Çizilmiş rozet seti — 19 Aralık 2026.** Emoji üç sorunu
-   birden taşıyordu: her işletim sisteminde başka çiziliyor
-   (öğrencinin telefonundaki 🏋️ ile koçun ekranındaki aynı rozet
-   değil), markayla ilgisi yok, ve kilitliyi yalnız opaklık
-   anlatıyordu.
+3. **Rozet ve seviye görselleri — ÇİZİM DENENDİ, GERİ ALINDI.**
+   27 rozet elle SVG olarak çizildi ve kullanıcı emojileri tercih
+   etti: "eskiler daha gerçekçiydi". Emoji kaldı.
 
-   İlk hâl bunu bir SİSTEMLE çözmüştü: madalyon biçimi sabit,
-   içindeki simge grubu anlatıyor. Tutarlıydı ama kullanıcının
-   tespiti doğru çıktı — **emojiler daha motive ediciydi**. 27
-   rozeti 8 simgeye indirmek "Yılmaz" ile "Düzenli"yi aynı resme
-   çeviriyordu; kazanılan şeyin kendine özgülüğü kayboluyordu.
-   Rozet tutarlı olmak için değil, istenmek için var.
+   Kayıt olarak duruyor ki aynı yol ikinci kez denenmesin: emoji'nin
+   işletim sistemine göre değişmesi GERÇEK bir sorun ama kullanıcının
+   şikâyet ettiği bir sorun değildi, ve çözümü çizimin maliyetine
+   değmedi. Görsel zenginleşme istenirse yol emoji setini
+   genişletmek — her rozete ayrı ve daha anlatıcı bir emoji.
 
-   İkinci hâl: **her rozete kendi çizimi ve kendi rengi.** Filiz
-   yeşil, alev turuncu, madalya kendi metali. Tutarlılığı biçim
-   değil ortak dil taşıyor — hepsi 24×24 kutuda, aynı yumuşak
-   disk üzerinde, aynı çizgi ağırlığıyla.
-
-   Kilitlide çizim AYNI kalıyor, renkler griye düşüyor ve halka
-   kesikli oluyor: öğrenci neyi kazanacağını görüyor, silueti
-   tanıdık olduğu için kazandığında "işte o" diyor.
-
-   **Seviye avatarının çizimleri bu işte YOK** — K.4d onları
-   zaten değiştiriyor, şimdi çizmek boşa emek olurdu.
+   **Başarılarım ana sayfaya taşındı** (19 Aralık 2026): Gelişim
+   sayfasındaydı, oraya ancak netlerine bakmaya giden öğrenci
+   uğruyordu. Rozet en çok ihtiyaç duyulduğu anda görünmüyordu.
 4. **Canlı avatar (Forest / sanal bebek).** **En büyük kalem.**
    Öğrencinin çalışmasıyla büyüyen bir varlık: çizim seti (her durum
    için ayrı), durum makinesi, ve çalışılmayınca gerileme kuralı.
