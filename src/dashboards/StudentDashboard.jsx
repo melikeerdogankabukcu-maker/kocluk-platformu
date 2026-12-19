@@ -78,6 +78,14 @@ const OGRENCI_MODULLERI = [
   { id: "ozet",      ad: "Özet",                 simge: SIMGE.bugun,     sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-haftalik-not"] },
   { id: "plan",      ad: "Haftalık Planım",      simge: SIMGE.plan,      sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-plan"] },
   { id: "takvim",    ad: "Takvimim",             simge: SIMGE.takvim,    sayfa: "bugun",    sutun: "ana", hedefler: ["bolum-ders"] },
+  // Başarılar GELİŞİM sayfasındaydı; oraya ancak netlerine bakmaya
+  // giden öğrenci uğruyordu, yani rozet en çok ihtiyaç duyulan anda
+  // — her gün panele girildiğinde — görünmüyordu. Oyunlaştırmanın
+  // işe yaraması görünür olmasına bağlı.
+  //
+  // Yan sütunda: ana sütun günün işi (plan, takvim), rozet ona
+  // eşlik ediyor, önüne geçmiyor.
+  { id: "basarilar", ad: "Başarılarım",          simge: SIMGE.basari,    sayfa: "bugun",    sutun: "yan", hedefler: ["bolum-rozet", "bolum-seviye"] },
 
   { id: "test-ekle", ad: "Test Çözdüm",          simge: SIMGE.test,      sayfa: "calisma",  sutun: "ana", hedefler: ["bolum-test"] },
   { id: "kaynaklar", ad: "Koçlarım ve Program",  simge: SIMGE.baglanti,  sayfa: "calisma",  sutun: "yan",
@@ -89,7 +97,6 @@ const OGRENCI_MODULLERI = [
   // Konu takibi gelişim sayfasında: "müfredatın ne kadarı bitti"
   // sorusu, netler ve çalışma grafikleriyle aynı soruya bakıyor.
   { id: "konu-takibi", ad: "Konu Takibim",       simge: SIMGE.konu,      sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-konu-takibi"] },
-  { id: "basarilar", ad: "Başarılarım",          simge: SIMGE.basari,    sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-rozet"] },
 
   { id: "mesajlar",  ad: "Mesajlar",             simge: SIMGE.mesaj,     sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
   { id: "asistan",   ad: "Çalışma Asistanım",    simge: SIMGE.yapayZeka, sayfa: "iletisim", sutun: "yan" },

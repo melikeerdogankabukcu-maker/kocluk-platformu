@@ -552,9 +552,19 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    var ve bu iş için yeter. **Telefon bildirimi ayrı bir iştir**:
    TWA'da web push, izin akışı ve bir gönderim altyapısı gerekiyor.
    Hangisi olduğu baştan ayrılmalı, çünkü maliyetleri aynı değil.
-3. **Rozet ve seviye görselleri.** Bugünküler emoji; çizilmiş bir set
-   işin görsel yükünü tek başına taşır. Dış bağımlılık yok, en ucuz
-   kalem.
+3. **Rozet ve seviye görselleri — ÇİZİM DENENDİ, GERİ ALINDI.**
+   27 rozet elle SVG olarak çizildi ve kullanıcı emojileri tercih
+   etti: "eskiler daha gerçekçiydi". Emoji kaldı.
+
+   Kayıt olarak duruyor ki aynı yol ikinci kez denenmesin: emoji'nin
+   işletim sistemine göre değişmesi GERÇEK bir sorun ama kullanıcının
+   şikâyet ettiği bir sorun değildi, ve çözümü çizimin maliyetine
+   değmedi. Görsel zenginleşme istenirse yol emoji setini
+   genişletmek — her rozete ayrı ve daha anlatıcı bir emoji.
+
+   **Başarılarım ana sayfaya taşındı** (19 Aralık 2026): Gelişim
+   sayfasındaydı, oraya ancak netlerine bakmaya giden öğrenci
+   uğruyordu. Rozet en çok ihtiyaç duyulduğu anda görünmüyordu.
 4. **Canlı avatar (Forest / sanal bebek).** **En büyük kalem.**
    Öğrencinin çalışmasıyla büyüyen bir varlık: çizim seti (her durum
    için ayrı), durum makinesi, ve çalışılmayınca gerileme kuralı.
