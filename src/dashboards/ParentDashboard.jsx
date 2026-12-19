@@ -253,9 +253,10 @@ export default function ParentDashboard({ userId, userName }) {
                 {/* Çocuğun fotoğrafı ya da seçtiği avatar varsa genel aile
                     simgesi yerine o: veli panelinin kimi anlattığı ilk
                     bakışta belli olsun. */}
-                {(cocukProfil?.photo_url || cocukAvatari) ? (
+                {(cocukProfil?.photo_url || cocukAvatari?.simge) ? (
                   <OgrenciAvatari ad={child.full_name} fotoUrl={cocukProfil?.photo_url}
-                    simge={cocukAvatari}
+                    simge={cocukAvatari?.simge}
+                    uykuda={cocukAvatari?.uykuda}
                     boyut={64} kose={16} zemin="rgba(255,255,255,0.18)" yazi="#fff" />
                 ) : (
                   <div style={{
