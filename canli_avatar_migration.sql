@@ -67,12 +67,21 @@ BEGIN
     -- Yetkisi olmayan ÖĞRENCİ SESSİZCE ATLANIYOR, istek
     -- düşmüyor: koçun listesinde bağı yeni kopmuş bir öğrenci
     -- varsa bütün avatarlar kaybolmasın.
+    --
+    -- admin_mi() burada: platform yöneticisi her öğrenciyi
+    -- görüyor, `ogrenci_puan` ve `rozet_ilerlemesi` ile aynı
+    -- kural. Yöneticiyi dışarıda bırakmak, kendi panelinden
+    -- öğrenci listesine bakan admin'i avatarsız bırakırdı.
     CONTINUE WHEN NOT (
          kimlik = auth.uid()
       OR ogrencim_mi(kimlik)
       OR admin_mi()
-      OR EXISTS (SELECT 1 FROM family_links
-                  WHERE parent_id = auth.uid() AND student_id = kimlik)
+      -- `fl.` ŞART: `student_id` hem bu işlevin ÇIKTI SÜTUNU hem
+      -- family_links'in sütunu. Nitelenmeyince PL/pgSQL çıktı
+      -- değişkenini seçiyor ve göç 42702 ile düşüyor
+      -- ("column reference student_id is ambiguous").
+      OR EXISTS (SELECT 1 FROM family_links fl
+                  WHERE fl.parent_id = auth.uid() AND fl.student_id = kimlik)
     );
 
     RETURN QUERY
@@ -129,14 +138,21 @@ BEGIN
   gecen := gecen + 1;
 
   -- c) yetkisiz öğrenci SESSİZCE atlanıyor, istek düşmüyor
+  --
+  -- Bu adım ÖĞRENCİ gözünden yapılıyor, koç gözünden değil: koç
+  -- hesabı aynı zamanda ADMIN olabiliyor ve admin herkesi görüyor
+  -- (tasarım gereği). İlk hâl koç gözünden bakıyordu ve admin olan
+  -- bir koçta iki satır dönüp sınama "başarısız" diyordu — işlev
+  -- doğru çalışırken.
   IF yabanci IS NOT NULL THEN
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', ogr)::text, true);
     SELECT count(*) INTO n FROM ogrenci_avatarlari(ARRAY[ogr, yabanci]);
     IF n <> 1 THEN
       RAISE EXCEPTION 'SINAMA c: yetkisiz kayit atlanmadi (% satir)', n;
     END IF;
     gecen := gecen + 1;
 
-    -- yabancı tek başına istediğinde de boş dönüyor
+    -- yabancı, başkasının avatarını hiç okuyamıyor
     PERFORM set_config('request.jwt.claims', json_build_object('sub', yabanci)::text, true);
     SELECT count(*) INTO n FROM ogrenci_avatarlari(ARRAY[ogr]);
     IF n <> 0 THEN RAISE EXCEPTION 'SINAMA c2: yabanci avatari okuyabildi'; END IF;
