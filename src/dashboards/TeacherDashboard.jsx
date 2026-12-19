@@ -60,6 +60,7 @@ import { useGenisEkran } from "../hooks/useGenisEkran";
 import CalismaPlani from "../components/CalismaPlani";
 import HaftalikNotYaz from "../components/HaftalikNotYaz";
 import GeriKalanlar from "../components/GeriKalanlar";
+import HedefDenetimi from "../components/HedefDenetimi";
 import { useHaftalikPlanlar } from "../hooks/useHaftalikPlanlar";
 import { ogrencilerinBloklari, blokSayisi } from "../lib/planVerisi";
 import { GUN_KISA, DILIMLER, TURLER, ilerleme, sureMetni, saatAraligi, blokAltBilgi } from "../lib/calismaPlani";
@@ -79,6 +80,9 @@ const KOC_MODULLERI = [
   { id: "ozet",         ad: "Özet",                simge: SIMGE.bugun,      sayfa: "ogrenciler", sutun: "ana" },
   { id: "ogrenciler",   ad: "Öğrencilerim",        simge: SIMGE.ogrenciler, sayfa: "ogrenciler", sutun: "ana", hedefler: ["bolum-ogrenciler"] },
   { id: "baglantilar",  ad: "Bağlantılar",         simge: SIMGE.baglanti,   sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-baglanti"] },
+  // Hedef görselleri bir ÖĞRENCİ işi, planlama değil: öğrencinin
+  // ne koyduğuna bakmak, listesine bakmakla aynı sayfada olmalı.
+  { id: "hedef-denetimi", ad: "Hedef Görselleri",  simge: SIMGE.hedef,      sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-hedef-denetimi"] },
 
   { id: "plan",         ad: "Haftalık Planlar",    simge: SIMGE.plan,       sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-plan"] },
   { id: "takvim",       ad: "Takvim",              simge: SIMGE.takvim,     sayfa: "planlama",   sutun: "ana", hedefler: ["bolum-ders"] },
@@ -1192,6 +1196,9 @@ export default function TeacherDashboard({ userId, userName, role }) {
                   baslik="Konu Takip Çizelgesi" />
               : null },
         ]} />
+    </>),
+    "hedef-denetimi": (<>
+        <HedefDenetimi ogrenciler={students} color={c} />
     </>),
     "haftalik-not": (<>
         <HaftalikNotYaz userId={userId} students={students} color={c} />

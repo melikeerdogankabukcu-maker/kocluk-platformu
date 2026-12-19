@@ -87,6 +87,7 @@ export const SIMGE = {
 
   // Bölüm ve kart başlıkları
   basari:      "🏆",
+  hedef:       "🎯",
   grafik:      "📊",
   baglanti:    "🤝",
   veli:        "👪",

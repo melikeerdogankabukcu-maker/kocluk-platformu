@@ -42,7 +42,8 @@ Bağlantı da temizleniyor, yoksa arayüz olmayan bir fotoğrafı
 göstermeye çalışır ve kullanıcı dosyanın bozulduğunu sanır.
 
 İÇERİK DOSYALARINA DOKUNULMUYOR: soru sayfaları (sorular/), kitap
-kapakları (kitaplar/), kurum logoları (kurum/) ve profil
+kapakları (kitaplar/), kurum logoları (kurum/), hedef görselleri
+(.../hedef/...) ve profil
 fotoğrafları. Bunlar kanıt değil içerik; eskimiyorlar.
 
 ── KALDIĞI YERDEN DEVAM ──────────────────────────────────────────
@@ -278,6 +279,12 @@ def suresi_dolabilir_mi(yol):
     if yol.startswith(KALICI_ONEKLER):
         return False
     if "/profil/" in yol:          # profil fotoğrafı kişinin kendisi
+        return False
+    # Hedef görselleri öğrencinin kendi panosu, bir kanıt dosyası
+    # değil. Muaf tutulmasaydı pano üç ay sonra kendiliğinden
+    # boşalırdı -- hem de kimse sebebini anlamadan; öğrenci onu
+    # kendi silmemiş, koç kaldırmamış olurdu.
+    if "/hedef/" in yol:
         return False
     return True
 

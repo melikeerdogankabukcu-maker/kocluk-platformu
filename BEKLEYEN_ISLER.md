@@ -402,8 +402,9 @@ ikinci sürüm girdiğinde yalnız veri eklenecek, kod değişmeyecek.
 
 ## K. Yeni istekler — 19 Aralık 2026
 
-**19 Aralık 2026: dört maddenin de kararları verildi. K.1 ve K.3
-yapıldı.** Kalan ikisi sıraya kondu — aşağıdaki sıra gerekçesiyle
+**19 Aralık 2026: dört maddenin de kararları verildi. K.1, K.3, K.4a
+ve K.2 yapıldı; geriye oyunlaştırmanın görsel yarısı kaldı.**
+Sıra — aşağıdaki sıra gerekçesiyle
 birlikte yazılı.
 
 **Sıra ve gerekçesi.** K.3 ile K.4'ün "günlük/haftalık hatırlatma"
@@ -414,7 +415,7 @@ o yüzden K.4c K.3'ün içine alındı.
 1. ✅ K.1 — haftalık not
 2. ✅ K.3 — hatırlatma (K.4c dahil)
 3. ✅ K.4a — rozet koşulları tek kaynağa
-4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
+4. ✅ K.2 — hedef görselleri (depo bakımıyla birlikte)
 5. **K.4b** — çizilmiş rozet ve seviye seti
 6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
 
@@ -451,38 +452,39 @@ Verilen kararlar:
 Bildirim öğrenciye ve velisine düşüyor; güncellemede yalnız metin
 değiştiyse gidiyor (bir harf düzeltmesi ikinci bildirim atmasın).
 
-### K.2 Öğrencinin hedef görselleri
+### K.2 Öğrencinin hedef görselleri — ✅ 19 Aralık 2026
 
-Öğrenci hedefini temsil eden görseller yükler; uygulama açılışında
-değişerek karşısına çıkar.
+Öğrenci hedefini temsil eden görselleri **Profilim → Hedef Panom**'dan
+ekliyor; Bugün sayfasında sınav hedefinin hemen altında **değişen bir
+şerit** olarak çıkıyorlar. Biri hedefin sayısı (sıralama, puan), öteki
+yüzü — rakam tek başına kimseyi sabah altıda kaldırmıyor.
 
-⚠ **Üç ay kuralıyla çakışıyor.** I.1'deki saklama süresi 90 günden
-eski fotoğrafları siliyor ve yalnız `sorular/`, `kitaplar/`,
-`kurum/` ve profil fotoğraflarını ayrı tutuyor. Hedef görselleri o
-listeye **eklenmezse öğrencinin hedef panosu üç ay sonra kendiliğinden
-boşalır** — hem de kimse sebebini anlamadan. Bu madde yazılırken
-`araclar/depo_bakim.py` ve ileride yazılacak cron rotası birlikte
-güncellenmeli.
+Her açılışta **sıradaki** görsel geliyor, rastgele değil: rastgele
+seçim aynı görseli üst üste verebiliyor ve "hep aynısı çıkıyor"
+şikâyetine dönüşüyor.
 
-Kota da hatırlanmalı: 24 Kasım'da depo dolduğu için proje bütün
-servisleriyle kısıtlanmıştı. Yükleme öncesi küçültme (1600 px /
-JPEG 0.8) zaten istemcide var; buna ek olarak **öğrenci başına adet
-sınırı** konmalı.
+**Üç ay kuralı çözüldü.** `araclar/depo_bakim.py` muaf listesine
+`/hedef/` eklendi ve sınandı. Eklenmeseydi pano üç ay sonra
+kendiliğinden boşalırdı — öğrenci silmemiş, koç kaldırmamış olurdu.
 
-**Kararlar verildi (19 Aralık 2026):**
+**Denetim.** Yüklenen her görsel koça **küçültülmüş hâliyle** bildirim
+olarak düşüyor (256 piksellik ayrı bir dosya; zil listesinde 1600
+piksellik görsel indirmek mobilde israf). Koç panelinde Öğrenciler
+sayfasında bir denetim kartı var. Kaldırma yetkisi koç, kurum
+yöneticisi ve admin'de.
 
-- **Bugün sayfasında değişen bir şerit.** Tam ekran karşılama değil.
-  Gerekçe: her açılışta önüne çıkan tam ekran, üçüncü günde
-  kapatılmayı öğretir ve hedef görseli motive etmek yerine aşılacak
-  bir engele dönüşür. Şerit her açılışta sıradakini gösteriyor,
-  yani hedef yine karşılıyor ama yolu kesmiyor.
-- **Kaldırma yetkisi: koç, kurum yöneticisi, admin.** Öğrenci
-  yükler, silebilir; kaldırma yetkisi bu üçünde.
-- **Yüklenen görsel koça BİLDİRİM olarak düşüyor**, küçültülmüş
-  hâliyle. Denetimin çalışması buna bağlı: koçun "acaba bir şey
-  yüklendi mi" diye bakması gerekmiyor, yüklenen şey karşısına
-  geliyor. Küçük boy iki işi birden yapıyor — zil listesinde yer
-  kaplamıyor ve koç tam boy açmadan karar verebiliyor.
+**Kaldırma silme değil:** satır duruyor, kim/ne zaman/neden
+damgalanıyor ve öğrenci kendi panosunda sebebi görüyor. Reşit olmayan
+kullanıcıların içeriği üzerinde yapılan bir denetim işleminin izsiz
+olması olmaz.
+
+Sınırlar veritabanında da var, yalnız arayüzde değil: öğrenci başına
+**8 görsel** (tetikleyici) ve yol kısıtı `{öğrenci}/hedef/%`. Depo
+kotası 24 Kasım'da dolup proje bütün servisleriyle kısıtlanmıştı.
+
+Depo politikası için yeni bir yükleme/okuma kuralı gerekmedi; eksik
+tek rol kurum yöneticisiydi, onun için var olan politikaya
+dokunmadan **ayrı ve dar** bir okuma politikası eklendi.
 
 ### K.3 Yapılmayan hedefler için geri bildirim — ✅ 19 Aralık 2026
 

@@ -48,6 +48,8 @@ import HesabiSil from "../components/HesabiSil";
 import HaftaninSozu from "../components/HaftaninSozu";
 import HaftalikNot from "../components/HaftalikNot";
 import Hatirlatma from "../components/Hatirlatma";
+import HedefSeridi from "../components/HedefSeridi";
+import HedefPanosu from "../components/HedefPanosu";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
@@ -95,7 +97,7 @@ const OGRENCI_MODULLERI = [
   // Profil tek başına bir sayfa: yanına koyacak ikinci bir şey yok
   // ve hesap silme burada. Başka bir sayfanın altına sıkıştırılsaydı
   // kullanıcı kendi bilgilerini alakasız bir yerde arardı.
-  { id: "profil",    ad: "Profilim",             simge: SIMGE.profil,    sayfa: "profil",   sutun: "ana" },
+  { id: "profil",    ad: "Profilim",             simge: SIMGE.profil,    sayfa: "profil",   sutun: "ana", hedefler: ["bolum-hedef-panosu"] },
 ];
 
 export default function StudentDashboard({ userId, userName }) {
@@ -792,6 +794,13 @@ export default function StudentDashboard({ userId, userName }) {
                   İkisi de birer şerit ama biri sabit bir listeden
                   geliyor, öteki koçun o öğrenciye yazdığı söz; sıra
                   buna göre. Koç bu hafta yazmadıysa hiç çıkmıyor. */}
+              {/* Hedef görseli — sınav hedefinin hemen altında.
+                  Biri hedefin SAYISI (sıralama, puan), öteki YÜZÜ.
+                  Arka arkaya durmaları bilerek: rakam tek başına
+                  kimseyi sabah altıda kaldırmıyor.
+                  Görsel yoksa şerit hiç çizilmiyor. */}
+              <HedefSeridi studentId={userId} color={c} />
+
               {/* Gecikmiş işler için günde bir kez sakin hatırlatma.
                   ÖZET içeriğinde duruyor çünkü öğrencinin panele
                   girdiğinde ilk gördüğü sayfa bu; kendisi sabit
@@ -1568,6 +1577,11 @@ export default function StudentDashboard({ userId, userName }) {
                   riski. */}
               {!showProfileForm && <HesabiSil />}
         </Card>
+
+        {/* Hedef panosu profilde: "benimle ilgili şeyler" burada
+            aranıyor, ve görselleri yönetmek günlük bir iş değil.
+            Günlük olan şerit, o Bugün sayfasında. */}
+        <HedefPanosu studentId={userId} color={c} />
     </>),
   };
 
