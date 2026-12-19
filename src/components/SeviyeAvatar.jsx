@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import {
-  seviyeHesapla, avatarDurumu, AVATAR_TURLERI, XP_ETIKET,
+  seviyeHesapla, avatarDurumu, AVATAR_TURLERI, XP_ETIKET, uykudaMi, UYKU_GUNU,
 } from "../lib/gamification";
 import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
@@ -16,16 +16,21 @@ export default function SeviyeAvatar({ studentId, color: c, salt = false, baslik
   const [etkin, setEtkin]       = useState(true);
   const [secimAcik, setSecim]   = useState(false);
   const [kirilimAcik, setKirilim] = useState(false);
+  const [uyku, setUyku]         = useState(false);
 
   const yukle = useCallback(async () => {
     if (!studentId) return;
-    const [{ data: p, error: pHata }, { data: prof }] = await Promise.all([
+    const [{ data: p, error: pHata }, { data: prof }, { data: canli }] = await Promise.all([
       supabase.rpc("ogrenci_puan", { p_user: studentId }),
       supabase.from("student_profiles").select("avatar_tur").eq("id", studentId).maybeSingle(),
+      // Son hareket yalnız buradan geliyor; göç çalışmadıysa hata
+      // yutuluyor ve uyku göstergesi hiç çıkmıyor.
+      supabase.rpc("ogrenci_avatarlari", { p_idler: [studentId] }),
     ]);
     if (pHata) { setEtkin(false); return; }
     setPuan(p);
     if (prof?.avatar_tur) setAvatar(prof.avatar_tur);
+    setUyku(uykudaMi(canli?.[0]?.son_hareket));
   }, [studentId]);
 
   useEffect(() => { yukle(); }, [yukle]);
@@ -38,8 +43,11 @@ export default function SeviyeAvatar({ studentId, color: c, salt = false, baslik
   const avatarSec = async (tur) => {
     setAvatar(tur);
     setSecim(false);
+    // Damga da atılıyor: öğrenci avatarını buradan seçtiyse bir
+    // kerelik seçim penceresinin bir daha çıkması anlamsız.
     const { error } = await supabase.from("student_profiles")
-      .update({ avatar_tur: tur }).eq("id", studentId);
+      .update({ avatar_tur: tur, avatar_secildi_at: new Date().toISOString() })
+      .eq("id", studentId);
     if (error) alert("Avatar kaydedilemedi: " + error.message);
   };
 
@@ -64,14 +72,31 @@ export default function SeviyeAvatar({ studentId, color: c, salt = false, baslik
             alignItems: "center", justifyContent: "center",
             cursor: salt ? "default" : "pointer",
           }}>
-          <span style={{ fontSize: 30, lineHeight: 1 }}>{a.asama.emoji}</span>
+          {/* Uykuda: AŞAMA aynı, yalnız solgun. Seviye düşmüyor —
+              kazanılmış emek geri alınmıyor (kullanıcının kararı).
+              Gerçek gerileme reddedildi: 18 yaş altı kullanıcıda
+              ceza hissi bırakma sebebi olur. */}
+          <span style={{
+            fontSize: 30, lineHeight: 1,
+            filter: uyku ? "grayscale(1)" : "none",
+            opacity: uyku ? 0.6 : 1,
+          }}>{a.asama.emoji}</span>
           <span style={{ fontSize: 8.5, color: c.text, fontWeight: 700, marginTop: 2 }}>
-            {a.asama.ad}
+            {uyku ? "uyuyor" : a.asama.ad}
           </span>
         </div>
 
         {/* Seviye + XP çubuğu */}
         <div style={{ flex: 1, minWidth: 0 }}>
+          {uyku && (
+            <div style={{
+              fontSize: 11, color: "#854F0B", background: "#FFF7E6",
+              padding: "5px 9px", borderRadius: 9, marginBottom: 7,
+              lineHeight: 1.45,
+            }}>
+              {UYKU_GUNU} gündür hareket yok — bir görev tamamla, uyansın.
+            </div>
+          )}
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
             <span style={{ fontSize: 16, fontWeight: 800, color: "#222" }}>
               Seviye {s.seviye}

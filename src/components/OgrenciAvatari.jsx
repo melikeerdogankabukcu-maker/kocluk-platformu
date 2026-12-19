@@ -18,7 +18,7 @@ export const basHarfler = (ad = "") =>
 
 export default function OgrenciAvatari({
   ad, fotoUrl, simge, boyut = 36, kose = 10,
-  zemin = "#eee", yazi = "#555", yaziBoyut,
+  zemin = "#eee", yazi = "#555", yaziBoyut, uykuda = false,
 }) {
   const harfler = (
     <span style={{
@@ -31,8 +31,18 @@ export default function OgrenciAvatari({
   // Fotoğraf önce geliyor çünkü yüklemek bilinçli ve daha kişisel bir
   // tercih; simgeyi fotoğrafın üstüne koymak, kullanıcının yüklediği
   // şeyi görünmez kılardı.
+  // ── UYKUDA (K.4d) ─────────────────────────────────────────
+  // Bir hafta hareket yoksa varlık solgun görünüyor. AŞAMA aynı:
+  // seviye düşmüyor, yalnız "seni bekliyor" diyor. Ceza değil
+  // hatırlatma — gri tonlama bunu renk değiştirmeden anlatıyor.
   const icerik = simge
-    ? <span style={{ fontSize: Math.round(boyut * 0.52), lineHeight: 1 }}>{simge}</span>
+    ? (
+      <span style={{
+        fontSize: Math.round(boyut * 0.52), lineHeight: 1,
+        filter: uykuda ? "grayscale(1)" : "none",
+        opacity: uykuda ? 0.65 : 1,
+      }}>{simge}</span>
+    )
     : harfler;
 
   return (
