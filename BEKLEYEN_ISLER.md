@@ -416,7 +416,7 @@ o yüzden K.4c K.3'ün içine alındı.
 3. ✅ K.4a — rozet koşulları tek kaynağa
 4. **K.2** — hedef görselleri (depo bakımıyla birlikte)
 5. **K.4b** — çizilmiş rozet ve seviye seti
-6. **K.4d** — canlı avatar; görsel dili 4b'den geliyor, en sonda
+6. ✅ K.4d — canlı avatar
 
 ### K.1 Koçun haftalık notu — ✅ 19 Aralık 2026
 
@@ -563,27 +563,35 @@ Dört parça, ayrı ayrı yapılabilir — birlikte yapılması şart değil:
    **Başarılarım ana sayfaya taşındı** (19 Aralık 2026): Gelişim
    sayfasındaydı, oraya ancak netlerine bakmaya giden öğrenci
    uğruyordu. Rozet en çok ihtiyaç duyulduğu anda görünmüyordu.
-4. **Canlı avatar (Forest / sanal bebek).** **En büyük kalem.**
-   Öğrencinin çalışmasıyla büyüyen bir varlık: çizim seti (her durum
-   için ayrı), durum makinesi, ve çalışılmayınca gerileme kuralı.
-   Gerileme hassas — ceza gibi hissettirirse uygulamayı bırakma
-   sebebi olur, hiç gerilemezse de anlamını yitirir.
+4. ✅ **Canlı avatar — 19 Aralık 2026.** Öğrencinin seçtiği varlık
+   seviyesiyle büyüyor ve artık HER YERDE onun avatarı: kendi
+   panelinde, koçun listesinde, veli panelinde. Daha önce iki ayrı
+   şey vardı — kimlik simgesi (10 sabit emoji) ve seviye yaratığı;
+   canlı avatar simgenin yerine geçti.
 
-**Karar verildi (19 Aralık 2026): canlı avatar seçili simgenin
-YERİNE geçiyor.** Yan yana duran iki avatar, hangisinin "o" olduğunu
-belirsiz bırakırdı.
+   **Solar ama geri döner** (kullanıcının kararı): bir hafta hareket
+   yoksa varlık uykuya geçiyor — aynı aşama, solgun görünüm, "bir
+   görev tamamla, uyansın" notu. **Seviye düşmüyor**; kazanılmış
+   emek geri alınmıyor. Gerçek gerileme (Tamagotchi) reddedildi:
+   18 yaş altı kullanıcıda ceza hissi bırakma sebebi olur.
 
-**Geçiş kararı (19 Aralık 2026): herkese bir kez yeniden
-seçtirilecek.** Mevcut simgeyi canlı avatarın türüne çevirmek
-seçenek sayısı kadar çizim seti gerektirirdi; yeniden seçtirmek
-çizim yükünü seçilen birkaç türle sınırlı tutuyor.
+   Tür sayısı 3'ten 7'ye çıktı — avatar artık her yerde görünen
+   kimlik olduğu için üç seçenekte herkes birbirine benziyordu.
+   Yeni türler de emoji; çizim üretmenin maliyeti seçenek sayısıyla
+   çarpılırdı.
 
-Bundan çıkan iş: **bir kerelik seçim ekranı**. Panele giren öğrenci
-avatarı kaybolmuş olarak bulmamalı — seçim yapılana kadar eski simge
-durmalı ve seçim bir kez istenmeli, her açılışta değil. Seçimin
-yapılıp yapılmadığı kullanıcı kaydında tutulacak; `localStorage`
-yetmez, öğrenci başka bir cihazdan girince seçim ekranı yine
-karşısına çıkardı.
+   **Bir kerelik seçim** `student_profiles.avatar_secildi_at`
+   damgasıyla: localStorage yetmezdi, öğrenci başka cihazdan
+   girince ekran yine çıkardı. Pencere panelin ÜSTÜNDE açılıyor —
+   seçim yapılana kadar eski avatar yerinde, öğrenci onu kaybolmuş
+   bulmuyor. "Sonra seçerim" damgayı atmıyor; zorunlu olsaydı
+   acelesi olan rastgele birini seçerdi.
+
+   Koç listesi için `ogrenci_avatarlari` toplu RPC'si: onlarca
+   öğrenci için ayrı ayrı sormak onlarca tur demekti. XP formülü
+   orada YENİDEN YAZILMIYOR, `ogrenci_puan` çağrılıyor — kopyalansa
+   koç listesindeki seviyeyle öğrencinin kendi panelindeki seviye
+   ayrışırdı.
 
 ---
 

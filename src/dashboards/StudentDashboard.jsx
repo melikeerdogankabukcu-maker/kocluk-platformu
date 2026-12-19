@@ -48,6 +48,8 @@ import HesabiSil from "../components/HesabiSil";
 import HaftaninSozu from "../components/HaftaninSozu";
 import HaftalikNot from "../components/HaftalikNot";
 import Hatirlatma from "../components/Hatirlatma";
+import AvatarSecimi from "../components/AvatarSecimi";
+import useAvatarlar from "../hooks/useAvatarlar";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
 import SoruBankasi from "../components/SoruBankasi";
@@ -109,7 +111,16 @@ export default function StudentDashboard({ userId, userName }) {
   // Renk kullanıcının seçiminden geliyor; seçim yoksa rolün
   // varsayılan paleti (bkz. lib/theme.js, paletCoz).
   const { palet: c, tercih: gorunumTercihi, kaydet: tercihKaydet } = useTercih("student");
-  const avatarSimgem = avatarSimgesi(gorunumTercihi.avatar);
+  // ── CANLI AVATAR (K.4d) ──────────────────────────────────
+  // Öğrencinin avatarı artık seviyesiyle büyüyen varlığın o anki
+  // aşaması; `useAvatarlar` sunucudan seviye ve son hareketle
+  // birlikte getiriyor. Eski sabit simge YEDEK: göç
+  // çalıştırılmadıysa kanca ona düşüyor ve panel avatarsız
+  // kalmıyor.
+  const canliAvatarim = useAvatarlar([userId])[userId];
+  const avatarSimgem = canliAvatarim?.simge ?? avatarSimgesi(gorunumTercihi.avatar);
+  const avatarUykuda = canliAvatarim?.uykuda ?? false;
+  const [avatarSecimiKapali, setAvatarSecimiKapali] = useState(false);
   const { sinavTurleri, examSubjectsOf, topicsOf, dersinTuru } = useTopics();
 
   const [tasks,        setTasks]        = useState([]);
@@ -805,6 +816,20 @@ export default function StudentDashboard({ userId, userName }) {
                   konumlu bir pencere, yerleşimi etkilemiyor. */}
               <Hatirlatma studentId={userId} gorevler={tasks} profil={profile} color={c} />
 
+              {/* Bir kerelik avatar seçimi. Panelin ÜSTÜNDE açılıyor,
+                  panel çizilmeye devam ediyor: seçim yapılana kadar
+                  eski avatar yerinde duruyor, öğrenci onu kaybolmuş
+                  bulmuyor. "Sonra seçerim" damgayı atmıyor. */}
+              {profile && !profile.avatar_secildi_at && !avatarSecimiKapali && (
+                <AvatarSecimi
+                  studentId={userId}
+                  mevcut={profile.avatar_tur ?? "agac"}
+                  color={c}
+                  onBitti={() => { setAvatarSecimiKapali(true); loadAll(); }}
+                  onSonra={() => setAvatarSecimiKapali(true)}
+                />
+              )}
+
               <div id="bolum-haftalik-not">
                 <HaftalikNot studentId={userId} color={c} />
               </div>
@@ -1338,7 +1363,7 @@ export default function StudentDashboard({ userId, userName }) {
                       cursor: "pointer", padding: "14px 16px", borderRadius: 14,
                       background: c.light, border: `1px solid ${c.mid}22`,
                     }}>
-                      <OgrenciAvatari ad={userName} fotoUrl={profile.photo_url} simge={avatarSimgem}
+                      <OgrenciAvatari ad={userName} fotoUrl={profile.photo_url} simge={avatarSimgem} uykuda={avatarUykuda}
                         boyut={54} kose={16} zemin={c.bg} yazi="#fff" yaziBoyut={20} />
                       {/* İsim + eğitim bilgileri */}
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1673,7 +1698,7 @@ export default function StudentDashboard({ userId, userName }) {
                   {/* Fotoğraf varsa daire onu gösteriyor; yoksa eskisi gibi
                       baş harfler (ya da profil hiç yoksa 👤). */}
                   {profile?.photo_url ? (
-                    <OgrenciAvatari ad={userName} fotoUrl={profile.photo_url} simge={avatarSimgem}
+                    <OgrenciAvatari ad={userName} fotoUrl={profile.photo_url} simge={avatarSimgem} uykuda={avatarUykuda}
                       boyut={54} kose={16} zemin="rgba(255,255,255,0.18)" yazi="#fff" />
                   ) : (
                     <div style={{

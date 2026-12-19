@@ -626,7 +626,8 @@ export default function TeacherDashboard({ userId, userName, role }) {
                         padding: "10px 0", cursor: "pointer",
                       }}>
                         <OgrenciAvatari ad={s.full_name} fotoUrl={profileMap[s.id]?.photo_url}
-                          simge={ogrenciAvatarlari[s.id]}
+                          simge={ogrenciAvatarlari[s.id]?.simge}
+                          uykuda={ogrenciAvatarlari[s.id]?.uykuda}
                           boyut={36} kose={10} zemin={c.light} yazi={c.text} yaziBoyut={12} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>

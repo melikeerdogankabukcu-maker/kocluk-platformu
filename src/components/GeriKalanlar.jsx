@@ -63,7 +63,8 @@ export default function GeriKalanlar({ ogrenciler = [], gorevler = [], avatarlar
           >
             <OgrenciAvatari
               ad={ogrenci.full_name}
-              simge={avatarlar[ogrenci.id]}
+              simge={avatarlar[ogrenci.id]?.simge}
+              uykuda={avatarlar[ogrenci.id]?.uykuda}
               boyut={32} kose={10}
               zemin={c.light} yazi={c.text}
             />
