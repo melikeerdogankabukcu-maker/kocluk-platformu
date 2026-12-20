@@ -7,6 +7,7 @@
 // Bir satırın anahtarı "hafta-günIndex-satırIndex" biçimindedir (ör. "2-0-1");
 // tamamlama kayıtları bu anahtarla tutulur.
 import { sureDakika } from "./programAktar";
+import { LGS_YILLIK } from "./lgsYillikProgram";
 
 export const STUDY_PROGRAMS = {
     "yogun": {
@@ -1391,7 +1392,8 @@ export const STUDY_PROGRAMS = {
           ]
         }
       ]
-    }
+    },
+    "lgs_yillik": LGS_YILLIK
   };
 
 export const programListesi = () => Object.values(STUDY_PROGRAMS);
