@@ -59,6 +59,30 @@ function hataMesaji(error) {
   return metin;
 }
 
+// Doğrulama bağlantısından gelen hatayı adresin parça bölümünden
+// okur ve adresi temizler. Hata yoksa boş metin döner.
+function baglantiHatasi() {
+  if (typeof window === "undefined") return "";
+  const ham = window.location.hash?.slice(1) ?? "";
+  if (!ham.includes("error")) return "";
+
+  const p = new URLSearchParams(ham);
+  const kod = p.get("error_code") ?? "";
+  const aciklama = p.get("error_description") ?? "";
+
+  // Adres temizleniyor: yenileyen kullanıcı aynı hatayı bir daha
+  // görmesin. replaceState geçmişe kayıt eklemiyor.
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
+  // En sık ikisi Türkçeleştiriliyor; tanınmayan hata ham hâliyle
+  // gösteriliyor — yutmak sebebi bulunamaz kılardı.
+  if (kod === "otp_expired")
+    return "Doğrulama bağlantısının süresi dolmuş. Tekrar kayıt olmayı deneyin ya da koçunuzla iletişime geçin.";
+  if (kod === "access_denied")
+    return "Doğrulama bağlantısı geçersiz. Bağlantı daha önce kullanılmış olabilir; doğrudan giriş yapmayı deneyin.";
+  return aciklama.replace(/\+/g, " ") || "Doğrulama bağlantısı çalışmadı.";
+}
+
 export default function Auth({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
   // Tanıtım yalnız İLK açılışta kendiliğinden geliyor. Sonraki her
@@ -81,7 +105,17 @@ export default function Auth({ onLogin }) {
   // kaydı kayıt tetikleyicisi atıyor (kvkk_onay_migration.sql) —
   // burada tutulan değer yalnızca formu kilitliyor.
   const [kvkkOnay, setKvkkOnay] = useState(false);
-  const [error, setError] = useState("");
+  // ── BAĞLANTI HATASI ADRESTE GELİYOR ───────────────────────
+  // Süresi geçmiş ya da ikinci kez tıklanmış doğrulama bağlantısı
+  // uygulamayı `#error=...&error_description=...` ile açıyor.
+  // Okunmazsa kullanıcı sıradan giriş ekranı görüyor ve "tıkladım,
+  // hiçbir şey olmadı" diyor.
+  //
+  // Mount'ta BİR KEZ okunuyor (useState'in tembel başlangıcı):
+  // adres okumak yan etki değil, ama her çizimde yapmanın anlamı
+  // da yok. Adres hemen temizleniyor ki yenilemede hata tekrar
+  // çıkmasın.
+  const [error, setError] = useState(() => baglantiHatasi());
   const [bilgi, setBilgi] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -133,6 +167,21 @@ export default function Auth({ onLogin }) {
         email,
         password,
         options: {
+          // ── DOĞRULAMA BAĞLANTISI NEREYE DÜŞÜYOR ──────────────
+          // Verilmezse Supabase projenin "Site URL"ine düşürüyor;
+          // o değer yanlışsa (ör. localhost) kullanıcı tıkladığında
+          // hiçbir yere varmıyor ve sebebini anlamıyor. Burada
+          // AÇIKÇA yazılıyor.
+          //
+          // Adresin Supabase'deki izinli yönlendirme listesinde de
+          // bulunması gerekiyor, yoksa bağlantı Site URL'ine
+          // düşürülür (bkz. EPOSTA_ONAYI.md).
+          //
+          // Kök adres yeterli: supabase-js oturum belirtecini
+          // adresteki parçadan kendisi alıyor (detectSessionInUrl
+          // varsayılan olarak açık) ve kullanıcı giriş yapmış
+          // hâlde paneline düşüyor.
+          emailRedirectTo: window.location.origin,
           data: {
             full_name: fullName.trim(),
             role,
