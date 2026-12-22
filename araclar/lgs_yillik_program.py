@@ -386,6 +386,10 @@ def hafta(n):
 
 PROGRAM = {
   "id": "lgs_yillik",
+  # Düzey etiketi (L.2). program_duzeyi_migration.sql veritabanındaki
+  # satıra aynı değerleri yazıyor; burası koddaki yedek için.
+  "sinavlar": ["LGS"],
+  "siniflar": ["8"],
   "title": "🎯 LGS Yıllık Program",
   "subtitle": "8. Sınıf · 2026-2027 · 39 Hafta",
   "description": ("14 Eylül 2026'dan 13 Haziran 2027 LGS'ye kadar okul müfredatıyla paralel giden "

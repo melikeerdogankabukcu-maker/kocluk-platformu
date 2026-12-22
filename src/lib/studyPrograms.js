@@ -12,6 +12,10 @@ import { LGS_YILLIK } from "./lgsYillikProgram";
 export const STUDY_PROGRAMS = {
     "yogun": {
       "id": "yogun",
+      // Düzey etiketi: program_duzeyi_migration.sql'deki değerlerin
+      // aynısı. Tablo okunamazsa yedek de süzülebilsin.
+      "sinavlar": ["TYT", "AYT"],
+      "siniflar": null,
       "title": "⚡ Yoğun Atılım",
       "subtitle": "4 Haftalık Sprint Programı",
       "description": "Sınava az zamanı olan veya hızlı net artırmak isteyen öğrenciler için. Sadece ÖSYM'nin en çok sorduğu konulara odaklanır.",
@@ -548,6 +552,8 @@ export const STUDY_PROGRAMS = {
     },
     "dengeli": {
       "id": "dengeli",
+      "sinavlar": ["TYT", "AYT"],
+      "siniflar": null,
       "title": "🌊 Dengeli Derinlik",
       "subtitle": "8 Haftalık Tam Kapsam Programı",
       "description": "Her konuya yeterli süre ayırmak isteyen, sağlam temel oluşturmak isteyen öğrenciler için. Konu bağlantısını öne çıkarır.",

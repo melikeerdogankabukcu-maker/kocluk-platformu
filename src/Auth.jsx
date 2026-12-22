@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
+import { sinifinVarsayilanSinavi } from "./lib/ogrenciSinavi";
 import { GIZLILIK_YOLU } from "./lib/gizlilik";
 import MekappIsareti, { MekappYazisi } from "./components/MekappIsareti";
 import { COLORS as PALET } from "./lib/theme";
@@ -105,6 +106,19 @@ export default function Auth({ onLogin }) {
   // kaydı kayıt tetikleyicisi atıyor (kvkk_onay_migration.sql) —
   // burada tutulan değer yalnızca formu kilitliyor.
   const [kvkkOnay, setKvkkOnay] = useState(false);
+
+  // ── SINIF VE HEDEF SINAV (kayıt anında) ─────────────────────
+  // Düzey süzmesi bu iki alana dayanıyor. Koçlu öğrencide koç
+  // girebiliyor; KOÇSUZ öğrencide girecek kimse yok ve profili boş
+  // kaldığı için süzme kendini kapatıyor — altı müfredatın, on üç
+  // programın hepsini görüyor. Bu yüzden sınıf burada ve zorunlu.
+  const [sinif, setSinif] = useState("");
+  // Boş = "sınıftan türet". Öğrenci açılır listeden değiştirirse
+  // kendi seçimi yazılıyor ve sınıf değişse bile korunuyor; durum
+  // olarak tutmak, etkide senkron setState'ten (cascading render)
+  // kaçınmanın da yolu.
+  const [hedefSinav, setHedefSinav] = useState("");
+  const hedefSinavDegeri = hedefSinav || sinifinVarsayilanSinavi(sinif);
   // ── BAĞLANTI HATASI ADRESTE GELİYOR ───────────────────────
   // Süresi geçmiş ya da ikinci kez tıklanmış doğrulama bağlantısı
   // uygulamayı `#error=...&error_description=...` ile açıyor.
@@ -145,6 +159,13 @@ export default function Auth({ onLogin }) {
   };
 
   const handleSubmit = async () => {
+    // Sınıf ZORUNLU: atlanabilir olsaydı çoğu öğrenci geçerdi ve
+    // koçsuz öğrenci için süzme yine ölü kalırdı. Veli ve öğretmen
+    // kaydında sorulmuyor.
+    if (!isLogin && role === "student" && !sinif) {
+      setError("Devam etmek için sınıfınızı seçin.");
+      return;
+    }
     if (!isLogin && !kvkkOnay) {
       setError("Devam etmek için Gizlilik Politikası ve KVKK Aydınlatma Metni'ni onaylayın.");
       return;
@@ -187,6 +208,11 @@ export default function Auth({ onLogin }) {
             role,
             // Tetikleyici yalnızca veli kaydında okuyor
             ogrenci_email: role === "parent" ? ogrenciEmail.trim() : "",
+            // Tetikleyici bunları İZİNLİ LİSTEYE karşı doğruluyor
+            // (kayitta_duzey_migration.sql): üst veri istemci
+            // denetiminde ve buraya yazılan her şey doğru sanılamaz.
+            sinif:       role === "student" ? sinif : "",
+            hedef_sinav: role === "student" ? hedefSinavDegeri : "",
             // Tetikleyici bunu DOĞRULUYOR: 'true' değilse damga atılmıyor
             // ve kullanıcı ilk girişte onay kapısına düşüyor.
             kvkk_onay: kvkkOnay ? "true" : "false",
@@ -293,6 +319,50 @@ export default function Auth({ onLogin }) {
                 Öğretmen hesapları <b>yönetici onayıyla</b> açılır. Onaylanana
                 kadar giriş yapamazsınız; onaylandığınızda doğrudan öğretmen
                 paneline düşersiniz.
+              </div>
+            )}
+
+            {/* Sınıf ZORUNLU, hedef sınav sınıftan ön doldurulmuş.
+                Düzey süzmesi (içerik ve hazır program) bu ikisine
+                dayanıyor ve koçsuz öğrencide başka girecek kimse yok. */}
+            {role === "student" && (
+              <div style={{ marginTop: 12 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#555", display: "block", marginBottom: 6 }}>
+                  Sınıfınız <span style={{ color: "#A32D2D" }}>*</span>
+                </label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <select
+                    value={sinif}
+                    onChange={e => { setSinif(e.target.value); setError(""); }}
+                    style={{
+                      flex: 1, minWidth: 0, padding: "10px 12px", borderRadius: 10, fontSize: 14,
+                      border: "1.5px solid #f0ede8", outline: "none", boxSizing: "border-box",
+                      background: "#fff", color: sinif ? "#222" : "#aaa", fontFamily: "inherit",
+                    }}>
+                    <option value="">Sınıf seçin...</option>
+                    {["5", "6", "7", "8", "9", "10", "11", "12", "Mezun"].map(g => (
+                      <option key={g} value={g}>{g === "Mezun" ? "Mezun" : `${g}. Sınıf`}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={hedefSinavDegeri}
+                    onChange={e => setHedefSinav(e.target.value)}
+                    style={{
+                      flex: 1, minWidth: 0, padding: "10px 12px", borderRadius: 10, fontSize: 14,
+                      border: "1.5px solid #f0ede8", outline: "none", boxSizing: "border-box",
+                      background: "#fff", color: hedefSinavDegeri ? "#222" : "#aaa", fontFamily: "inherit",
+                    }}>
+                    <option value="">Hedef sınav...</option>
+                    {["TYT", "AYT", "YKS", "LGS", "7. Sınıf", "KPSS", "DGS"].map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ fontSize: 11, color: "#857F76", marginTop: 6, lineHeight: 1.5 }}>
+                  Dersler, konular ve hazır programlar buna göre süzülüyor.
+                  Sonradan profilinizden değiştirebilirsiniz.
+                </div>
               </div>
             )}
 

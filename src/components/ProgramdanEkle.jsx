@@ -1,5 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { supabase } from "../supabase";
 import { useStudyPrograms } from "../hooks/useStudyPrograms";
+import { programGrubaUygunMu, programUyumsuzlugu } from "../lib/ogrenciSinavi";
 import { useTopics } from "../lib/TopicsContext";
 import { DILIMLER, GUN_KISA, haftaBasi, haftaKaydir, haftaAraligiMetni, tarihMetni, sureMetni } from "../lib/calismaPlani";
 import { secilenHaftalar, haftaBloklari, gunDagilimi } from "../lib/programAktar";
@@ -39,6 +41,50 @@ export default function ProgramdanEkle({
   ));
   const [islemde, setIslemde] = useState(false);
   const [sonuc, setSonuc]   = useState(null);
+
+  // ── DÜZEYE GÖRE SÜZME (L.2) ─────────────────────────────────
+  // Koç her programı her öğrenciye atayabiliyordu: 7. sınıfa TYT
+  // fizik programı, 12. sınıfa 9. sınıf çizelgesi.
+  const [tumProgramlar, setTumProgramlar] = useState(false);
+  const [getirilenProfiller, setGetirilenProfiller] = useState([]);
+
+  // `ogrenciler` her render'da YENİ bir dizi olarak geliyor (çağrı
+  // yerlerinde satır içi literal). Etkiye doğrudan verilseydi sonsuz
+  // döngü olurdu; bağımlılık kimliklerden türeyen sabit bir metin.
+  const ogrenciAnahtari = ogrenciler.map(x => x.id).filter(Boolean).sort().join(",");
+
+  useEffect(() => {
+    const idler = ogrenciAnahtari ? ogrenciAnahtari.split(",") : [];
+    if (idler.length === 0) return undefined;
+    let iptal = false;
+    (async () => {
+      const { data } = await supabase.from("student_profiles")
+        .select("id, grade, hedef_sinav").in("id", idler);
+      // Profili hiç olmayan öğrenci için satır dönmüyor; süzme zaten
+      // "bilmiyorsak engellemiyoruz" diyor, eksik satır doğru davranış.
+      if (!iptal) setGetirilenProfiller(data ?? []);
+    })();
+    return () => { iptal = true; };
+  }, [ogrenciAnahtari]);
+
+  // Öğrenci seçimi değişince eski profiller TÜRETİLEREK eleniyor,
+  // etkide sıfırlanarak değil: etki gövdesinde senkron setState
+  // cascading render demek (react-hooks/set-state-in-effect).
+  const profiller = useMemo(() => {
+    const idler = new Set(ogrenciAnahtari ? ogrenciAnahtari.split(",") : []);
+    return getirilenProfiller.filter(pr => idler.has(pr.id));
+  }, [getirilenProfiller, ogrenciAnahtari]);
+
+  const uygunProgramlar = useMemo(
+    () => programlar.filter(pr => programGrubaUygunMu(pr, profiller)),
+    [programlar, profiller]
+  );
+  const gosterilenProgramlar = tumProgramlar ? programlar : uygunProgramlar;
+  const gizlenenSayi = programlar.length - uygunProgramlar.length;
+
+  // Tek öğrencide uyumsuzluğun SEBEBİ yazılabiliyor; grupta hangi
+  // öğrenci yüzünden olduğu belirsiz, o yüzden yalnız sayı veriliyor.
+  const tekProfil = profiller.length === 1 ? profiller[0] : null;
 
   const program = sabitProgram ?? programlar.find(p => p.kod === kod) ?? null;
   const tumHaftalar = program?.icerik?.weeks ?? [];
@@ -124,18 +170,61 @@ export default function ProgramdanEkle({
                 <label style={etiket}>Program</label>
                 <select value={kod} onChange={e => programSec(e.target.value)} style={girdi} disabled={loading}>
                   <option value="">{loading ? "Yükleniyor..." : "Program seç..."}</option>
-                  {programlar.map(p => (
-                    <option key={p.kod} value={p.kod}>
-                      {p.title} · {(p.icerik?.weeks ?? []).length} hafta{p.hazir ? " (hazır)" : ""}
-                    </option>
-                  ))}
+                  {gosterilenProgramlar.map(p => {
+                    const uyumsuz = tekProfil ? programUyumsuzlugu(p, tekProfil) : null;
+                    return (
+                      <option key={p.kod} value={p.kod}>
+                        {p.title} · {(p.icerik?.weeks ?? []).length} hafta{p.hazir ? " (hazır)" : ""}
+                        {/* Süzme açıkken bu satır zaten listede yok;
+                            "tümünü göster" ile geri geldiğinde NEDEN
+                            uygunsuz olduğu yazılı olmalı, yoksa koç
+                            farkında olmadan seçer. */}
+                        {uyumsuz ? ` — ⚠ ${uyumsuz}` : ""}
+                      </option>
+                    );
+                  })}
                 </select>
+
+                {/* Süzmeyi kapatmak engellenmiyor: sınıf atlayan ya da
+                    kurum programı izleyen öğrenci olabilir. Amaç koçun
+                    önünü sadeleştirmek, yolunu kesmek değil. */}
+                {gizlenenSayi > 0 && (
+                  <button onClick={() => setTumProgramlar(g => !g)} style={{
+                    marginTop: 6, background: "none", border: "none", padding: 0,
+                    fontSize: YAZI.kucuk, color: RENK.metinIkincil, cursor: "pointer",
+                    textDecoration: "underline", fontFamily: "inherit",
+                  }}>
+                    {tumProgramlar
+                      ? `Yalnız düzeye uygun ${uygunProgramlar.length} programı göster`
+                      : `Düzeye uymayan ${gizlenenSayi} program gizlendi — tümünü göster`}
+                  </button>
+                )}
+
+                {!loading && gosterilenProgramlar.length === 0 && (
+                  <div style={{ marginTop: 6, fontSize: YAZI.kucuk, color: RENK.metinIkincil }}>
+                    Bu düzeye uygun hazır program yok.
+                  </div>
+                )}
               </div>
             )}
             {sabitProgram && (
               <div style={{ fontSize: YAZI.govde, fontWeight: 700, color: RENK.metin }}>
                 {sabitProgram.title}
                 <span style={{ fontSize: YAZI.kucuk, fontWeight: 400, color: RENK.metinSoluk }}> · {tumHaftalar.length} hafta</span>
+                {/* Program kütüphanesinden gelindiğinde program sabit —
+                    süzülemez, ama uyumsuzluk SÖYLENEBİLİR. Sessiz
+                    kalmak, koçun yanlış programı atamasına seyirci
+                    kalmak olurdu. */}
+                {!programGrubaUygunMu(sabitProgram, profiller) && (
+                  <div style={{
+                    marginTop: 4, fontSize: YAZI.kucuk, fontWeight: 600, color: "#854F0B",
+                  }}>
+                    ⚠ Bu program seçilen öğrencinin düzeyine uymuyor
+                    {tekProfil && programUyumsuzlugu(sabitProgram, tekProfil)
+                      ? ` (${programUyumsuzlugu(sabitProgram, tekProfil)})`
+                      : ""}
+                  </div>
+                )}
               </div>
             )}
 
