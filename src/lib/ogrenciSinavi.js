@@ -39,6 +39,25 @@ const SINIFTAN = {
 };
 
 /**
+ * Kayıt formunda sınıf seçilince hedef sınavın ÖN DOLDURULAN değeri.
+ *
+ * Çoğu öğrenci için tek bir karar kalsın diye var: 8. sınıf seçen
+ * birine ayrıca "hedefin LGS mi?" diye sormak gereksiz. Ama değer
+ * kilitli değil — KPSS/DGS adayı bir sınıfta olmadığı için onun yolu
+ * açık kalmalı, "Mezun" seçip hedefini kendisi değiştirebiliyor.
+ *
+ * 5 ve 6 boş dönüyor: o müfredatlar `exam_topics`'te yok, uydurma bir
+ * hedef yazmak yanlış süzmeye yol açardı.
+ */
+export function sinifinVarsayilanSinavi(sinif) {
+  const s = String(sinif ?? "").trim();
+  if (s === "7") return "7. Sınıf";
+  if (s === "8") return "LGS";
+  if (["9", "10", "11", "12", "Mezun"].includes(s)) return "YKS";
+  return "";
+}
+
+/**
  * Öğrencinin sınavları, ELDEKİ müfredatlardan bağımsız olarak.
  * `null` = bilinmiyor (sınıf da hedef sınav da yok ya da tanınmıyor).
  *
