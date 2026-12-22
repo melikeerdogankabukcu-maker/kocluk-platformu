@@ -21,6 +21,7 @@ import Asistan from "../components/Asistan";
 import GrupYonetimi from "../components/GrupYonetimi";
 import VeliRaporu from "../components/VeliRaporu";
 import HaftalikProgram from "../components/HaftalikProgram";
+import OgrenciDuzeyi from "../components/OgrenciDuzeyi";
 import Mesajlar from "../components/Mesajlar";
 import DenetimKaydi from "../components/DenetimKaydi";
 import RolYonetimi from "../components/RolYonetimi";
@@ -681,6 +682,15 @@ export default function TeacherDashboard({ userId, userName, role }) {
                       {isOpen && (
                         <div style={{ padding: "4px 0 16px 48px" }}>
                           {/* Kayıt bilgileri (profil doluysa göster) */}
+                          {/* Sınıf ve hedef sınav — "KAYIT BİLGİLERİ"nin
+                              koşulunun DIŞINDA duruyor: o kutu profil
+                              satırı yoksa hiç çıkmıyor, oysa düzeyin
+                              girilmesi gereken asıl durum tam da bu. */}
+                          <OgrenciDuzeyi
+                            studentId={s.id} profil={profileMap[s.id]} color={c}
+                            onKaydetti={loadData}
+                          />
+
                           {(() => {
                             const prof = profileMap[s.id];
                             const fLabel = { sayisal: "Sayısal", esit_agirlik: "Eşit Ağırlık", sozel: "Sözel" };
