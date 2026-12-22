@@ -39,15 +39,27 @@ const SINIFTAN = {
 };
 
 /**
+ * Öğrencinin sınavları, ELDEKİ müfredatlardan bağımsız olarak.
+ * `null` = bilinmiyor (sınıf da hedef sınav da yok ya da tanınmıyor).
+ *
+ * Program eşleştirmesi bunu kullanıyor: orada "elde olan türler" diye
+ * bir liste yok, programın kendi etiketiyle karşılaştırılıyor.
+ */
+export function istenenSinavlar(profil) {
+  return (
+    SINAVDAN[profil?.hedef_sinav?.trim()] ??
+    SINIFTAN[String(profil?.grade ?? "").trim()] ??
+    null
+  );
+}
+
+/**
  * @param profil      student_profiles satırı (ya da null)
  * @param tumTurler   Elde olan bütün müfredat türleri (TopicsContext'ten)
  * @returns `tumTurler`in, öğrenciye uyan ve ONUN sırasını koruyan alt kümesi
  */
 export function ogrencininSinavlari(profil, tumTurler = []) {
-  const istenen =
-    SINAVDAN[profil?.hedef_sinav?.trim()] ??
-    SINIFTAN[String(profil?.grade ?? "").trim()] ??
-    null;
+  const istenen = istenenSinavlar(profil);
 
   if (!istenen) return tumTurler;
 
@@ -72,4 +84,64 @@ export function suzmeGerekcesi(profil) {
   const sinif = String(profil?.grade ?? "").trim();
   if (SINIFTAN[sinif]) return sinif === "Mezun" ? "mezun" : `${sinif}. sınıf`;
   return null;
+}
+
+
+// ── HAZIR PROGRAM EŞLEŞTİRMESİ ──────────────────────────────────
+// `study_programs.sinavlar` ve `siniflar` dizileri. İkisi de NULL
+// olabilir ve NULL "kısıtsız" demek — koçun kendi yazdığı programlar
+// böyle ve geriye dönük gizlenmemeli.
+
+const dizi = (d) => (Array.isArray(d) ? d.filter(Boolean) : []);
+
+/**
+ * Program bu öğrenciye uygun mu?
+ *
+ * Kural, süzmenin genel kuralıyla aynı: BİLMİYORSAK ENGELLEMİYORUZ.
+ * Programın etiketi yoksa ya da öğrencinin düzeyi girilmemişse uygun
+ * sayılıyor. Engellemek yalnız iki taraf da biliniyor ve
+ * çakışıyorsa.
+ */
+export function programUygunMu(program, profil) {
+  const sinavlar = dizi(program?.sinavlar);
+  const siniflar = dizi(program?.siniflar);
+  if (sinavlar.length === 0 && siniflar.length === 0) return true;
+
+  // Sınıf, sınavdan DAHA DAR bir ölçüt: "cizelge-9-sinif" programının
+  // sınavı TYT+AYT ama 12. sınıf öğrencisine atanmamalı. O yüzden
+  // sınıf kısıtı varsa önce o bakılıyor.
+  const sinif = String(profil?.grade ?? "").trim();
+  if (siniflar.length > 0 && sinif && !siniflar.includes(sinif)) return false;
+
+  const istenen = istenenSinavlar(profil);
+  if (sinavlar.length > 0 && istenen && !sinavlar.some(t => istenen.includes(t))) {
+    return false;
+  }
+
+  return true;
+}
+
+/** Programın neden uygun olmadığını söyleyen kısa metin (uygunsa null). */
+export function programUyumsuzlugu(program, profil) {
+  if (programUygunMu(program, profil)) return null;
+
+  const siniflar = dizi(program?.siniflar);
+  const sinif = String(profil?.grade ?? "").trim();
+  if (siniflar.length > 0 && sinif && !siniflar.includes(sinif)) {
+    const adlar = siniflar.map(g => (g === "Mezun" ? "mezun" : `${g}. sınıf`));
+    return `${adlar.join(" / ")} programı`;
+  }
+
+  const sinavlar = dizi(program?.sinavlar);
+  return sinavlar.length > 0 ? `${sinavlar.join(" / ")} programı` : "farklı düzey";
+}
+
+/**
+ * Birden çok öğrenciye birden atanıyorsa (grup): program HEPSİNE
+ * uygun olmalı. Biri için uygunsuzsa grup ataması o öğrenciye yanlış
+ * programı verirdi.
+ */
+export function programGrubaUygunMu(program, profiller = []) {
+  if (profiller.length === 0) return true;
+  return profiller.every(pr => programUygunMu(program, pr));
 }

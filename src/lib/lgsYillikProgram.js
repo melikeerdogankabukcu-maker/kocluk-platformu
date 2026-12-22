@@ -4,6 +4,8 @@
 // Paket boyutu için sıkıştırılmış: her hafta tek satır.
 export const LGS_YILLIK = {
   "id": "lgs_yillik",
+  "sinavlar": ["LGS"],
+  "siniflar": ["8"],
   "title": "🎯 LGS Yıllık Program",
   "subtitle": "8. Sınıf · 2026-2027 · 39 Hafta",
   "description": "14 Eylül 2026'dan 13 Haziran 2027 LGS'ye kadar okul müfredatıyla paralel giden tam yıl programı. Matematik, Fen ve Türkçe her hafta iki seans; İnkılap, Din ve İngilizce birer seans; her gün paragraf. Ara tatiller ve yarıyıl tekrar haftası, konular 9 Mayıs'ta bitiyor, son 5 hafta deneme kampı. Hafta başlıklarında tarih var: yıl ortasında başlayan öğrenciye o haftadan itibaren aktarın.",

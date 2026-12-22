@@ -14,7 +14,7 @@ export function useStudyPrograms() {
     setLoading(true);
     const { data, error } = await supabase
       .from("study_programs")
-      .select("id, kod, title, subtitle, description, icerik, hazir")
+      .select("id, kod, title, subtitle, description, icerik, hazir, sinavlar, siniflar")
       .order("hazir", { ascending: false })
       .order("title", { ascending: true });
 
@@ -23,6 +23,9 @@ export function useStudyPrograms() {
       setProgramlar(Object.values(STUDY_PROGRAMS).map(p => ({
         id: null, kod: p.id, title: p.title, subtitle: p.subtitle,
         description: p.description, icerik: { weeks: p.weeks }, hazir: true,
+        // Düzey etiketleri yedekte de taşınıyor: tablo yoksa süzme
+        // sessizce kapanmasın.
+        sinavlar: p.sinavlar ?? null, siniflar: p.siniflar ?? null,
       })));
       setDbden(false);
     } else {
