@@ -146,6 +146,7 @@ CREATE TEMP TABLE _ogretmen_onayi_sonucu (sonuc TEXT);
 DO $test$
 DECLARE
   yonetici UUID; kobay UUID;
+  y_rol TEXT; y_onay TEXT; y_talep TEXT;      -- kobayın özgün hâli
   v_rol TEXT; v_onay TEXT; v_talep TEXT;
   n INT; red BOOLEAN; gecen INT := 0;
 BEGIN
@@ -155,33 +156,51 @@ BEGIN
     RETURN;
   END IF;
 
-  -- a) uydurma talep kalmadı
+  -- a) uydurma talep kalmadı (satır gerektirmeyen veri sınaması)
   SELECT count(*) INTO n FROM users
    WHERE talep_rol IS NOT NULL AND talep_rol <> 'teacher';
   IF n <> 0 THEN RAISE EXCEPTION 'SINAMA a: % uydurma talep kaldi', n; END IF;
   gecen := gecen + 1;
 
-  -- Kobay: beklemede, öğretmen talebi olan bir öğrenci satırı.
-  -- auth.users'a DOKUNULMUYOR; bu satır sınama sonunda siliniyor.
-  kobay := gen_random_uuid();
-  INSERT INTO users (id, email, full_name, role, talep_rol, onay_durumu)
-  VALUES (kobay, 'sinama-' || kobay || '@ornek.gecersiz', 'Sinama Kisi',
-          'student', 'teacher', 'beklemede');
+  -- ── KOBAY GERÇEK BİR SATIR ──────────────────────────────────
+  -- İlk hâl uydurma bir satır açmaya çalışıyordu ve göç 23503 ile
+  -- düştü: `public.users.id` → `auth.users(id)` yabancı anahtarı
+  -- var, yani auth tarafında karşılığı olmayan profil satırı
+  -- açılamıyor. auth.users'a elle satır yazmak da bu şema sürümden
+  -- sürüme değiştiği için güvenilmez.
+  --
+  -- Onun yerine VAR OLAN bir öğrenci kullanılıyor: özgün hâli
+  -- alınıyor, sınama bitince birebir geri yazılıyor. Sınama
+  -- ortasında bir hata çıkarsa SQL Editor işlemin tamamını geri
+  -- alıyor, yani satır yine eski hâlinde kalıyor.
+  SELECT id INTO kobay FROM users
+   WHERE role = 'student' AND id <> yonetici
+   ORDER BY created_at LIMIT 1;
+
+  IF kobay IS NULL THEN
+    INSERT INTO _ogretmen_onayi_sonucu VALUES
+      (format('KISMI - %s veri sinamasi gecti, davranis icin ogrenci hesabi yok', gecen));
+    RETURN;
+  END IF;
+
+  SELECT role, onay_durumu, talep_rol INTO y_rol, y_onay, y_talep
+    FROM users WHERE id = kobay;
 
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', yonetici)::text, true);
 
   -- b) onay, rolü de çeviriyor
+  UPDATE users SET onay_durumu = 'beklemede', talep_rol = 'teacher' WHERE id = kobay;
   PERFORM hesap_onayla(kobay);
   SELECT role, onay_durumu, talep_rol INTO v_rol, v_onay, v_talep
     FROM users WHERE id = kobay;
-  IF v_rol <> 'teacher' THEN RAISE EXCEPTION 'SINAMA b: rol % kaldi', v_rol; END IF;
-  IF v_onay <> 'onaylandi' THEN RAISE EXCEPTION 'SINAMA b: onay islenmedi'; END IF;
-  IF v_talep IS NOT NULL THEN RAISE EXCEPTION 'SINAMA b: talep temizlenmedi'; END IF;
+  IF v_rol   <> 'teacher'    THEN RAISE EXCEPTION 'SINAMA b: rol % kaldi', v_rol; END IF;
+  IF v_onay  <> 'onaylandi'  THEN RAISE EXCEPTION 'SINAMA b: onay islenmedi';     END IF;
+  IF v_talep IS NOT NULL     THEN RAISE EXCEPTION 'SINAMA b: talep temizlenmedi'; END IF;
   gecen := gecen + 1;
 
   -- c) talebi olmayan onaylanınca ÖĞRENCİ kalıyor
-  UPDATE users SET onay_durumu = 'beklemede', role = 'student', talep_rol = NULL
+  UPDATE users SET role = 'student', onay_durumu = 'beklemede', talep_rol = NULL
    WHERE id = kobay;
   PERFORM hesap_onayla(kobay);
   SELECT role INTO v_rol FROM users WHERE id = kobay;
@@ -204,12 +223,25 @@ BEGIN
   IF NOT red THEN RAISE EXCEPTION 'SINAMA e: yetkisiz onay gecti'; END IF;
   gecen := gecen + 1;
 
+  -- ── GERİ YAZMA ──────────────────────────────────────────────
+  -- Yönetici kimliğiyle yapılıyor: rol kilidi (users_rol_koru)
+  -- admin_mi() soruyor ve RESET ROLE'den sonra auth.uid() boş
+  -- olacağı için geri yazma reddedilirdi.
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', yonetici)::text, true);
+  UPDATE users SET role = y_rol, onay_durumu = y_onay, talep_rol = y_talep
+   WHERE id = kobay;
+
+  SELECT role, onay_durumu INTO v_rol, v_onay FROM users WHERE id = kobay;
+  IF v_rol <> y_rol OR v_onay <> y_onay THEN
+    RAISE EXCEPTION 'SINAMA: kobay eski haline donmedi (% / %)', v_rol, v_onay;
+  END IF;
+  gecen := gecen + 1;
+
   RESET ROLE;
-  DELETE FROM users WHERE id = kobay;
   PERFORM set_config('request.jwt.claims', '', true);
 
   INSERT INTO _ogretmen_onayi_sonucu VALUES
-    (format('GECTI - %s davranis sinamasi', gecen));
+    (format('GECTI - %s sinama (kobay: %s, eski haline donduruldu)', gecen, kobay));
 END $test$;
 
 SELECT sonuc AS "ogretmen_onayi" FROM _ogretmen_onayi_sonucu;
