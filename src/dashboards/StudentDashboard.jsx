@@ -1321,7 +1321,8 @@ export default function StudentDashboard({ userId, userName }) {
         <Bolum simge={SIMGE.baglanti} baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
           { ad: "Koçlarım", icerik: <div id="bolum-baglanti"><BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} /></div> },
           { ad: "Haftalık Program", icerik: <HaftalikProgram tasks={tasks} programOgeleri={programOgeleri}
-              planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart" /> },
+              planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart"
+              studentId={userId} /> },
           // Öğrenci kendi kaynağını ekliyor; koçun eklediklerini de
           // burada salt okunur görüyor.
           { ad: "Kaynaklarım", id: "bolum-soru-bankasi",

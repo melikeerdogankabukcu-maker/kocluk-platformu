@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { supabase } from "../supabase";
 import Modal from "./Modal";
 import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
@@ -24,15 +25,35 @@ const GUN_ADLARI = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cu
 const gunAnahtari = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-// Verilen tarihin içinde bulunduğu haftanın PAZARTESİ'si.
-// getDay(): 0=Pazar ... 6=Cumartesi. Pazar'ı haftanın SONU sayıyoruz,
-// o yüzden pazar için 6 gün geri gidiliyor.
-function haftaBasi(tarih = new Date()) {
+// getDay(): 0=Pazar ... 6=Cumartesi. Bu dosyada gün indeksi
+// 0=Pazartesi ... 6=Pazar, çünkü Pazar haftanın SONU sayılıyor.
+const gunIndeksi = (d) => (d.getDay() + 6) % 7;
+
+// Verilen tarihin içinde bulunduğu, `basGun`de başlayan 7 günlük
+// pencerenin ilk günü.
+//
+// Eskiden hafta PAZARTESİ'ye sabitti. Koçun programı her zaman
+// pazartesi başlamıyor (hafta sonu başlayan çalışma düzenleri var),
+// bu yüzden başlangıç günü seçilebilir oldu.
+function haftaBasi(tarih = new Date(), basGun = 0) {
   const d = new Date(tarih);
   d.setHours(0, 0, 0, 0);
-  const gun = d.getDay();
-  d.setDate(d.getDate() - (gun === 0 ? 6 : gun - 1));
+  const geri = (gunIndeksi(d) - basGun + 7) % 7;
+  d.setDate(d.getDate() - geri);
   return d;
+}
+
+// Seçilen başlangıç günü tarayıcıda kalıyor: koç her yazdırmada
+// yeniden seçmesin.
+const BASGUN_ANAHTARI = "mekapp.haftalik.baslangicGunu";
+
+function kayitliBasGun() {
+  // Depolama kapalıysa (gizli sekme, kısıtlı tarayıcı) varsayılan
+  // pazartesi; okuma hatası yüzünden bileşen çökmemeli.
+  try {
+    const d = Number(localStorage.getItem(BASGUN_ANAHTARI));
+    return Number.isInteger(d) && d >= 0 && d <= 6 ? d : 0;
+  } catch { return 0; }
 }
 
 const kisaTarih = (d) =>
@@ -53,10 +74,43 @@ const saatKisa = (s) => (s ? String(s).slice(0, 5) : null);
 
 export default function HaftalikProgram({
   tasks = [], programOgeleri = [], planBloklari = [], ogrenciAdi, color: c,
-  variant = "buton", baslik = "Haftalık Program",
+  variant = "buton", baslik = "Haftalık Program", studentId,
 }) {
   const [acik, setAcik] = useState(false);
-  const [bas, setBas] = useState(() => haftaBasi());
+  const [basGun, setBasGun] = useState(() => kayitliBasGun());
+  const [bas, setBas] = useState(() => haftaBasi(new Date(), kayitliBasGun()));
+
+  // ── YAPILAN ÇALIŞMALAR ──────────────────────────────────────
+  // Plan neyin yapılacağını söylüyor; bunlar neyin YAPILDIĞINI.
+  // İkisi aynı kâğıtta olmalı, yoksa koç "program verildi ama ne
+  // oldu?" sorusunu başka bir ekrandan cevaplamak zorunda kalıyor.
+  //
+  // Veri burada çekiliyor, panelden prop olarak alınmıyor: koç
+  // panelindeki test listesi YALNIZ SON 7 GÜN (TeacherDashboard'daki
+  // `weekAgo` penceresi), dolayısıyla geçmiş bir haftayı yazdırırken
+  // boş çıkardı. Pencereye göre sorgulamak tek doğru yol.
+  const [yapilanlar, setYapilanlar] = useState([]);
+
+  useEffect(() => {
+    // Yalnız pencere açıkken: koç panelinde her öğrenci için bir
+    // kopya çiziliyor, kapalıyken sorgulamak boşa yük olurdu.
+    if (!acik || !studentId) return undefined;
+    let iptal = false;
+    (async () => {
+      const bitis = new Date(bas);
+      bitis.setDate(bitis.getDate() + 7);
+      // select("*"): tek haftalık birkaç satır, ve kolon adı
+      // saymaktan kaçınıyoruz — eksik bir kolon bütün sorguyu
+      // düşürürdü.
+      const { data } = await supabase.from("test_sessions").select("*")
+        .eq("student_id", studentId)
+        .gte("created_at", bas.toISOString())
+        .lt("created_at", bitis.toISOString())
+        .order("created_at");
+      if (!iptal) setYapilanlar(data ?? []);
+    })();
+    return () => { iptal = true; };
+  }, [acik, studentId, bas]);
 
   const gunler = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(bas);
@@ -113,11 +167,33 @@ export default function HaftalikProgram({
     })),
   ];
 
+  // Testin günü: kaydedildiği an. Ayrı bir "çalışma tarihi" alanı
+  // yok, o yüzden kayıt zamanı kullanılıyor — gece yarısından sonra
+  // girilen çalışma ertesi güne düşebilir. Kâğıtta hangi gün ne
+  // yapıldığını göstermek için yeterince doğru.
+  const yapilanGunu = (t) => {
+    const d = new Date(t.created_at);
+    return Number.isNaN(d.getTime()) ? null : gunAnahtari(d);
+  };
+
+  const yapilanSatiri = (t) => {
+    const dogru  = Number(t.correct_count);
+    const yanlis = t.yanlis_count === null || t.yanlis_count === undefined
+      ? null : Number(t.yanlis_count);
+    return [
+      t.question_count ? `${t.question_count} soru` : null,
+      Number.isFinite(dogru) ? `${dogru} doğru` : null,
+      Number.isFinite(yanlis) ? `${yanlis} yanlış` : null,
+      t.sayacla_olculen_dk ? `${t.sayacla_olculen_dk} dk` : null,
+    ].filter(Boolean).join(" · ");
+  };
+
   const gunlukler = gunler.map(d => {
     const anahtar = gunAnahtari(d);
     return {
       tarih: d,
       anahtar,
+      yapilanlar: yapilanlar.filter(t => yapilanGunu(t) === anahtar),
       // Saati olan önce ve saatine göre; saatsizler alfabetik. Gün
       // içindeki sıra kâğıtta okunur olmalı — plan bloklarının saati var.
       gorevler: ogeler
@@ -131,6 +207,16 @@ export default function HaftalikProgram({
   const haftaToplam = gunlukler.reduce((s, g) => s + g.gorevler.length, 0);
   const haftaBiten  = gunlukler.reduce((s, g) => s + g.gorevler.filter(t => t.bitti).length, 0);
 
+  // Pencereye düşen çalışma kayıtları. `yapilanlar` zaten pencereye
+  // göre çekiliyor ama tarihi okunamayan bir satır gün kutusuna
+  // girmez; toplam da gün kutularından sayılıyor ki kâğıttaki
+  // rakamla başlıktaki rakam birbirini tutsun.
+  const haftaCalisma = gunlukler.reduce((s, g) => s + g.yapilanlar.length, 0);
+  const haftaSoru = gunlukler.reduce((s, g) =>
+    s + g.yapilanlar.reduce((t, y) => t + (Number(y.question_count) || 0), 0), 0);
+  const haftaDogru = gunlukler.reduce((s, g) =>
+    s + g.yapilanlar.reduce((t, y) => t + (Number(y.correct_count) || 0), 0), 0);
+
   // Tarihi olmayan bekleyen görevler haftaya düşmüyor ama öğrencinin yapması
   // gereken işler; çıktının altında ayrı bir bölümde listeleniyor.
   // Program adımlarının tarihi her zaman olur, bu yüzden yalnızca görevler.
@@ -140,6 +226,15 @@ export default function HaftalikProgram({
     const d = new Date(bas);
     d.setDate(d.getDate() + yon * 7);
     setBas(d);
+  };
+
+  // Başlangıç günü değişince pencere, ŞU ANDA GÖRÜNEN haftayı
+  // kapsayacak şekilde kayıyor: koç 22 Aralık haftasına bakarken
+  // cumartesiyi seçerse 20 Aralık'a düşüyor, bugüne atlamıyor.
+  const basGunSec = (g) => {
+    setBasGun(g);
+    setBas(haftaBasi(bas, g));
+    try { localStorage.setItem(BASGUN_ANAHTARI, String(g)); } catch { /* depolama kapalı */ }
   };
 
   // Basılacak blok. Hem modalda (ekran önizlemesi) hem de baskı
@@ -159,19 +254,23 @@ export default function HaftalikProgram({
           </div>
           <div style={{ fontSize: 11.5, color: "#777", marginTop: 2 }}>
             {haftaToplam} görev{haftaToplam > 0 ? ` · ${haftaBiten} tamamlandı` : ""}
+            {haftaCalisma > 0 &&
+              ` · ${haftaSoru} soru çözüldü (${haftaDogru} doğru)`}
           </div>
         </div>
 
-        {haftaToplam === 0 && (
+        {haftaToplam === 0 && haftaCalisma === 0 && (
           <div style={{ fontSize: 12.5, color: "#888", padding: "18px 0", textAlign: "center" }}>
-            Bu haftaya atanmış görev yok.
+            Bu haftaya atanmış görev ve kayıtlı çalışma yok.
           </div>
         )}
 
         {/* Günler */}
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-          {gunlukler.map((g, i) => {
-            if (g.gorevler.length === 0) return null;
+          {gunlukler.map((g) => {
+            // Görev yoksa ama çalışma varsa gün yine basılıyor:
+            // öğrencinin kendi başına yaptığı iş kâğıttan düşmesin.
+            if (g.gorevler.length === 0 && g.yapilanlar.length === 0) return null;
             return (
               <div key={g.anahtar} className="gun-kutusu" style={{
                 border: "1px solid #ddd", borderRadius: 6, overflow: "hidden",
@@ -182,10 +281,15 @@ export default function HaftalikProgram({
                   display: "flex", justifyContent: "space-between", alignItems: "baseline",
                 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "#222" }}>
-                    {GUN_ADLARI[i]}
+                    {/* Gün adı TARİHTEN türüyor, döngü indeksinden değil:
+                        başlangıç günü seçilebildiği için ikinci gün
+                        artık her zaman salı değil. */}
+                    {GUN_ADLARI[gunIndeksi(g.tarih)]}
                   </span>
                   <span style={{ fontSize: 10.5, color: "#777" }}>
-                    {kisaTarih(g.tarih)} · {g.gorevler.length} görev
+                    {kisaTarih(g.tarih)}
+                    {g.gorevler.length > 0 && ` · ${g.gorevler.length} görev`}
+                    {g.yapilanlar.length > 0 && ` · ${g.yapilanlar.length} çalışma`}
                   </span>
                 </div>
                 <div>
@@ -219,6 +323,41 @@ export default function HaftalikProgram({
                       )}
                     </div>
                   ))}
+
+                  {/* ── YAPILAN ÇALIŞMA ──────────────────────────
+                      Plandan GÖRSEL OLARAK AYRI duruyor ve kutucuğu
+                      yok: plan işaretlenmek için basılıyor, bu ise
+                      olmuş bitmiş bir kayıt. Aynı biçimde basılsaydı
+                      kâğıtta ikisi birbirine karışırdı. */}
+                  {g.yapilanlar.length > 0 && (
+                    <div style={{
+                      borderTop: g.gorevler.length > 0 ? "1px solid #e8e8e4" : "none",
+                      background: "#fbfaf7", padding: "5px 10px 6px",
+                    }}>
+                      <div style={{
+                        fontSize: 9.5, fontWeight: 700, color: "#6B675F",
+                        letterSpacing: 0.3, marginBottom: 3,
+                      }}>YAPILAN ÇALIŞMA</div>
+                      {g.yapilanlar.map(y => (
+                        <div key={`y-${y.id}`} style={{ display: "flex", gap: 6, padding: "1.5px 0" }}>
+                          <span style={{ flexShrink: 0, color: "#999", fontSize: 11 }}>✓</span>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <span style={{ fontSize: 11.5, color: "#222", fontWeight: 600 }}>
+                              {y.subject || "Çalışma"}
+                            </span>
+                            {y.topic && (
+                              <span style={{ fontSize: 11.5, color: "#555" }}> — {y.topic}</span>
+                            )}
+                            {yapilanSatiri(y) && (
+                              <span style={{ fontSize: 10.5, color: "#777" }}>
+                                {" · "}{yapilanSatiri(y)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -299,10 +438,24 @@ export default function HaftalikProgram({
       {/* Hafta seçimi ve yazdırma — çıktıda görünmez */}
       <div className="yazdirma-gizle" style={{ display: "flex", gap: 6, marginBottom: 12, alignItems: "center" }}>
         <button onClick={() => haftaKaydir(-1)} style={gezBtn(c)}>‹</button>
-        <button onClick={() => setBas(haftaBasi())} style={{ ...gezBtn(c), width: "auto", padding: "0 12px" }}>
+        <button onClick={() => setBas(haftaBasi(new Date(), basGun))}
+          style={{ ...gezBtn(c), width: "auto", padding: "0 12px" }}>
           Bu hafta
         </button>
         <button onClick={() => haftaKaydir(1)} style={gezBtn(c)}>›</button>
+
+        <label style={{ fontSize: 11, color: "#888", marginLeft: 4 }}>
+          Başlangıç
+          <select value={basGun} onChange={(e) => basGunSec(Number(e.target.value))}
+            style={{
+              marginLeft: 5, fontSize: 11.5, padding: "4px 6px", borderRadius: 7,
+              border: "1px solid #e8e4dd", background: "#fff", color: "#333",
+              fontFamily: "inherit", cursor: "pointer",
+            }}>
+            {GUN_ADLARI.map((ad, i) => <option key={ad} value={i}>{ad}</option>)}
+          </select>
+        </label>
+
         <div style={{ flex: 1 }} />
         <button onClick={() => window.print()} style={{
           padding: "9px 16px", borderRadius: 10, border: "none",
