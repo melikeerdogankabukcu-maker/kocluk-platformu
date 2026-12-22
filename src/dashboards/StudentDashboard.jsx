@@ -23,6 +23,7 @@ import ProgressBar from "../components/ProgressBar";
 import AlertChip from "../components/AlertChip";
 import LessonPlanner from "../components/LessonPlanner";
 import HaftalikProgram from "../components/HaftalikProgram";
+import { ogrencininSinavlari, suzmeEtkiliMi, suzmeGerekcesi } from "../lib/ogrenciSinavi";
 import Mesajlar from "../components/Mesajlar";
 import Modal from "../components/Modal";
 import SinavAnalizi from "../components/SinavAnalizi";
@@ -216,7 +217,7 @@ export default function StudentDashboard({ userId, userName }) {
   // ekran hiç değişmediği için uygulama donmuş görünüyordu.
   const [yuklemeDurumu, setYuklemeDurumu] = useState(null);
   const [testForm,      setTestForm]      = useState({
-    exam_type: "TYT", subject: "", topic: "",
+    exam_type: null, subject: "", topic: "",
     custom_subject: "", custom_topic: "",
     question_count: "", correct_count: "", wrong_count: "",
     task_id: "",                     // hangi görevi yerine getiriyor (boş olabilir)
@@ -233,6 +234,39 @@ export default function StudentDashboard({ userId, userName }) {
   const [duzenlenenTest, setDuzenlenenTest] = useState(null);
   const [mevcutDosyalar, setMevcutDosyalar] = useState([]);
   const testFileInputRef = useRef(null);
+
+  // ── SINAV TÜRÜ SÜZMESİ ──────────────────────────────────────
+  // Altı müfredat türünün hepsi her öğrenciye gösteriliyordu: 12.
+  // sınıf öğrencisi LGS, 7. Sınıf, KPSS ve DGS düğmelerinin arasından
+  // TYT'yi seçiyordu. Sınıf ve hedef sınav profilde zaten duruyordu,
+  // yalnız kullanılmıyordu.
+  //
+  // Süzme KAPATILABİLİR: bir öğrencinin listede olmayan bir
+  // müfredattan çalışması gerekebilir (sınıf atlama, kurum
+  // programı, kendi merakı) ve o durumda uygulama onu
+  // engellememeli — sadece önünü sadeleştirmeli.
+  const [tumTurleriGoster, setTumTurleriGoster] = useState(false);
+
+  const suzulmusTurler = tumTurleriGoster
+    ? sinavTurleri
+    : ogrencininSinavlari(profile, sinavTurleri);
+
+  // AÇIKÇA seçilmiş bir tür süzmeyle gizlenmiyor. İki yoldan geliyor:
+  // öğrenci düğmeye basmış, ya da koçun atadığı görevden/plan
+  // bloğundan ön doldurulmuş. İkincisi önemli — koç 8. sınıf
+  // öğrencisine LGS görevi atadıysa süzme onu ezmemeli.
+  const gosterilenTurler =
+    testForm.exam_type && !suzulmusTurler.includes(testForm.exam_type)
+      ? [...suzulmusTurler, testForm.exam_type]
+      : suzulmusTurler;
+
+  // Seçilmemişse (form yeni açıldı) öğrenciye uyan İLK tür. Eskiden
+  // burada sabit "TYT" vardı ve 8. sınıf öğrencisine TYT dersleri
+  // listeleniyordu. Durum yazılmıyor, okunurken türetiliyor: etkide
+  // setState çağırmak cascading render demek (react-hooks kuralı).
+  // exam_type test kaydında zaten tutulmuyor — yalnız müfredat
+  // seçmeye yarıyor, o yüzden null güvenli bir başlangıç.
+  const etkinTur = testForm.exam_type ?? gosterilenTurler[0] ?? "TYT";
 
   const loadAll = async () => {
     const [t, ts, er, prof, tch, vel] = await Promise.all([
@@ -560,7 +594,7 @@ export default function StudentDashboard({ userId, userName }) {
     const tur = dersinTuru(t.subject, t.topic);
     const mufredatta = tur && examSubjectsOf(tur).includes(t.subject);
     setTestForm({
-      exam_type:      tur ?? "TYT",
+      exam_type:      tur,
       subject:        mufredatta ? t.subject : "__diger",
       topic:          mufredatta && topicsOf(tur, t.subject).includes(t.topic) ? t.topic : "",
       custom_subject: mufredatta ? "" : (t.subject ?? ""),
@@ -599,7 +633,7 @@ export default function StudentDashboard({ userId, userName }) {
     setDuzenlenenTest(null);
     setMevcutDosyalar([]);
     setTestFiles([]);
-    setTestForm({ exam_type: "TYT", subject: "", topic: "", custom_subject: "",
+    setTestForm({ exam_type: null, subject: "", topic: "", custom_subject: "",
       custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
   };
 
@@ -652,7 +686,7 @@ export default function StudentDashboard({ userId, userName }) {
         : await supabase.from("test_sessions").insert(satir);
       if (error) throw error;
 
-      setTestForm({ exam_type: "TYT", subject: "", topic: "", custom_subject: "", custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
+      setTestForm({ exam_type: null, subject: "", topic: "", custom_subject: "", custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
       setTestFiles([]);
       setMevcutDosyalar([]);
       setDuzenlenenTest(null);
@@ -923,22 +957,36 @@ export default function StudentDashboard({ userId, userName }) {
 
                     {/* Sınav türü (müfredat seçimi için) */}
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {sinavTurleri.map(tip => (
+                      {gosterilenTurler.map(tip => (
                         <button key={tip} onClick={() => setTestForm(f => ({ ...f, exam_type: tip, subject: "", topic: "" }))} style={{
                           flex: 1, padding: "7px 0", borderRadius: 10, fontSize: 12, fontWeight: 600,
-                          border: `2px solid ${testForm.exam_type === tip ? c.bg : "#f0ede8"}`,
-                          background: testForm.exam_type === tip ? c.bg : "#fff",
-                          color: testForm.exam_type === tip ? "#fff" : "#888", cursor: "pointer",
+                          border: `2px solid ${etkinTur === tip ? c.bg : "#f0ede8"}`,
+                          background: etkinTur === tip ? c.bg : "#fff",
+                          color: etkinTur === tip ? "#fff" : "#888", cursor: "pointer",
                         }}>{tip}</button>
                       ))}
                     </div>
+
+                    {/* Süzme kapatılabilir: sınıf atlayan, kurum programı
+                        izleyen ya da merak eden öğrenci engellenmemeli. */}
+                    {suzmeEtkiliMi(profile, sinavTurleri) && (
+                      <button onClick={() => setTumTurleriGoster(g => !g)} style={{
+                        alignSelf: "flex-start", background: "none", border: "none",
+                        padding: 0, fontSize: 11, color: "#857F76", cursor: "pointer",
+                        textDecoration: "underline", fontFamily: "inherit",
+                      }}>
+                        {tumTurleriGoster
+                          ? "Yalnız bana uyanları göster"
+                          : `Tüm sınavları göster${suzmeGerekcesi(profile) ? ` (şu an: ${suzmeGerekcesi(profile)})` : ""}`}
+                      </button>
+                    )}
 
                     {/* Ders (müfredattan) */}
                     <select value={testForm.subject}
                       onChange={e => setTestForm(f => ({ ...f, subject: e.target.value, topic: "" }))}
                       style={{ ...inputStyle, color: testForm.subject ? "#222" : "#aaa" }}>
                       <option value="">Ders seç...</option>
-                      {examSubjectsOf(testForm.exam_type).map(d => <option key={d} value={d}>{d}</option>)}
+                      {examSubjectsOf(etkinTur).map(d => <option key={d} value={d}>{d}</option>)}
                       <option value="__diger">Diğer (elle yaz)</option>
                     </select>
 
@@ -957,7 +1005,7 @@ export default function StudentDashboard({ userId, userName }) {
                         onChange={e => setTestForm(f => ({ ...f, topic: e.target.value }))}
                         style={{ ...inputStyle, color: testForm.topic ? "#222" : "#aaa" }}>
                         <option value="">Konu seç...</option>
-                        {topicsOf(testForm.exam_type, testForm.subject).map(k => <option key={k} value={k}>{k}</option>)}
+                        {topicsOf(etkinTur, testForm.subject).map(k => <option key={k} value={k}>{k}</option>)}
                       </select>
                     )}
                     <div style={{ display: "flex", gap: 8 }}>

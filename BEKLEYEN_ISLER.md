@@ -145,9 +145,9 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 | iş | durum | kimde |
 |---|---|---|
 | **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
-| **Kapalı test için 12 testçi** | şu an 9 kullanıcı var; 14 gün kesintisiz kalmalı, **8 Aralık'a kadar başlamalı** | sizde |
-| **`.aab` yeniden üretimi** | elimizdeki dosya **eski** — 9 Eylül tarihli, adı `USTAD`, simgesi yeşil `K` | sizde |
-| **Play App Signing parmak izi** | yükledikten sonra `assetlinks.json`'a **ikinci** kayıt olarak eklenmeli | sizde |
+| **Kapalı test için 12 testçi** | ✅ **başladı** — 14 günlük sayaç 22 Aralık 2026 itibarıyla **9. günde** (kesintiye uğramazsa ~27 Aralık'ta dolar) | ✅ |
+| **`.aab` yeniden üretimi** | ✅ **yeni logoyla üretildi** (Ara 2026). ⚠ Bu paket push İÇERMİYOR; telefon bildirimi (L.7) için paketin bir kez daha üretilmesi gerekecek | ✅ |
+| **Play App Signing parmak izi** | ✅ `assetlinks.json`'a ikinci kayıt eklendi | ✅ |
 | **Yapay zekâ asistanı** | kod hazır, `ANTHROPIC_API_KEY` Render'a eklenmedi; `/asistan/durum` hâlâ 404 (eski sürüm servis ediliyor); hiç canlı denenmedi | sizde + bende |
 
 Asistanı erteleme kararı sizindi ("mağazaya yüklemeden önce aktive
@@ -287,9 +287,14 @@ kazanç için fazla.
 
 Bunlar yazılacak kod değil: ya denenmesi ya içerik girilmesi gerekiyor.
 
-- **Ödev öneri motoru** yazıldı ama hiç denenmedi. Eşikler çalışma
-  tarzınıza uyuyor mu: `YETERLI_SORU=10`, `ZAYIF_ESIGI=65`,
-  `SAYFA_DILIMI=12`, `TEKRAR_BEKLEME_GUN=7`.
+- **Ödev öneri motoru DENENDİ (22 Ara 2026): çalışıyor ama önerileri
+  zayıf.** Artık geri bildirim beklemiyor — **iş bende.** Eşikler
+  (`YETERLI_SORU=10`, `ZAYIF_ESIGI=65`, `SAYFA_DILIMI=12`,
+  `TEKRAR_BEKLEME_GUN=7`) ayarlanacak. Ama önce aşağıdaki
+  "içindekiler verisi eksik" maddesine bakılmalı: motor 41 bölümün
+  hepsi Fizik + Geometri olan bir veriyle öneri üretiyor, yani zayıf
+  dönüşün sebebi eşikler değil VERİ olabilir. Eşikleri veri
+  düzelmeden ayarlamak yanlış yere nişan almak olur.
 - **İçindekiler verisi eksik.** 4 kaynaktan 2'sinin içindekileri boş;
   41 bölümün hepsi Fizik + Geometri'den, oysa öğrencilerin ölçülebilir
   zayıflığı **Matematik**'te. Bir matematik kitabı aktarılırsa motor
@@ -299,7 +304,7 @@ Bunlar yazılacak kod değil: ya denenmesi ya içerik girilmesi gerekiyor.
 - **Okuma modülü ve envanterler** yazıldı ama uçtan uca denenmedi:
   kitap atama → öğrencide kapak ve günlük hedef; envanter doldurma →
   koçta değerlendirme → öğrencide görünmesi.
-- **Kurum logosu** yüklenmedi; Faraday Kurs için denenecek.
+- ✅ **Kurum logosu çalışıyor** (22 Ara 2026).
 
 ---
 
@@ -613,10 +618,11 @@ akıyor).
 | 2 | **Programı seviyeye göre atama:** koç yalnızca öğrencinin sınıfına uygun program atayabilsin (12. sınıf/mezun → TYT-AYT, 7. sınıf → yalnız 7. sınıf). Programlara sınıf/sınav alanı gerekiyor | bekliyor — 5'e bağlı |
 | 3 | **Kendine koçluk yapan öğrenci video yükleyebilsin** (kendi içeriği için) | bekliyor |
 | 4 | **Konu takibi otomatik + manuel:** kitaptan çözüm girildikçe konu takipte kendiliğinden düşsün, elle de işaretlenebilsin | bekliyor |
-| 5 | **Öğrenci profilinde sınıf ve hedef sınav seçimi;** içerikler buna göre süzülsün | bekliyor — 2 ve 8 buna bağlı |
+| 5 | **Öğrenci profilinde sınıf ve hedef sınav seçimi;** içerikler buna göre süzülsün | ✅ **22 Aralık 2026** (`ogrenci_duzeyi_migration.sql`). İki alan zaten vardı ve öğrenci dolduruyordu; eksik olan **koçun yazamaması** (profilde tek yazma ilkesi `auth.uid() = id` idi) ve **hiçbir yerde süzme olmaması**. Dar bir işlev eklendi (`ogrenci_duzeyi_yaz` — yalnız bu iki kolon; geniş bir UPDATE ilkesi veli telefonunu da koça açardı), koç panelinde düzey kutusu, ve `src/lib/ogrenciSinavi.js` ortak kuralı. Test kaydı formunda sınav türleri süzülüyor, "tüm sınavları göster" ile kapatılabiliyor. **Kapsam dışı:** `BlokFormu`, `ProgramDuzenleyici` ve hazır program listesi — ikisi de L.2'nin konusu, onunla birlikte süzülecek |
 | 6 | **Kayıtta onay e-postası gelmiyor** | ✅ **22 Aralık 2026.** Kod hatası değildi: Supabase'de onay kapalıydı (`mailer_autoconfirm: true`). Resend üzerinden SMTP kuruldu (DKIM + SPF doğrulandı), Türkçe şablon yazıldı, onay açıldı ve uçtan uca denendi. Ayrıntı `EPOSTA_ONAYI.md` |
 | 7 | **Android'de bildirim ekrana düşmüyor** (açılır bildirim yok) | **arıza değil — hiç kurulmamış** (22 Ara 2026 incelemesi). `public/sw.js`'te `push`/`notificationclick` işleyicisi yok; kodda `Notification.requestPermission`, VAPID anahtarı, abonelik tablosu da yok. 52 yerdeki `bildirim_ekle` yalnız `notifications` tablosuna yazıyor, onu da uygulama içindeki zil gösteriyor. Gerekenler: VAPID çifti, abonelik tablosu, iki servis çalışanı işleyicisi, izin akışı, gönderen servis (Supabase Edge Function). **Melike'de olan bağımlılık:** paket PWABuilder ile üretilmiş (`twa-manifest.json` yok), push için `.aab` yeniden üretilmeli — "yeni simgeyle .aab yenileme" ile aynı işte biter. Kod tarafı bilerek bekletiliyor |
 | 9 | **Öğretmen kaydı tek adımda onaylansın** — öğretmen olarak kaydolan kişinin hesabı öğrenci açılıyor, `talep_rol`a "teacher" yazılıyordu ama `hesap_onayla` rolü değiştirmiyordu; yönetici ikinci bir adımda rolü çevirmek zorundaydı. ✅ **22 Aralık 2026** (`ogretmen_onayi_migration.sql`). Yanında bir açık da kapandı: `talep_rol` kayıt üst verisinden gelen HER metni alıyordu (`role: "admin"` yazan biri yönetim ekranında "admin istedi" olarak görünüyordu); artık yalnız `teacher` kabul ediliyor | ✅ |
+| 10 | **`test_sessions` ilkesi çok geniş** — "Ogretmen testleri okur" ilkesi yalnız `role = 'teacher'` soruyor, yani **herhangi bir öğretmen bütün öğrencilerin test kayıtlarını okuyabiliyor**; kendi öğrencisi olması gerekmiyor. Video kaynaklarında kapatılan açığın (`video_gizliligi_migration.sql`, PR #32) aynısı. 22 Ara 2026'da L.1 işi sırasında fark edildi, Melike listeye almamı istedi. Daraltma: `ogrencim_mi(student_id) OR admin_mi()`. Dikkat — bu ilke koç panelindeki bildirim kartını besliyor, daraltmadan önce o akışın kendi öğrencisiyle sınırlı çalıştığı doğrulanmalı | bekliyor — bende |
 | 8 | **Öğrenci Tanıma ve İhtiyaç Analizi Formu MEKAPP'e** — kaynak `formlar/Ogrenci_Tanima_Formu.pdf` (8 sayfa). Üç bölüm, üç ayrı görünürlük: **A** öğrenci doldurur (kimlik, akademik durum + son 3 deneme tablosu, hedefler, çalışma alışkanlığı, öğrenme stili, motivasyon/kaygı 1–10, yaşam düzeni, beklenti); **B** veli doldurur (aile/ev ortamı, velinin gözünden öğrenci, hedef uyumu, ev kuralları, raporlama tercihi); **C** yalnız koç görür, öğrenci ve veliye **kapalı** (gözlem, profil özeti, risk alanları, ilk 2 hafta aksiyon planı, takip). A8'deki sağlık/özel durum sorusu özel nitelikli veri: ayrı açık rıza kutusu gerekir. A'daki hedef, sınıf ve sınav bilgisi 5. maddedeki profil alanlarını besliyor; son 3 deneme mevcut deneme kayıtlarına aktarılabilir. Sonda öğrenci/veli/koç onayı | bekliyor — 5 ile birlikte düşünülmeli |
 
 **Sıra önerisi:** 6 ve 7 arızalar, ucuz ve kullanıcıyı doğrudan
