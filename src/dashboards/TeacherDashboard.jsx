@@ -1028,6 +1028,7 @@ export default function TeacherDashboard({ userId, userName, role }) {
                               planBloklari={ogrenciBloklari[s.id] ?? []}
                               ogrenciAdi={s.full_name} color={c} variant="buton"
                               baslik={`${s.full_name} — Haftalık Program`}
+                              studentId={s.id}
                             />
                           </div>
 
