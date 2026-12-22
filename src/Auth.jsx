@@ -290,9 +290,9 @@ export default function Auth({ onLogin }) {
                 fontSize: 11, color: "#854F0B", background: "#FFF7E6",
                 padding: "8px 11px", borderRadius: 9, marginTop: 8, lineHeight: 1.5,
               }}>
-                Öğretmen hesapları <b>yönetici onayıyla</b> açılır. Kaydınız önce
-                öğrenci olarak oluşturulur; yönetici onayladıktan sonra öğretmen
-                paneline geçersiniz.
+                Öğretmen hesapları <b>yönetici onayıyla</b> açılır. Onaylanana
+                kadar giriş yapamazsınız; onaylandığınızda doğrudan öğretmen
+                paneline düşersiniz.
               </div>
             )}
 
