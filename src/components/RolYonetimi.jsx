@@ -257,7 +257,13 @@ export default function RolYonetimi({ userId, color: c }) {
         <button onClick={() => onayVer(k, "onaylandi")} disabled={islemde === k.id} style={{
           flexShrink: 0, fontSize: 10, padding: "3px 9px", borderRadius: 99, border: "none",
           background: "#E8F9F0", color: "#1A6B3C", cursor: "pointer", fontWeight: 700,
-        }}>Onayla</button>
+        }}>
+          {/* Öğretmen talebi varsa onay AYNI ZAMANDA rolü veriyor
+              (ogretmen_onayi_migration.sql). Düğme bunu söylemeli:
+              "Onayla" yazıp öğretmen yetkisi vermek, yöneticinin
+              ne yaptığını gizlerdi. */}
+          {k.talep_rol === "teacher" ? "Öğretmen olarak onayla" : "Onayla"}
+        </button>
       )}
       {k.id !== userId && k.role !== "admin" && k.onay_durumu !== "reddedildi" && (
         <button onClick={() => onayVer(k, "reddedildi")} disabled={islemde === k.id} style={{
