@@ -30,7 +30,27 @@ import SectionTitle from "./SectionTitle";
 const BOS_FORM = { adres: "", ders: "", yukleniyor: false, sonuc: null, hata: null,
                    cikarilan: [] };
 
-export default function VideoKaynaklari({ userId, students = [], color: c, baslik = "Video Kaynakları" }) {
+// ── "kendi" KİPİ (L.3) ──────────────────────────────────────────
+// Koçsuz öğrenci kendi koçu yerine geçiyor ve kendi video kaynağını
+// kurabiliyor. Veritabanı bunu BAŞTAN BERİ veriyordu: yazma ilkesi
+// `sahip_id = auth.uid()` diyor, rol sormuyor. Eksik olan yalnız
+// arayüzdü — bileşen koç panelinde duruyordu.
+//
+// Görünürlük de hazırdı: `video_kaynagi_gorunur_mu` (PR #32) sahibine
+// ve gömülü platform kaynaklarına izin veriyor, başkasınınkine değil.
+// Yani öğrencinin kendi kaynağı yalnız kendisine görünüyor.
+//
+// ── TEK GERÇEK ENGEL: teacher_id ────────────────────────────────
+// Koçsuz öğrencinin görev ekleme ilkesi `teacher_id IS NULL` şart
+// koşuyor (kocsuz_ogrenci_migration.sql, 3. bölüm): öğrenci kendi
+// koçunun kimliğiyle görev yazıp uydurma bir doğrulama kuramasın.
+// Bileşen ise teacher_id'ye userId yazıyordu — kendi kendine atamada
+// RLS bunu reddederdi. O yüzden "kendi" kipinde teacher_id boş
+// gidiyor, tıpkı KendiGoreviFormu'ndaki gibi.
+export default function VideoKaynaklari({
+  userId, students = [], color: c, baslik = "Video Kaynakları",
+  kendi = false,
+}) {
   const { EXAM_TOPICS, examSubjectsOf, topicsOf } = useTopics();
 
   const [acik, setAcik]           = useState(false);
@@ -196,7 +216,9 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
     // Yalnız 'var': 'kaldirildi' YouTube'da yok, 'gizli' koçun
     // listeden çıkardığı. İkisi de ödev olmaz.
     const liste = kaynakVideolari.filter(v => v.durum === "var");
-    if (!liste.length || !atama.ogrenciler.length || !atama.baslangic) return;
+    // "kendi" kipinde öğrenci seçimi yok: alıcı kendisi.
+    const alicilar = kendi ? [userId] : atama.ogrenciler;
+    if (!liste.length || !alicilar.length || !atama.baslangic) return;
     setIslemde(true);
 
     const ders = liste[0]?.subject;
@@ -206,7 +228,10 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
       gunler: dersGunleri(ders),
     });
     const satirlar = gorevSatirlari(yayilmis, {
-      teacherId: userId, ogrenciler: atama.ogrenciler,
+      // teacher_id BOŞ: koçsuz öğrencinin ekleme ilkesi bunu şart
+      // koşuyor. Kendi kimliğini yazmak RLS tarafından reddedilirdi.
+      teacherId: kendi ? null : userId,
+      ogrenciler: alicilar,
     });
 
     const { hata } = await calistir(supabase.from("tasks").insert(satirlar),
@@ -216,7 +241,7 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
     setSecililer(new Set());
     setAtama(a => ({ ...a, acik: false }));
     const sonTarih = yayilmis.at(-1)?.tarih;
-    alert(`${satirlar.length} ödev atandı.` +
+    alert(`${satirlar.length} ${kendi ? "video planınıza eklendi" : "ödev atandı"}.` +
           (sonTarih ? ` Son video ${sonTarih} tarihinde.` : ""));
   };
 
@@ -565,7 +590,15 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                   style={kucukDugme()}>
                   {secili?.id === k.id ? "Kapat" : "Videolar"}
                 </button>
-                {servisHazir !== "anahtar-yok" && (
+                {/* ── YENİLE VE SİL YALNIZ KENDİ KAYNAĞINDA ──────
+                    Yazma ilkesi `sahip_id = auth.uid()` diyor; platform
+                    kaynağında (sahip_id NULL) bu düğmeler RLS'e takılıp
+                    hata veriyordu. Koçta da öyleydi ama görünmüyordu,
+                    çünkü platform kaynağı listede nadirdi — koçsuz
+                    öğrenci listesinin ÇOĞU platform kaynağı olacak.
+                    Platform kaynakları göçle yönetiliyor, bu panelden
+                    değil. */}
+                {servisHazir !== "anahtar-yok" && k.sahip_id === userId && (
                   <button onClick={() => yenidenAktar(k)} disabled={islemde} style={kucukDugme()}>
                     Yenile
                   </button>
@@ -573,10 +606,12 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                 <button
                   onClick={() => { videolariYukle(k); setAtama(a => ({ ...a, acik: true })); }}
                   style={kucukDugme({ background: c.light, color: c.text, border: "none" })}>
-                  Öğrenciye ata
+                  {kendi ? "Planıma ekle" : "Öğrenciye ata"}
                 </button>
-                <button onClick={() => kaynakSil(k)} disabled={islemde}
-                  style={kucukDugme({ color: RENK.hata.metin })}>Sil</button>
+                {k.sahip_id === userId && (
+                  <button onClick={() => kaynakSil(k)} disabled={islemde}
+                    style={kucukDugme({ color: RENK.hata.metin })}>Sil</button>
+                )}
               </div>
 
               {/* ── Videolar ve konu eşleştirmesi ─────────────── */}
@@ -622,7 +657,14 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                         Kaldırılmış videolar atlanıyor.
                       </div>
 
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: BOSLUK.xs }}>
+                      {/* Öğrenci seçici yalnız koçta: "kendi" kipinde
+                          alıcı zaten kullanıcının kendisi. Tek
+                          düğmelik bir seçim göstermek, seçilecek bir
+                          şey varmış izlenimi verirdi. */}
+                      <div style={{
+                        display: kendi ? "none" : "flex",
+                        flexWrap: "wrap", gap: BOSLUK.xs,
+                      }}>
                         {students.map(s => {
                           const sec = atama.ogrenciler.includes(s.id);
                           return (
@@ -671,19 +713,21 @@ export default function VideoKaynaklari({ userId, students = [], color: c, basli
                           onClick={() => odevVer(secililer.size
                             ? videolar.filter(v => secililer.has(v.id))
                             : videolar)}
-                          disabled={islemde || !atama.ogrenciler.length || !atama.baslangic}
+                          disabled={islemde || (!kendi && !atama.ogrenciler.length) || !atama.baslangic}
                           style={kucukDugme({
                             background: c.bg, color: "#fff", border: "none",
-                            opacity: (islemde || !atama.ogrenciler.length || !atama.baslangic) ? 0.5 : 1,
+                            opacity: (islemde || (!kendi && !atama.ogrenciler.length) || !atama.baslangic) ? 0.5 : 1,
                           })}>
-                          {islemde ? "Atanıyor…" : "Ödev ver"}
+                          {islemde ? "Ekleniyor…" : (kendi ? "Planıma ekle" : "Ödev ver")}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <button onClick={() => setAtama(a => ({ ...a, acik: true }))}
                       style={kucukDugme({ alignSelf: "flex-start" })}>
-                      {secililer.size ? `${secililer.size} videoyu ata` : "Öğrenciye ata"}
+                      {secililer.size
+                        ? `${secililer.size} videoyu ${kendi ? "planıma al" : "ata"}`
+                        : (kendi ? "Planıma ekle" : "Öğrenciye ata")}
                     </button>
                   )}
                   {videolar.filter(v => gizliGoster || v.durum !== "gizli").map(v => (
