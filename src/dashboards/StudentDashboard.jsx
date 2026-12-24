@@ -23,6 +23,7 @@ import ProgressBar from "../components/ProgressBar";
 import AlertChip from "../components/AlertChip";
 import LessonPlanner from "../components/LessonPlanner";
 import HaftalikProgram from "../components/HaftalikProgram";
+import VideoKaynaklari from "../components/VideoKaynaklari";
 import { ogrencininSinavlari, suzmeEtkiliMi, suzmeGerekcesi } from "../lib/ogrenciSinavi";
 import Mesajlar from "../components/Mesajlar";
 import Modal from "../components/Modal";
@@ -1375,6 +1376,16 @@ export default function StudentDashboard({ userId, userName }) {
           // burada salt okunur görüyor.
           { ad: "Kaynaklarım", id: "bolum-soru-bankasi",
             icerik: <SoruBankasi userId={userId} color={c} rol="student" /> },
+          // Video kaynağı YALNIZ koçsuz öğrencide (L.3): koçu olan
+          // öğrencide videoyu koç seçiyor ve görev ekleme yetkisi de
+          // onda. Veritabanı aynı yeri kapatıyor — koçlu öğrencinin
+          // kendine görev yazması `kocsuz_mu` ilkesinden geçmez — ama
+          // reddedilecek bir düğmeyi göstermemek gerekiyor.
+          ...(kocsuz ? [{
+            ad: "Videolarım", id: "bolum-video",
+            icerik: <VideoKaynaklari userId={userId} color={c} kendi
+              baslik="Video Kaynaklarım" />,
+          }] : []),
           // Dijital test: yalnız koçun açtığı kitaplarda çıkıyor,
           // hiç test yoksa kart kendini göstermiyor.
           { ad: "Testler", id: "bolum-testler",
