@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
+import { ogrencininKitaplari } from "../lib/kaynakErisim";
 import { useTopics } from "../lib/TopicsContext";
 import { GUNLER, DILIMLER, TURLER, videoCoz, dilimTahmini, saatDakika, saatKisalt } from "../lib/calismaPlani";
 import { saatEkle } from "../lib/lessonHelpers";
@@ -142,19 +143,12 @@ export default function BlokFormu({ studentId, blok = null, gun = 0, dilim = "ak
         calistir(supabase.from("soru_bankasi_bolumleri").select("id, banka_id, sira, baslik, konu, sayfa_bas, sayfa_son").order("sira"), "Bolumler", { sessiz: true }),
         calistir(supabase.from("soru_bankasi_atamalari").select("banka_id, student_id"), "Kaynak atamalari", { sessiz: true }),
       ]);
-      // Öğrencide olmayan kitaptan blok çıkmasın: tanımlaması olan kitap
-      // yalnızca tanımlandığı öğrencilere, tanımlaması hiç olmayan kitap
-      // herkese (Ödev Öner'deki kuralın aynısı).
-      const tanimli = new Map();
-      (atamalar ?? []).forEach(a => {
-        if (!tanimli.has(a.banka_id)) tanimli.set(a.banka_id, new Set());
-        tanimli.get(a.banka_id).add(a.student_id);
+      // Öğrencide olmayan kitaptan blok çıkmasın. Kural dört yerde
+      // ortak: src/lib/kaynakErisim.js
+      setKaynak({
+        bankalar: ogrencininKitaplari(bankalar, atamalar, studentId),
+        bolumler: bolumler ?? [],
       });
-      const uygun = (bankalar ?? []).filter(b => {
-        const k = tanimli.get(b.id);
-        return !k || k.size === 0 || k.has(studentId);
-      });
-      setKaynak({ bankalar: uygun, bolumler: bolumler ?? [] });
     })();
   }, [form.tur, kaynak.bankalar.length, studentId]);
 
