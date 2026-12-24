@@ -22,6 +22,7 @@ import GrupYonetimi from "../components/GrupYonetimi";
 import VeliRaporu from "../components/VeliRaporu";
 import HaftalikProgram from "../components/HaftalikProgram";
 import OgrenciDuzeyi from "../components/OgrenciDuzeyi";
+import TanimaFormu from "../components/TanimaFormu";
 import Mesajlar from "../components/Mesajlar";
 import DenetimKaydi from "../components/DenetimKaydi";
 import RolYonetimi from "../components/RolYonetimi";
@@ -1041,6 +1042,23 @@ export default function TeacherDashboard({ userId, userName, role }) {
                               studentId={s.id}
                             />
                           </div>
+
+                          {/* ── TANIMA FORMU ────────────────────────
+                              Koç üç bölümü de görüyor ama A ve B SALT
+                              OKUNUR değil: form aslında bir görüşme
+                              formu ve koç yüz yüze görüşmede kaydediyor
+                              (PDF'in kendi akışı). C yalnız onda.
+                              Görünürlüğü RLS zorluyor; buradaki üç
+                              sekme yalnızca hangisini çizeceğini
+                              söylüyor. */}
+                          <Bolum simge={SIMGE.plan} baslik="Tanıma Formu" color={c} sekmeler={[
+                            { ad: "A · Öğrenci",
+                              icerik: <TanimaFormu studentId={s.id} bolum="A" color={c} varyant="gomulu" /> },
+                            { ad: "B · Veli",
+                              icerik: <TanimaFormu studentId={s.id} bolum="B" color={c} varyant="gomulu" /> },
+                            { ad: "C · Değerlendirmem",
+                              icerik: <TanimaFormu studentId={s.id} bolum="C" color={c} varyant="gomulu" /> },
+                          ]} />
 
                           {isLoadingThis ? (
                             <div style={{ fontSize: 12, color: "#aaa" }}>

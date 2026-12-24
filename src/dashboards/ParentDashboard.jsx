@@ -10,6 +10,7 @@ import { fmtTime, lessonStatusStyle, lessonTypeLabel } from "../lib/lessonHelper
 import { useAnaliz } from "../hooks/useAnaliz";
 import { useLessons } from "../hooks/useLessons";
 import Card from "../components/Card";
+import TanimaFormu from "../components/TanimaFormu";
 import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "../components/SectionTitle";
 import StatCard from "../components/StatCard";
@@ -393,6 +394,12 @@ export default function ParentDashboard({ userId, userName }) {
         {/* Çocuğun gelişimi tek bölümde: hafta hafta seri, sınav analizi
             ve konu ilerlemesi aynı soruyu farklı açılardan yanıtlıyor —
             üçü ayrı kart olarak alt alta durmasın. */}
+        {/* Tanıma formu Bölüm B — velinin kendi bölümü. Bölüm A
+            (öğrencinin anlattıkları) veliye KAPALI: formun kendi
+            kuralı, RLS de aynısını söylüyor. */}
+        <TanimaFormu studentId={child.id} bolum="B" color={c}
+          baslik="Tanıma Formu — Veli Bölümü" />
+
         <Bolum simge={SIMGE.gelisim} baslik="Gelişim" color={c} sekmeler={[
           { ad: "Haftalık", icerik: <HaftalikOzet studentId={child.id} color={c} baslik="Haftalık Gelişim" /> },
           { ad: "Sınav Analizi", id: "bolum-sinav",

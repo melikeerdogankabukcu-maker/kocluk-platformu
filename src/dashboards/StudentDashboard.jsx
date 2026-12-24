@@ -24,6 +24,7 @@ import AlertChip from "../components/AlertChip";
 import LessonPlanner from "../components/LessonPlanner";
 import HaftalikProgram from "../components/HaftalikProgram";
 import VideoKaynaklari from "../components/VideoKaynaklari";
+import TanimaFormu from "../components/TanimaFormu";
 import { ogrencininSinavlari, suzmeEtkiliMi, suzmeGerekcesi } from "../lib/ogrenciSinavi";
 import { ogrencininKitaplari } from "../lib/kaynakErisim";
 import Mesajlar from "../components/Mesajlar";
@@ -1429,6 +1430,11 @@ export default function StudentDashboard({ userId, userName }) {
               studentId={userId} /> },
           // Öğrenci kendi kaynağını ekliyor; koçun eklediklerini de
           // burada salt okunur görüyor.
+          // Tanıma formu Bölüm A — öğrencinin kendi bölümü. B ve C
+          // burada HİÇ istenmiyor; RLS de vermiyor ama istemediğin
+          // şeyi çizmemek daha doğru.
+          { ad: "Tanıma Formu", id: "bolum-tanima",
+            icerik: <TanimaFormu studentId={userId} bolum="A" color={c} varyant="gomulu" /> },
           { ad: "Kaynaklarım", id: "bolum-soru-bankasi",
             icerik: <SoruBankasi userId={userId} color={c} rol="student" /> },
           // Video kaynağı YALNIZ koçsuz öğrencide (L.3): koçu olan
