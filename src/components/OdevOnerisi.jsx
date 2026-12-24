@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
+import { bankaSahipleri, bankaOgrencide } from "../lib/kaynakErisim";
 import { useTopics } from "../lib/TopicsContext";
 import { oneriUret, SEBEP_ETIKET, SAYFA_DILIMI, RED_BEKLEME_GUN } from "../lib/odevOnerisi";
 import { sadelestir } from "../lib/konuEslestir";
@@ -145,15 +146,10 @@ export default function OdevOnerisi({ userId, students = [], color: c, onAtandi 
   // tanımlandığı öğrenciler için aday; hiç tanımlaması olmayan kitap
   // eskisi gibi herkese açık (bkz. soru_bankasi_atama_migration.sql).
   const ogrencininBolumleri = useMemo(() => {
-    const tanimli = new Map();       // banka_id -> Set(student_id)
-    (kaynak.atamalar ?? []).forEach(a => {
-      if (!tanimli.has(a.banka_id)) tanimli.set(a.banka_id, new Set());
-      tanimli.get(a.banka_id).add(a.student_id);
-    });
-    return kaynak.bolumler.filter(b => {
-      const kume = tanimli.get(b.banka_id);
-      return !kume || kume.size === 0 || kume.has(secili);
-    });
+    // Kural ortak: lib/kaynakErisim.js
+    const sahipler = bankaSahipleri(kaynak.atamalar);
+    return kaynak.bolumler.filter(
+      b => bankaOgrencide(sahipler.get(b.banka_id), secili));
   }, [kaynak.bolumler, kaynak.atamalar, secili]);
 
   const secilenler = (oneriler ?? []).filter(o => secimler[o.anahtar]);

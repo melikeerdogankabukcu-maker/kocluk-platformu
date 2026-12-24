@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
+import { bankaSahipleri } from "../lib/kaynakErisim";
 import { useBolumIcinde } from "../lib/bolumBaglam";
 import { mufredattaMi } from "../lib/mufredat";
 import { dersleriSirala } from "../lib/examSubjects";
@@ -100,11 +101,7 @@ export default function KonuTakibi({
       ]);
       if (iptal) return;
 
-      const tanimli = new Map();
-      (atm ?? []).forEach(a => {
-        if (!tanimli.has(a.banka_id)) tanimli.set(a.banka_id, new Set());
-        tanimli.get(a.banka_id).add(a.student_id);
-      });
+      const tanimli = bankaSahipleri(atm);
 
       setTemel({
         konular: (kon ?? []).filter(k => mufredattaMi(k) && k.aktif !== false),
@@ -119,20 +116,28 @@ export default function KonuTakibi({
   // yeni istek dönene kadar önceki öğrencinin işaretleri ekranda
   // kalmasın. Bir öğrencinin çizelgesini başkasınınki gibi göstermek,
   // koçun yanlış kutucuğu işaretlemesine yol açardı.
-  const [takip, setTakip] = useState({ ogrenci: null, kume: BOS_KUME });
+  const [takip, setTakip] = useState({ ogrenci: null, kume: BOS_KUME, otomatik: BOS_KUME });
   const isaretler = takip.ogrenci === ogrenci ? takip.kume : BOS_KUME;
+  const otomatikler = takip.ogrenci === ogrenci ? (takip.otomatik ?? BOS_KUME) : BOS_KUME;
 
   useEffect(() => {
     if (!acik || !ogrenci) return;
     let iptal = false;
     calistir(
-      supabase.from("konu_takibi").select("exam_topic_id, banka_id")
+      supabase.from("konu_takibi").select("exam_topic_id, banka_id, kaynak")
         .eq("student_id", ogrenci),
       "Konu takibi", { sessiz: true }
     ).then(({ veri }) => {
       if (!iptal) {
         setTakip({ ogrenci,
-          kume: new Set((veri ?? []).map(r => ANAHTAR(r.exam_topic_id, r.banka_id))) });
+          kume: new Set((veri ?? []).map(r => ANAHTAR(r.exam_topic_id, r.banka_id))),
+          // Çözüm kaydından kendiliğinden düşen işaretler (L.4).
+          // `kaynak` göç çalışmadan önce HİÇ YOK: o durumda hepsi
+          // elle sayılıyor, yoksa eski işaretler otomatik görünürdü.
+          otomatik: new Set((veri ?? [])
+            .filter(r => r.kaynak === "test")
+            .map(r => ANAHTAR(r.exam_topic_id, r.banka_id))),
+        });
       }
     });
     return () => { iptal = true; };
@@ -369,6 +374,25 @@ export default function KonuTakibi({
                        telefona sığmıyor ve sütunları daraltmak konu
                        adlarını okunmaz yapardı. */
                     <div style={{ overflowX: "auto" }}>
+                      {/* Yeşil kutucuğun ne olduğu yazılı olmalı: `title`
+                          ipucu dokunmatik ekranda görünmüyor ve koç
+                          işaretlemediği bir işareti merak eder. Yalnız
+                          otomatik işaret VARSA çıkıyor. */}
+                      {otomatikler.size > 0 && (
+                        <div style={{
+                          display: "flex", alignItems: "center", gap: BOSLUK.xs,
+                          fontSize: YAZI.mikro, color: RENK.metinSoluk,
+                          marginBottom: BOSLUK.xs,
+                        }}>
+                          <span style={{
+                            width: 11, height: 11, borderRadius: 3, flexShrink: 0,
+                            background: RENK.basari.zemin,
+                            border: `1px solid ${RENK.cizgi}`,
+                          }} />
+                          Yeşil kutucuk: çözüm kaydından kendiliğinden işaretlendi.
+                        </div>
+                      )}
+
                       <table style={{ borderCollapse: "collapse", width: "100%",
                                       fontSize: YAZI.ikincil }}>
                         <thead>
@@ -410,16 +434,29 @@ export default function KonuTakibi({
                                 borderBottom: `1px solid ${RENK.cizgiSolgun}`,
                               }}>{k.topic}</td>
                               {sutunlar.map(s => {
-                                const isaretli = isaretler.has(ANAHTAR(k.id, s.id));
+                                const anahtar = ANAHTAR(k.id, s.id);
+                                const isaretli = isaretler.has(anahtar);
+                                // Çözüm kaydından kendiliğinden düşen
+                                // işaret. Kaldırılabiliyor ama aynı
+                                // kitaptan aynı konuya yeni bir çözüm
+                                // girilirse geri geliyor: bu bir görüş
+                                // değil, olmuş bir olayın kaydı.
+                                const otomatik = isaretli && otomatikler.has(anahtar);
                                 return (
                                   <td key={s.id ?? "yok"} style={{
                                     textAlign: "center", padding: BOSLUK.xs,
                                     borderBottom: `1px solid ${RENK.cizgiSolgun}`,
+                                    background: otomatik ? RENK.basari.zemin : undefined,
                                   }}>
                                     <input type="checkbox" checked={isaretli}
                                       disabled={!duzenlenebilir}
                                       onChange={() => isaretDegis(k.id, s.id)}
-                                      aria-label={`${k.topic} — ${s.ad}`}
+                                      aria-label={`${k.topic} — ${s.ad}`
+                                        + (otomatik ? " (çözüm kaydından)" : "")}
+                                      title={otomatik
+                                        ? "Çözüm kaydından kendiliğinden işaretlendi. "
+                                          + "Kaldırırsanız yeni bir çözüm girildiğinde geri gelir."
+                                        : undefined}
                                       style={{ width: 17, height: 17,
                                                cursor: duzenlenebilir ? "pointer" : "default" }} />
                                   </td>

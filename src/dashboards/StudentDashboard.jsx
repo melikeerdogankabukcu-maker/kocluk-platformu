@@ -25,6 +25,7 @@ import LessonPlanner from "../components/LessonPlanner";
 import HaftalikProgram from "../components/HaftalikProgram";
 import VideoKaynaklari from "../components/VideoKaynaklari";
 import { ogrencininSinavlari, suzmeEtkiliMi, suzmeGerekcesi } from "../lib/ogrenciSinavi";
+import { ogrencininKitaplari } from "../lib/kaynakErisim";
 import Mesajlar from "../components/Mesajlar";
 import Modal from "../components/Modal";
 import SinavAnalizi from "../components/SinavAnalizi";
@@ -218,7 +219,7 @@ export default function StudentDashboard({ userId, userName }) {
   // ekran hiç değişmediği için uygulama donmuş görünüyordu.
   const [yuklemeDurumu, setYuklemeDurumu] = useState(null);
   const [testForm,      setTestForm]      = useState({
-    exam_type: null, subject: "", topic: "",
+    exam_type: null, subject: "", topic: "", banka_id: "",
     custom_subject: "", custom_topic: "",
     question_count: "", correct_count: "", wrong_count: "",
     task_id: "",                     // hangi görevi yerine getiriyor (boş olabilir)
@@ -248,6 +249,15 @@ export default function StudentDashboard({ userId, userName }) {
   // engellememeli — sadece önünü sadeleştirmeli.
   const [tumTurleriGoster, setTumTurleriGoster] = useState(false);
 
+  // ── ÇÖZÜMÜN KİTABI (L.4) ────────────────────────────────────
+  // Konu takip çizelgesinin sütunları kitap; çözüm kaydı ise hangi
+  // kitaptan çözüldüğünü HİÇ tutmuyordu. Kitap seçilince tetikleyici
+  // (konu_takibi_otomatik_migration.sql) çizelgedeki kutucuğu
+  // kendiliğinden işaretliyor. Seçilmezse hiçbir sütun işaretlenmiyor
+  // — ilk sütun "konu anlatımı" demek ve soru çözümünü oraya yazmak
+  // veriyi yanlış söyletirdi.
+  const [kitaplar, setKitaplar] = useState([]);
+
   const suzulmusTurler = tumTurleriGoster
     ? sinavTurleri
     : ogrencininSinavlari(profile, sinavTurleri);
@@ -256,6 +266,21 @@ export default function StudentDashboard({ userId, userName }) {
   // öğrenci düğmeye basmış, ya da koçun atadığı görevden/plan
   // bloğundan ön doldurulmuş. İkincisi önemli — koç 8. sınıf
   // öğrencisine LGS görevi atadıysa süzme onu ezmemeli.
+  // Kitaplar yalnız form AÇILDIĞINDA ve bir kez yükleniyor: panel
+  // her açılışında iki sorgu atmanın anlamı yok.
+  useEffect(() => {
+    if (!showTestForm || kitaplar.length) return undefined;
+    let iptal = false;
+    (async () => {
+      const [{ data: ban }, { data: atm }] = await Promise.all([
+        supabase.from("soru_bankalari").select("id, ad, ders"),
+        supabase.from("soru_bankasi_atamalari").select("banka_id, student_id"),
+      ]);
+      if (!iptal) setKitaplar(ogrencininKitaplari(ban, atm, userId));
+    })();
+    return () => { iptal = true; };
+  }, [showTestForm, kitaplar.length, userId]);
+
   const gosterilenTurler =
     testForm.exam_type && !suzulmusTurler.includes(testForm.exam_type)
       ? [...suzulmusTurler, testForm.exam_type]
@@ -596,6 +621,9 @@ export default function StudentDashboard({ userId, userName }) {
     const mufredatta = tur && examSubjectsOf(tur).includes(t.subject);
     setTestForm({
       exam_type:      tur,
+      // Kitap geri yüklenmezse düzenleyip kaydeden öğrenci onu
+      // sessizce siler ve çizelgedeki işaret dayanaksız kalırdı.
+      banka_id:       t.banka_id ?? "",
       subject:        mufredatta ? t.subject : "__diger",
       topic:          mufredatta && topicsOf(tur, t.subject).includes(t.topic) ? t.topic : "",
       custom_subject: mufredatta ? "" : (t.subject ?? ""),
@@ -634,7 +662,7 @@ export default function StudentDashboard({ userId, userName }) {
     setDuzenlenenTest(null);
     setMevcutDosyalar([]);
     setTestFiles([]);
-    setTestForm({ exam_type: null, subject: "", topic: "", custom_subject: "",
+    setTestForm({ exam_type: null, subject: "", topic: "", banka_id: "", custom_subject: "",
       custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
   };
 
@@ -677,6 +705,9 @@ export default function StudentDashboard({ userId, userName }) {
         correct_count:  parseInt(testForm.correct_count) || 0,
         yanlis_count:   testForm.wrong_count === "" ? null : (parseInt(testForm.wrong_count) || 0),
         task_id:        testForm.task_id || null,
+        // Boş metin değil NULL: yabancı anahtar boş metni kabul etmez
+        // ve tetikleyici "kitap yok" dalına düşmeli.
+        banka_id:       testForm.banka_id || null,
         dosyalar:       tumDosyalar,
         // Eski kod yolları ve raporlar yalnızca file_url'i biliyor
         file_url:       tumDosyalar[0]?.url ?? null,
@@ -687,7 +718,7 @@ export default function StudentDashboard({ userId, userName }) {
         : await supabase.from("test_sessions").insert(satir);
       if (error) throw error;
 
-      setTestForm({ exam_type: null, subject: "", topic: "", custom_subject: "", custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
+      setTestForm({ exam_type: null, subject: "", topic: "", banka_id: "", custom_subject: "", custom_topic: "", question_count: "", correct_count: "", wrong_count: "", task_id: "" });
       setTestFiles([]);
       setMevcutDosyalar([]);
       setDuzenlenenTest(null);
@@ -1009,6 +1040,30 @@ export default function StudentDashboard({ userId, userName }) {
                         {topicsOf(etkinTur, testForm.subject).map(k => <option key={k} value={k}>{k}</option>)}
                       </select>
                     )}
+                    {/* Hangi kitaptan — seçilirse konu takip
+                        çizelgesindeki o kitabın kutucuğu kendiliğinden
+                        işaretleniyor. İsteğe bağlı: her çalışma bir
+                        kitaptan olmuyor. */}
+                    {kitaplar.length > 0 && (
+                      <div>
+                        <select value={testForm.banka_id}
+                          onChange={e => setTestForm(f => ({ ...f, banka_id: e.target.value }))}
+                          style={{ ...inputStyle, width: "100%", color: testForm.banka_id ? "#222" : "#aaa" }}>
+                          <option value="">Hangi kitaptan? (isteğe bağlı)</option>
+                          {kitaplar.map(b => (
+                            <option key={b.id} value={b.id}>
+                              {b.ad}{b.ders ? ` · ${b.ders}` : ""}
+                            </option>
+                          ))}
+                        </select>
+                        {testForm.banka_id && (
+                          <div style={{ fontSize: 11, color: "#857F76", marginTop: 4 }}>
+                            Konu takibinde bu kitabın kutucuğu işaretlenecek.
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div style={{ display: "flex", gap: 8 }}>
                       <input placeholder="Toplam" type="number" min="0" value={testForm.question_count}
                         onChange={e => setTestForm(f => ({ ...f, question_count: e.target.value }))}
