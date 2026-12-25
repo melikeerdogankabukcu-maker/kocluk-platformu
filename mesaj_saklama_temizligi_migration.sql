@@ -198,6 +198,17 @@ BEGIN
     RETURN;
   END IF;
 
+  -- ── ÖN KOŞUL KURALI ─────────────────────────────────────
+  -- "Reddedilmeli" diyen her adım, önce GERÇEKTEN BİR DEĞİŞİKLİK
+  -- denediğini doğrulamalı. Aynı değeri yazmak `IS DISTINCT FROM`'u
+  -- false bırakıyor, tetikleyicinin dosyalar dalı HİÇ çalışmıyor ve
+  -- güncelleme sessizce geçiyor — sınama da "kilit açılmış" diye
+  -- yanlış alarm veriyor. 26 Aralık'ta tam bu oldu.
+  SELECT dosyalar INTO v FROM messages WHERE id = COALESCE(metinli, metinsiz);
+  IF v IS NOT DISTINCT FROM '[]'::jsonb THEN
+    RAISE EXCEPTION 'SINAMA a: on kosul yok — kobayin eki zaten bos';
+  END IF;
+
   -- a) DÜZ GÜNCELLEME HÂLÂ REDDEDİLİYOR (kilit duruyor)
   red := false;
   BEGIN
@@ -232,6 +243,11 @@ BEGIN
   END IF;
 
   -- d) EKLEME işlevden bile geçmiyor: "yalnız çıkarma" kuralı
+  SELECT dosyalar INTO v FROM messages WHERE id = COALESCE(metinli, metinsiz);
+  IF v IS NOT DISTINCT FROM COALESCE(ozgun, ozgun2) THEN
+    RAISE EXCEPTION 'SINAMA d: on kosul yok — eklenecek bir sey kalmamis';
+  END IF;
+
   red := false;
   BEGIN
     PERFORM mesaj_eklerini_temizle(COALESCE(metinli, metinsiz),
@@ -251,10 +267,19 @@ BEGIN
   END IF;
   gecen := gecen + 1;
 
-  -- e2) bayrak kapaliyken duz guncelleme YINE reddediliyor
+  -- e2) BAYRAK KAPANDIKTAN SONRA KİLİT YİNE ÇALIŞIYOR
+  -- Burada `[]` yazmak İŞE YARAMAZ: (b) adımı kobayın ekini zaten
+  -- boşaltmıştı, yani aynı değeri yazmak hiçbir şeyi değiştirmiyor ve
+  -- tetikleyici hiç devreye girmiyor. Gerçek bir değişiklik
+  -- deneniyor: ekleri geri yazmak. Bu bir EKLEME, reddedilmeli.
+  SELECT dosyalar INTO v FROM messages WHERE id = COALESCE(metinli, metinsiz);
+  IF v IS NOT DISTINCT FROM COALESCE(ozgun, ozgun2) THEN
+    RAISE EXCEPTION 'SINAMA e2: on kosul yok — deger zaten ozgun halinde';
+  END IF;
+
   red := false;
   BEGIN
-    UPDATE messages SET dosyalar = '[]'::jsonb
+    UPDATE messages SET dosyalar = COALESCE(ozgun, ozgun2)
      WHERE id = COALESCE(metinli, metinsiz);
   EXCEPTION WHEN OTHERS THEN red := true; END;
   IF NOT red THEN

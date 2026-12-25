@@ -843,6 +843,15 @@ yanlış silmeye karşı bir kopya dursun.
   aynı işlem içinde asılı kalması keskin bir kenar: işlev artık
   bayrağı **kendisi kapatıyor** ve sınama "arkasında bayrak bırakmıyor"
   ile "kapandıktan sonra kilit yine çalışıyor"u ölçüyor.
+- **Dördüncü düşüş: sınama kendi ön koşulunu bozuyordu (26 Ara).**
+  `SINAMA e2` "kilit açık kalmış" dedi; oysa adım `dosyalar`'a `[]`
+  yazmaya çalışıyordu ve önceki adım onu zaten `[]` yapmıştı. Aynı
+  değeri yazınca `IS DISTINCT FROM` false kalıyor, tetikleyicinin
+  dosyalar dalı **hiç çalışmıyor** ve güncelleme sessizce geçiyor.
+  **Kural eklendi:** "reddedilmeli" diyen her adım önce gerçekten bir
+  değişiklik denediğini doğruluyor. Üç adımda (a, d, e2) ön koşul
+  denetimi var; biri bozulursa sınama "kilit açılmış" diye yanlış
+  alarm vermek yerine "ön koşul yok" diyor.
 - **Rapor modu arşiv hedefini de yazıyor** (25 Ara, bir az kalsındı):
   `DEPO_YEDEK` betiğin okuduğu `.env`'de değilse arşiv çalışma
   klasörüne düşüyor ve kullanıcı onu aradığı yerde bulamıyor. Betik
