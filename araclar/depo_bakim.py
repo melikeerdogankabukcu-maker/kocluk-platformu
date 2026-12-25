@@ -9,7 +9,8 @@ Seçenekler
     --eski-sil GUN      GUN günden eski ödev/test/mesaj fotoğraflarını sil
                         ve kayıttaki bağlantılarını temizle (saklama süresi)
     --yedeksiz          özgün dosyaları diske yedekleme (ÖNERİLMEZ)
-    --yedek KLASOR      yedek klasörü (varsayılan: ./depo_yedek)
+    --yedek KLASOR      yedek klasörü. Verilmezse .env'deki DEPO_YEDEK,
+                        o da yoksa ./depo_yedek
     --sinir BAYT        bu boyutun altındaki dosyaya dokunma (varsayılan 400 KB)
     --en-buyuk PIKSEL   uzun kenar sınırı (varsayılan 1600)
 
@@ -395,7 +396,11 @@ def main():
     ap.add_argument("--eski-sil", type=int, metavar="GUN",
                     help="GUN gunden eski odev/test/mesaj fotograflarini sil")
     ap.add_argument("--yedeksiz", action="store_true")
-    ap.add_argument("--yedek", default="depo_yedek")
+    # Varsayılan ÇALIŞMA KLASÖRÜNE göreli olmasın: betik başka bir
+    # dizinden çağrılınca yedek beklenmedik bir yere düşer ve bir
+    # dahaki sefere "yedek yok" sanılır. Sıra: --yedek > .env'deki
+    # DEPO_YEDEK > depo_yedek.
+    ap.add_argument("--yedek", default=None)
     ap.add_argument("--sinir", type=int, default=VARSAYILAN_SINIR)
     ap.add_argument("--en-buyuk", type=int, default=EN_BUYUK_KENAR)
     ap.add_argument("--kalite", type=int, default=KALITE)
@@ -409,7 +414,7 @@ def main():
 
     depo = Depo(url, anahtar)
     durum = durum_oku()
-    yedek_kok = Path(a.yedek)
+    yedek_kok = Path(a.yedek or cevre.get("DEPO_YEDEK") or "depo_yedek")
 
     print("Dosyalar listeleniyor...")
     try:
@@ -515,20 +520,57 @@ def main():
 
             # ÖNCE YEDEK: silme geri alınamaz. İndirilemeyen dosya
             # silinmiyor — yedeksiz silmek tek yönlü kapı olurdu.
+            #
+            # ── ARŞİV, KÜÇÜLTME YEDEĞİNDEN AYRI ─────────────────
+            # Küçültme yedeği `<kök>/<yol>` altına yazılıyor ve geçici:
+            # "küçülttük ama okunmuyor" durumunda geri dönmeye yarıyor.
+            # Saklama süresi arşivi ise KALICI ve tek kopya — ikisi aynı
+            # klasöre karışsaydı hangisinin silinmiş dosya olduğu
+            # anlaşılmazdı. Arşiv tarih damgalı kendi klasöründe:
+            #   <kök>/saklama/<YYYY-AA-GG>/<yol>
             if not a.yedeksiz:
-                print("  yedekleniyor...")
-                yedekli = []
+                arsiv_kok = yedek_kok / "saklama" / datetime.now().strftime("%Y-%m-%d")
+                print(f"  arsivleniyor -> {arsiv_kok}")
+                yedekli, kunye = [], []
+                eski_kayit = {d["yol"]: d for d in eskiler}
                 for yol in yollar:
                     kod, veri = depo.indir(yol)
                     if kod != 200 or not isinstance(veri, bytes):
                         print(f"  ATLANDI indirilemedi ({kod}) {yol}")
                         continue
-                    hedef = yedek_kok / yol
+                    hedef = arsiv_kok / yol
                     hedef.parent.mkdir(parents=True, exist_ok=True)
                     hedef.write_bytes(veri)
+                    # Diske YAZILDIĞI doğrulanıyor: kısa yazma sessizce
+                    # geçerse dosya silinir ve arşiv bozuk kalırdı.
+                    if hedef.stat().st_size != len(veri):
+                        print(f"  ATLANDI yedek eksik yazildi {yol}")
+                        continue
                     yedekli.append(yol)
+                    kaynak = eski_kayit.get(yol, {})
+                    kunye.append({
+                        "yol": yol,
+                        "boyut": len(veri),
+                        "depo_tarihi": kaynak.get("tarih"),
+                    })
                 yollar = yedekli
-                print(f"  {len(yollar)} dosya {yedek_kok}/ altina yedeklendi")
+
+                # KÜNYE: dosyalar bir gün başka diske taşınsa bile neyin
+                # ne zaman silindiği burada yazılı kalıyor. I.1'deki
+                # "silinmiş dosyanın adı bir yere yazılsın" maddesinin
+                # karşılığı da bu.
+                if kunye:
+                    arsiv_kok.mkdir(parents=True, exist_ok=True)
+                    (arsiv_kok / "KUNYE.json").write_text(json.dumps({
+                        "calistirma": datetime.now(timezone.utc).isoformat(),
+                        "esik_gun": a.eski_sil,
+                        "dosya_sayisi": len(kunye),
+                        "toplam_bayt": sum(k["boyut"] for k in kunye),
+                        "dosyalar": kunye,
+                    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+                print(f"  {len(yollar)} dosya arsivlendi"
+                      f" ({sum(k['boyut'] for k in kunye) / 1048576:.1f} MB)")
 
             for i in range(0, len(yollar), 100):
                 obek = yollar[i:i + 100]
