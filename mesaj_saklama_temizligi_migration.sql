@@ -100,6 +100,7 @@ DECLARE
   v_eski  JSONB;
   v_metin TEXT;
   v_kalan JSONB;
+  v_yazdi BOOLEAN;
 BEGIN
   SELECT dosyalar, content INTO v_eski, v_metin FROM messages WHERE id = p_id;
   IF NOT FOUND THEN RETURN false; END IF;
@@ -126,8 +127,16 @@ BEGIN
       FROM jsonb_array_elements(COALESCE(v_eski, '[]'::jsonb)) d;
   END IF;
 
-  -- İŞLEME ÖZEL: üçüncü argüman true, yani işlem bitince düşüyor ve
-  -- sonraki isteklere sızmıyor.
+  -- ── BAYRAK: AÇ, YAZ, KAPAT ──────────────────────────────
+  -- `set_config(..., true)` İŞLEM kapsamı demek, işlev kapsamı değil.
+  -- Canlıda ölçüldü (26 Ara): aynı işlemde işlevden sonra da duruyor,
+  -- YENİ işlemde boş. Yani PostgREST üzerinden (her istek ayrı işlem)
+  -- istekler arasına sızmıyor.
+  --
+  -- Ama aynı işlem içinde asılı kalması keskin bir kenar: işlevden
+  -- sonra gelen bir UPDATE ek kilidini atlayabilirdi. Bugün böyle bir
+  -- çağrı yolu yok, yarın olursa sessizce açılırdı. Bir satırla
+  -- kapanıyor.
   PERFORM set_config('app.saklama_temizligi', 'evet', true);
 
   UPDATE messages
@@ -135,7 +144,13 @@ BEGIN
    WHERE id = p_id
      AND dosyalar IS DISTINCT FROM v_kalan;
 
-  RETURN FOUND;
+  v_yazdi := FOUND;
+
+  -- Hata çıkarsa buraya gelinmiyor; ama o durumda işlem de düşüyor,
+  -- yani sonraki ifade zaten çalışamıyor.
+  PERFORM set_config('app.saklama_temizligi', '', true);
+
+  RETURN v_yazdi;
 END $fn$;
 
 -- Yalnız servis anahtarı çağırabiliyor. Betik onunla çalışıyor;
@@ -225,9 +240,25 @@ BEGIN
   IF NOT red THEN RAISE EXCEPTION 'SINAMA d: islev uzerinden ek EKLENDI'; END IF;
   gecen := gecen + 1;
 
-  -- e) oturum ayarı işlem dışına sızmıyor
-  IF COALESCE(current_setting('app.saklama_temizligi', true), '') = 'evet' THEN
-    RAISE EXCEPTION 'SINAMA e: oturum ayari islem disina sizdi';
+  -- e) İŞLEV ARKASINDA BAYRAK BIRAKMIYOR
+  -- Bu sınamanın ilk hâli "işlem dışına sızmıyor" diyordu ve yanlıştı:
+  -- göç tek işlemde çalışıyor, `set_config(..., true)` da işlem
+  -- kapsamlı — elbette duruyordu. Ölçülen şey artık doğru olan:
+  -- işlev kendi arkasını topluyor mu.
+  IF COALESCE(current_setting('app.saklama_temizligi', true), '') <> '' THEN
+    RAISE EXCEPTION 'SINAMA e: islev bayragi acik birakti (%)',
+      current_setting('app.saklama_temizligi', true);
+  END IF;
+  gecen := gecen + 1;
+
+  -- e2) bayrak kapaliyken duz guncelleme YINE reddediliyor
+  red := false;
+  BEGIN
+    UPDATE messages SET dosyalar = '[]'::jsonb
+     WHERE id = COALESCE(metinli, metinsiz);
+  EXCEPTION WHEN OTHERS THEN red := true; END;
+  IF NOT red THEN
+    RAISE EXCEPTION 'SINAMA e2: islevden sonra kilit acik kalmis';
   END IF;
   gecen := gecen + 1;
 
