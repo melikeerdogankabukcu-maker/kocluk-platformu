@@ -524,6 +524,22 @@ def main():
     print(f"  Kalan (tahmini)      : ~{mb(toplam - kazanc)}")
     print("─────────────────────────────────────────────────\n")
 
+    # ── ARŞİV NEREYE GİDECEK ────────────────────────────────
+    # Rapor modunda YAZILIYOR, çünkü yanlış yere yazmak sessiz bir
+    # hata: DEPO_YEDEK betiğin okuduğu .env'de değilse (ör. başka bir
+    # projenin .env'ine eklenmişse) arşiv çalışma klasörüne düşer ve
+    # kullanıcı onu aradığı yerde bulamaz. Silme geri alınamadığı için
+    # hedef, --uygula'dan ÖNCE görünmeli.
+    if a.eski_sil and eskiler and not a.yedeksiz:
+        nereden = ("--yedek" if a.yedek else
+                   (f"{ENV_YOLU} icindeki DEPO_YEDEK" if cevre.get("DEPO_YEDEK")
+                    else "varsayilan (calisma klasoru)"))
+        print(f"  Arsiv hedefi         : {yedek_kok.resolve()}")
+        print(f"      kaynak: {nereden}")
+        if not a.yedek and not cevre.get("DEPO_YEDEK"):
+            print(f"      UYARI: DEPO_YEDEK tanimli degil. Kalici bir yer icin")
+            print(f"      {ENV_YOLU} dosyasina DEPO_YEDEK=<mutlak yol> ekleyin.")
+
     # Arşivin kendisi de süreli. Rapor modunda da yazılıyor: silinecek
     # şey KULLANICININ DİSKİNDE ve haberi olmadan gitmemeli.
     eski_arsivler = []

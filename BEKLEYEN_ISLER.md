@@ -815,6 +815,12 @@ yanlış silmeye karşı bir kopya dursun.
 - Arşiv silme **en sonda** çalışıyor: bu çalışmada yeni arşivlenen
   dosyalar depodan kaldırılmadan önce silinmemeli.
 - Tarih adı taşımayan klasöre dokunulmuyor (elle konmuş olabilir).
+- **Rapor modu arşiv hedefini de yazıyor** (25 Ara, bir az kalsındı):
+  `DEPO_YEDEK` betiğin okuduğu `.env`'de değilse arşiv çalışma
+  klasörüne düşüyor ve kullanıcı onu aradığı yerde bulamıyor. Betik
+  `C:\Users\asus\kocluk-backend\.env` okuyor — platform deposunun
+  `.env`'i DEĞİL. Hedef ve kaynağı (`--yedek` / `DEPO_YEDEK` /
+  varsayılan) artık `--uygula`'dan önce basılıyor.
 
 **Cron hâlâ yazılmadı** ve sunucudaki disksizlik sürüyor: arşiv yerel
 diske yazıldığı için bu akış ELLE çalıştırmaya bağlı. Aylık bir
