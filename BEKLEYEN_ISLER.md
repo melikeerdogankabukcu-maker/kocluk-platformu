@@ -823,6 +823,17 @@ yanlış silmeye karşı bir kopya dursun.
   diyordu, oysa kilit kalıcı. `mesaj_saklama_temizligi_migration.sql`
   dar bir kapı açtı: oturum ayarı + **yalnız çıkarma** kuralı (ekleme
   ve değiştirme hâlâ yasak), yalnız servis anahtarı çağırabiliyor.
+- **İlk hâli yetmedi: `mesaj_bos_olamaz` kısıtı (26 Ara).** Göç `23514`
+  ile düştü. Kısıt metin boşsa en az bir ek istiyor; takılan iki mesaj
+  **yalnız fotoğraftan ibaret** (canlıda böyle 3 mesaj var), yani ekini
+  tamamen kaldırmak kaydı boşaltırdı. Kaydı silmek de seçenek değil —
+  saklama kuralının tamamı "kayıt kalır, yalnız fotoğraf gider" üzerine
+  kurulu. Çözüm **mezar taşı**: kaldırılan her ek için adı duran,
+  adresi olmayan bir iz. Kısıt sağlanıyor, kayıt ayakta kalıyor ve
+  arayüz bozuk görsel yerine "📎 ad · saklama süresi doldu" yazıyor
+  (`suresiDolanEkler`, `Mesajlar.jsx`). Tetikleyici mezar taşına izin
+  veriyor ama `url` taşıyan yeni ögeye vermiyor, yani gerçek bir ek
+  eklemek hâlâ imkânsız.
 - **Rapor modu arşiv hedefini de yazıyor** (25 Ara, bir az kalsındı):
   `DEPO_YEDEK` betiğin okuduğu `.env`'de değilse arşiv çalışma
   klasörüne düşüyor ve kullanıcı onu aradığı yerde bulamıyor. Betik

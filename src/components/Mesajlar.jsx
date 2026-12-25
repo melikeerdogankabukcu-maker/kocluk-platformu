@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../supabase";
 import { useMesajlar } from "../hooks/useMesajlar";
-import { odevDosyalari, yeniDosyaYolu, DOSYA_SINIRI, BOYUT_SINIRI_MB } from "../lib/odevDosyalari";
+import { odevDosyalari, suresiDolanEkler, yeniDosyaYolu, DOSYA_SINIRI, BOYUT_SINIRI_MB } from "../lib/odevDosyalari";
 import { listeyiKucult } from "../lib/gorselKucult";
 import Card from "./Card";
-import { SIMGE } from "../lib/tasarim";
+import { SIMGE, RENK } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import GuvenliBaglanti from "./GuvenliBaglanti";
 import GuvenliGorsel from "./GuvenliGorsel";
@@ -232,6 +232,20 @@ export default function Mesajlar({ userId, kisiler = [], color: c, baslik = "Mes
                               }}>📎 {d.ad}</GuvenliBaglanti>
                           );
                         })}
+
+                        {/* Saklama süresi dolmuş ekler. Bağlantı YOK:
+                            dosya gerçekten silindi. Yazılmasaydı yalnız
+                            fotoğraftan ibaret bir mesaj bomboş bir
+                            balon olarak çıkardı. */}
+                        {suresiDolanEkler(m).map((d, i) => (
+                          <div key={`iz-${i}`} style={{
+                            marginTop: m.content ? 6 : 0,
+                            fontSize: 11.5, fontStyle: "italic",
+                            color: benim ? "#ffffffcc" : RENK.metinSoluk,
+                          }}>
+                            📎 {d.ad} · saklama süresi doldu
+                          </div>
+                        ))}
                       </div>
                       <div style={{
                         fontSize: 9.5, color: "#aaa", marginTop: 2,

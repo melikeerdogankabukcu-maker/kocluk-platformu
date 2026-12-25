@@ -55,3 +55,18 @@ export function yeniDosyaYolu(userId, taskId, dosyaAdi, sira, damga = Date.now()
 
 export const DOSYA_SINIRI    = 10;                 // gönderim başına
 export const BOYUT_SINIRI_MB = 10;
+
+// Saklama süresi dolmuş ekler: adı duran, adresi olmayan izler
+// (mesaj_saklama_temizligi_migration.sql'deki "mezar taşı").
+//
+// `odevDosyalari` bunları zaten eliyor çünkü `d?.url` istiyor — ve
+// öyle kalmalı: adresi olmayan bir eki indirmeye çalışmak hata verir.
+// Ama arayüz onları GÖRMEZDEN de gelmemeli, yoksa yalnız fotoğraftan
+// ibaret bir mesaj bomboş bir balon olarak çıkar ve kullanıcı neyin
+// kaybolduğunu anlamaz.
+export function suresiDolanEkler(kayit) {
+  const liste = Array.isArray(kayit?.dosyalar) ? kayit.dosyalar : [];
+  return liste
+    .filter(d => d?.suresi_doldu && !d?.url)
+    .map(d => ({ ad: d.ad || "Fotoğraf" }));
+}

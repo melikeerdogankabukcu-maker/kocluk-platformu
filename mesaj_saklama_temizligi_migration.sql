@@ -59,11 +59,13 @@ BEGIN
   IF NEW.dosyalar IS DISTINCT FROM OLD.dosyalar THEN
     v_temizlik := COALESCE(current_setting('app.saklama_temizligi', true), '') = 'evet';
 
-    -- Yeni dizinin HER ögesi eskide de var mı? Varsa yapılan iş
-    -- yalnızca çıkarma. NULL ve boş dizi de bu tanıma giriyor.
+    -- Yeni dizinin her ögesi ya eskide VAR ya da bir MEZAR TAŞI.
+    -- Mezar taşı: adı duran, adresi OLMAYAN iz. Gerçek bir ek
+    -- eklemek hâlâ imkânsız, çünkü `url` taşıyan yeni öge geçmiyor.
     v_sadece_cikarma := NOT EXISTS (
       SELECT 1 FROM jsonb_array_elements(COALESCE(NEW.dosyalar, '[]'::jsonb)) e
        WHERE NOT (COALESCE(OLD.dosyalar, '[]'::jsonb) @> jsonb_build_array(e.value))
+         AND NOT (e.value ->> 'suresi_doldu' = 'true' AND NOT (e.value ? 'url'))
     );
 
     IF NOT (v_temizlik AND v_sadece_cikarma) THEN
@@ -94,15 +96,44 @@ CREATE TRIGGER mesaj_metin_kilidi
 CREATE OR REPLACE FUNCTION public.mesaj_eklerini_temizle(p_id UUID, p_kalan JSONB)
 RETURNS BOOLEAN
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE
+  v_eski  JSONB;
+  v_metin TEXT;
+  v_kalan JSONB;
 BEGIN
+  SELECT dosyalar, content INTO v_eski, v_metin FROM messages WHERE id = p_id;
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  v_kalan := COALESCE(p_kalan, '[]'::jsonb);
+
+  -- ── MEZAR TAŞI ──────────────────────────────────────────
+  -- `mesaj_bos_olamaz` kısıtı: metin boşsa en az bir ek olacak.
+  -- FOTOĞRAFTAN İBARET bir mesajın ekini tamamen kaldırmak kaydı
+  -- boşaltırdı ve kısıt reddederdi — 25 Aralık'ta tam bu oldu
+  -- (23514). Veritabanında bugün böyle 3 mesaj var.
+  --
+  -- Kaydı silmek de seçenek değil: saklama kuralının tamamı "kayıt
+  -- kalır, yalnız fotoğraf gider" üzerine kurulu.
+  --
+  -- O yüzden kaldırılan her ek için adı duran, ADRESİ OLMAYAN bir iz
+  -- bırakılıyor. Kayıt ayakta kalıyor, kısıt sağlanıyor ve arayüz
+  -- bozuk bir görsel yerine "saklama süresi doldu" diyebiliyor.
+  IF COALESCE(btrim(v_metin), '') = '' AND jsonb_array_length(v_kalan) = 0 THEN
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+             'ad', COALESCE(d.value ->> 'ad', 'Fotoğraf'),
+             'suresi_doldu', true)), '[]'::jsonb)
+      INTO v_kalan
+      FROM jsonb_array_elements(COALESCE(v_eski, '[]'::jsonb)) d;
+  END IF;
+
   -- İŞLEME ÖZEL: üçüncü argüman true, yani işlem bitince düşüyor ve
   -- sonraki isteklere sızmıyor.
   PERFORM set_config('app.saklama_temizligi', 'evet', true);
 
   UPDATE messages
-     SET dosyalar = COALESCE(p_kalan, '[]'::jsonb)
+     SET dosyalar = v_kalan
    WHERE id = p_id
-     AND dosyalar IS DISTINCT FROM COALESCE(p_kalan, '[]'::jsonb);
+     AND dosyalar IS DISTINCT FROM v_kalan;
 
   RETURN FOUND;
 END $fn$;
@@ -129,15 +160,25 @@ CREATE TEMP TABLE _mesaj_temizlik_sonucu (sonuc TEXT);
 
 DO $test$
 DECLARE
-  kobay UUID; ozgun JSONB; v JSONB;
+  metinli UUID; metinsiz UUID; ozgun JSONB; ozgun2 JSONB; v JSONB;
   red BOOLEAN; gecen INT := 0;
 BEGIN
-  SELECT id, dosyalar INTO kobay, ozgun
+  -- İki ayrı kobay: davranış metnin dolu olup olmamasına göre
+  -- DEĞİŞİYOR (mesaj_bos_olamaz kısıtı), tek kobayla ikisi birden
+  -- sınanamaz.
+  SELECT id, dosyalar INTO metinli, ozgun
     FROM messages
-   WHERE dosyalar IS NOT NULL AND jsonb_array_length(dosyalar) > 0
+   WHERE jsonb_array_length(COALESCE(dosyalar, '[]'::jsonb)) > 0
+     AND COALESCE(btrim(content), '') <> ''
    ORDER BY created_at LIMIT 1;
 
-  IF kobay IS NULL THEN
+  SELECT id, dosyalar INTO metinsiz, ozgun2
+    FROM messages
+   WHERE jsonb_array_length(COALESCE(dosyalar, '[]'::jsonb)) > 0
+     AND COALESCE(btrim(content), '') = ''
+   ORDER BY created_at LIMIT 1;
+
+  IF metinli IS NULL AND metinsiz IS NULL THEN
     INSERT INTO _mesaj_temizlik_sonucu VALUES ('ATLANDI - ekli mesaj yok');
     RETURN;
   END IF;
@@ -145,42 +186,67 @@ BEGIN
   -- a) DÜZ GÜNCELLEME HÂLÂ REDDEDİLİYOR (kilit duruyor)
   red := false;
   BEGIN
-    UPDATE messages SET dosyalar = '[]'::jsonb WHERE id = kobay;
+    UPDATE messages SET dosyalar = '[]'::jsonb
+     WHERE id = COALESCE(metinli, metinsiz);
   EXCEPTION WHEN OTHERS THEN red := true; END;
   IF NOT red THEN RAISE EXCEPTION 'SINAMA a: kilit acilmis, duz guncelleme gecti'; END IF;
   gecen := gecen + 1;
 
-  -- b) temizlik işlevi geçiyor
-  PERFORM mesaj_eklerini_temizle(kobay, '[]'::jsonb);
-  SELECT dosyalar INTO v FROM messages WHERE id = kobay;
-  IF v <> '[]'::jsonb THEN RAISE EXCEPTION 'SINAMA b: temizlik yazmadi (%)', v; END IF;
-  gecen := gecen + 1;
+  -- b) METİNLİ mesajda ek tamamen kalkıyor
+  IF metinli IS NOT NULL THEN
+    PERFORM mesaj_eklerini_temizle(metinli, '[]'::jsonb);
+    SELECT dosyalar INTO v FROM messages WHERE id = metinli;
+    IF v <> '[]'::jsonb THEN
+      RAISE EXCEPTION 'SINAMA b: metinli mesajda ek kalkmadi (%)', v;
+    END IF;
+    gecen := gecen + 1;
+  END IF;
 
-  -- c) EKLEME işlevden bile geçmiyor: "yalnız çıkarma" kuralı
+  -- c) METİNSİZ mesajda MEZAR TAŞI kalıyor — kısıt düşmüyor
+  IF metinsiz IS NOT NULL THEN
+    PERFORM mesaj_eklerini_temizle(metinsiz, '[]'::jsonb);
+    SELECT dosyalar INTO v FROM messages WHERE id = metinsiz;
+    IF jsonb_array_length(v) = 0 THEN
+      RAISE EXCEPTION 'SINAMA c: metinsiz mesaj bosaltildi, kisit dusmeliydi';
+    END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(v) e
+                WHERE e.value ? 'url' OR e.value ->> 'suresi_doldu' IS DISTINCT FROM 'true') THEN
+      RAISE EXCEPTION 'SINAMA c: iz mezar tasi degil (%)', v;
+    END IF;
+    gecen := gecen + 1;
+  END IF;
+
+  -- d) EKLEME işlevden bile geçmiyor: "yalnız çıkarma" kuralı
   red := false;
   BEGIN
-    PERFORM mesaj_eklerini_temizle(kobay, ozgun);   -- boştan doluya = ekleme
+    PERFORM mesaj_eklerini_temizle(COALESCE(metinli, metinsiz),
+                                   COALESCE(ozgun, ozgun2));
   EXCEPTION WHEN OTHERS THEN red := true; END;
-  IF NOT red THEN RAISE EXCEPTION 'SINAMA c: islev uzerinden ek EKLENDI'; END IF;
+  IF NOT red THEN RAISE EXCEPTION 'SINAMA d: islev uzerinden ek EKLENDI'; END IF;
   gecen := gecen + 1;
 
-  -- d) oturum ayarı işlem dışına sızmıyor
+  -- e) oturum ayarı işlem dışına sızmıyor
   IF COALESCE(current_setting('app.saklama_temizligi', true), '') = 'evet' THEN
-    RAISE EXCEPTION 'SINAMA d: oturum ayari islem disina sizdi';
+    RAISE EXCEPTION 'SINAMA e: oturum ayari islem disina sizdi';
   END IF;
   gecen := gecen + 1;
 
   -- ── GERİ YAZMA ──────────────────────────────────────────
   -- Ekleme tetikleyiciden geçmiyor, o yüzden kilit geçici olarak
-  -- devre dışı bırakılıyor. Sınama kobayın ekini SİLDİ; geri
-  -- yazmamak gerçek bir mesajı eksik bırakmak olurdu.
+  -- devre dışı. Sınama kobayların ekini SİLDİ; geri yazmamak gerçek
+  -- mesajları eksik bırakmak olurdu.
   ALTER TABLE messages DISABLE TRIGGER mesaj_metin_kilidi;
-  UPDATE messages SET dosyalar = ozgun WHERE id = kobay;
+  IF metinli  IS NOT NULL THEN UPDATE messages SET dosyalar = ozgun  WHERE id = metinli;  END IF;
+  IF metinsiz IS NOT NULL THEN UPDATE messages SET dosyalar = ozgun2 WHERE id = metinsiz; END IF;
   ALTER TABLE messages ENABLE TRIGGER mesaj_metin_kilidi;
 
-  SELECT dosyalar INTO v FROM messages WHERE id = kobay;
-  IF v IS DISTINCT FROM ozgun THEN
-    RAISE EXCEPTION 'SINAMA: kobayin ekleri geri yazilamadi';
+  IF metinli IS NOT NULL THEN
+    SELECT dosyalar INTO v FROM messages WHERE id = metinli;
+    IF v IS DISTINCT FROM ozgun THEN RAISE EXCEPTION 'SINAMA: metinli kobay geri yazilamadi'; END IF;
+  END IF;
+  IF metinsiz IS NOT NULL THEN
+    SELECT dosyalar INTO v FROM messages WHERE id = metinsiz;
+    IF v IS DISTINCT FROM ozgun2 THEN RAISE EXCEPTION 'SINAMA: metinsiz kobay geri yazilamadi'; END IF;
   END IF;
   gecen := gecen + 1;
 
