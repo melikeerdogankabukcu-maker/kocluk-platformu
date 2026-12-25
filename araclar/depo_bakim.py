@@ -220,6 +220,11 @@ class Depo:
         return self._cagir(f"/rest/v1/{tablo}?id=eq.{kimlik}", "PATCH",
                            alanlar, ustbilgi={"Prefer": "return=minimal"})
 
+    def islev(self, ad, parametreler):
+        """SECURITY DEFINER bir işlevi çağırır (PostgREST /rpc)."""
+        return self._cagir(f"/rest/v1/rpc/{ad}", "POST", parametreler,
+                           ustbilgi={"Prefer": "return=minimal"})
+
     def tablo(self, ad, kolonlar):
         durum, govde = self._cagir(
             f"/rest/v1/{ad}?select={','.join(kolonlar)}", "GET")
@@ -355,7 +360,21 @@ def referansi_temizle(depo, tablo, kolonlar, silinecek):
         if not yama:
             continue
 
-        kod, govde = depo.satir_guncelle(tablo, satir["id"], yama)
+        # ── MESAJLAR AYRI YOLDAN ────────────────────────────
+        # `mesaj_metnini_koru` tetikleyicisi gönderilmiş mesajın
+        # eklerini kilitliyor ve HAKLI: korunmasaydı alıcı karşı
+        # tarafın ekini silebilirdi. Ama saklama temizliği de o
+        # kilide takılıyordu ve "tekrar çalıştırın" demek işe
+        # yaramıyordu — kilit kalıcı (25 Ara 2026'da 2 kayıt böyle
+        # takıldı). Temizlik artık dar bir işlevden geçiyor;
+        # tetikleyici ekleme ve değiştirmeyi yine reddediyor.
+        if tablo == "messages":
+            kod, govde = depo.islev("mesaj_eklerini_temizle", {
+                "p_id": satir["id"],
+                "p_kalan": yama.get("dosyalar", satir.get("dosyalar") or []),
+            })
+        else:
+            kod, govde = depo.satir_guncelle(tablo, satir["id"], yama)
 
         # 23502 = NOT NULL. homework_submissions.file_url boş geçilemiyor;
         # boş metin de "dosya yok" sayılıyor (arayüzde de, ölçüm
