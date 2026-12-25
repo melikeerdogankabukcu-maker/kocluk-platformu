@@ -84,7 +84,6 @@ const OZELLIKLER = [
   ["🗓️", "Haftalık çalışma programı", "Gün ve saat blokları, hazır şablonlar, yazdırılabilir hâli."],
   ["✅", "Görev takibi", "Ders ve konu seçilerek görev atama, son tarih, fotoğraflı teslim, onay akışı."],
   ["📊", "Deneme ve test", "TYT, AYT, LGS, KPSS, DGS ve okul sınavı. Ders ve konu bazında gelişim grafikleri."],
-  ["📄", "Optik okuma", "Bastırılan cevap kâğıdını telefon kamerasıyla okutma."],
   ["💬", "Mesajlaşma", "Koç, öğrenci ve veli arasında uygulama içi mesaj, dosya eki, bildirim."],
   ["📚", "İçerik ve okuma", "Soru bankası sayfası atama, konu videosu, dijital test, barkodla kitap takibi."],
 ];

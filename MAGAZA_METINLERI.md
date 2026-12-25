@@ -63,7 +63,6 @@ GÖREV TAKİBİ
 • Çözülen test kaydı: ders, konu, doğru, yanlış, net.
 • Deneme sonuçları: TYT, AYT, LGS, KPSS, DGS ve okul sınavı.
 • Cevap anahtarı girilerek puanlama.
-• Bastırılan optik cevap kâğıdının telefon kamerasıyla okunması.
 • Ders ve konu bazında gelişim grafikleri.
 • Haftalık özet: verilen görev, yapılan görev, çözülen soru, derse katılım.
 

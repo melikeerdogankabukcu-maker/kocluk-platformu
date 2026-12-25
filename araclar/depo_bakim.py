@@ -56,6 +56,7 @@ import argparse
 import io
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -275,6 +276,41 @@ REFERANSLI_TABLOLAR = [
 ]
 
 
+# ── ARŞİVİN ÖMRÜ ────────────────────────────────────────────
+# Arşiv SONSUZA KADAR durmuyor. Gizlilik metni "fotoğraflar 3 ay sonra
+# silinir" diyor; süresiz bir kopya o cümleyi yanlışlar. Arşiv, yanlış
+# silmeyi geri almak için var ve 90 gün o iş için yeterli.
+#
+# Metne de yazılmalı: "silinen fotoğraflar en çok 3 ay daha yedekte
+# tutulur" (bkz. public/gizlilik.html, 9. bölüm).
+ARSIV_OMRU_GUN = 90
+
+
+def arsiv_klasorleri(yedek_kok):
+    """`saklama/<YYYY-AA-GG>` klasörleri, (tarih, yol) olarak.
+
+    Adı tarih olmayan klasör ATLANIYOR: elle açılmış ya da başka bir
+    amaçla konmuş bir klasörü silmek, yedeği silmekten kötü olurdu.
+    """
+    kok = Path(yedek_kok) / "saklama"
+    if not kok.is_dir():
+        return []
+    bulunan = []
+    for alt in sorted(kok.iterdir()):
+        if not alt.is_dir():
+            continue
+        try:
+            t = datetime.strptime(alt.name, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        bulunan.append((t, alt))
+    return bulunan
+
+
+def arsiv_boyutu(klasor):
+    return sum(f.stat().st_size for f in Path(klasor).rglob("*") if f.is_file())
+
+
 def suresi_dolabilir_mi(yol):
     """Bu dosya saklama süresine tabi mi?"""
     if yol.startswith(KALICI_ONEKLER):
@@ -401,6 +437,9 @@ def main():
     # dahaki sefere "yedek yok" sanılır. Sıra: --yedek > .env'deki
     # DEPO_YEDEK > depo_yedek.
     ap.add_argument("--yedek", default=None)
+    ap.add_argument("--arsiv-gun", type=int, default=ARSIV_OMRU_GUN,
+                    metavar="GUN",
+                    help="arsiv klasorlerinin omru (varsayilan 90); 0 = hic silme")
     ap.add_argument("--sinir", type=int, default=VARSAYILAN_SINIR)
     ap.add_argument("--en-buyuk", type=int, default=EN_BUYUK_KENAR)
     ap.add_argument("--kalite", type=int, default=KALITE)
@@ -484,6 +523,19 @@ def main():
     print(f"  Beklenen kazanc      : ~{mb(kazanc)}")
     print(f"  Kalan (tahmini)      : ~{mb(toplam - kazanc)}")
     print("─────────────────────────────────────────────────\n")
+
+    # Arşivin kendisi de süreli. Rapor modunda da yazılıyor: silinecek
+    # şey KULLANICININ DİSKİNDE ve haberi olmadan gitmemeli.
+    eski_arsivler = []
+    if a.arsiv_gun > 0:
+        arsiv_sinir = datetime.now(timezone.utc) - timedelta(days=a.arsiv_gun)
+        eski_arsivler = [(t, k) for t, k in arsiv_klasorleri(yedek_kok) if t < arsiv_sinir]
+        if eski_arsivler:
+            toplam_arsiv = sum(arsiv_boyutu(k) for _, k in eski_arsivler)
+            print(f"  Omru dolan arsiv     : {len(eski_arsivler):4d} klasor  "
+                  f"~{mb(toplam_arsiv)}  ({a.arsiv_gun}g)")
+            for t, k in eski_arsivler:
+                print(f"      {t.date()}  {k}")
 
     if not a.uygula:
         print("RAPOR MODU — hicbir sey degistirilmedi.")
@@ -644,6 +696,27 @@ def main():
 
         print(f"\nKucultme bitti: {mb(once)} -> {mb(sonra)}"
               f"  (kazanc {mb(once - sonra)}, atlanan {atlanan})")
+
+    # ── Omru dolan arsivleri sil ──
+    # EN SONDA: bu calismada yeni arsivlenen dosyalar silinmeden once
+    # depodan kaldirilmis olmali. Sira tersine donseydi, silme yarida
+    # kesilince hem depodaki hem arsivdeki kopya gitmis olabilirdi.
+    #
+    # Bugunun klasoru silinmiyor, AMA sebebi "0 gun de guvenli" degil:
+    # klasor adi gece yarisina cozuluyor, sinir ise SIMDIye gore
+    # hesaplaniyor. 0 verilseydi bugunun klasoru sinirin gerisinde
+    # kalir ve yeni yazilan arsiv hemen silinirdi. Bunu engelleyen sey
+    # `if a.arsiv_gun > 0` kapisi: 0 "hic silme" demek. 1 ve ustu icin
+    # bugunun klasoru sinirin ilerisinde kaliyor.
+    if eski_arsivler:
+        print(f"\nOmru dolan arsivler siliniyor ({len(eski_arsivler)})...")
+        for t, klasor in eski_arsivler:
+            boyut = arsiv_boyutu(klasor)
+            try:
+                shutil.rmtree(klasor)
+                print(f"  silindi  {t.date()}  ~{mb(boyut)}  {klasor}")
+            except OSError as e:
+                print(f"  HATA silinemedi {klasor}: {e}")
 
     print("\nBitti. Kullanimin dusmesi panelde birkac dakika surebilir.")
     return 0
