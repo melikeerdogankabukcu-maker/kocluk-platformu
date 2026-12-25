@@ -186,6 +186,75 @@ düzenli bir kalıpta mı duruyor — üçünü çıkarıp belgeye yazarım.
 
 ---
 
+## B.1 Optik form okuma — yol haritası (25 Aralık 2026)
+
+**Durum: yazan taraf hazır, okuyan taraf YOK.** 14 Ekim'de
+"öğrenci testi dijital ortamda çözecek" gerekçesiyle ertelenmişti;
+Melike 25 Aralık'ta yeniden açmak istedi.
+
+### Elde ne var
+
+`src/lib/cevapKagidi.js` ve `src/components/CevapKagidi.jsx` basılacak
+kâğıdı üretiyor ve **okuyan tarafı düşünerek** yazılmış:
+
+| parça | durum |
+|---|---|
+| Dört köşedeki dolu kareler (perspektif düzeltme dayanağı) | ✅ basılıyor |
+| Kimlik şeridi, 24 veri + 6 sağlama biti | ✅ basılıyor |
+| `kodBitleri` — koddan kareye | ✅ |
+| **`bitlerdenKod` — kareden koda, sağlama tutmazsa `null`** | ✅ yazılmış, okuyan taraf için |
+| `sutunDuzeni` / `soruYeri` — baloncuk nerede | ✅ paylaşılan tek gerçek |
+| `cevap_kagidi_migration.sql` | ✅ duruyor |
+| **Görüntüden baloncuk ölçme** | ❌ **hiç yok** |
+
+Yani eksik olan tek şey, fotoğraftan köşeleri bulup perspektifi
+düzeltmek ve hesaplanan yerlerdeki doluluğu ölçmek.
+
+### ⚠ OCR servisiyle KARIŞTIRILMAMALI
+
+`kocluk-backend/ocr` **yazı okuyor** (CRAFT + PARSeq): sayfa numarası,
+kitap sayfası, soru bloğu. Ağır model, ücretli Render planı gerekiyor.
+
+Optik form okuma **işaret ölçüyor**: eşikleme + geometri. Model yok,
+kütüphane yok, sunucu yok — telefondaki fotoğraf üzerinde tarayıcıda
+dönüyor. **Yani bu iş ücretli plana bağlı değil** ve OCR'ın
+beklemesi onu bloklamıyor.
+
+### Önerilen sıra
+
+1. **Önce dijital yol uçtan uca denensin.** F bölümünde "dijital testi
+   bitirme + sunucu puanlaması uçtan uca denenmedi" yazıyor. Ertelemenin
+   gerekçesi "dijital yeterli"ydi; dijitalin çalıştığı görülmeden
+   optik yazmak, iki yarım yol demek. **Bu adım Melike'de.**
+2. **Neden gerektiği bir cümleyle yazılsın.** Optiğin dijitalde
+   olmayan karşılığı ne: kâğıt alışkanlığı mı, sınav gerçekliği mi,
+   cihazsız öğrenci mi, kurs sınıfında toplu uygulama mı? Cevap
+   kapsamı belirliyor — "kurs sınıfı" ise koç 30 kâğıdı arka arkaya
+   okutacak demektir ve akış ona göre kurulur.
+3. **Okuyucu, ölçülmüş bir örnek üzerinde.** Önce bir kâğıt basılıp
+   elle işaretlenir, telefonla çekilir; köşe bulma ve doluluk eşiği
+   O FOTOĞRAFLA ayarlanır. Dosyanın kendi notu bunu söylüyor:
+   *"bu iş bir kez önkabul sınanmadan yazıldı"* — ikinci kez
+   yapılmamalı.
+4. **Kabul ölçütü baştan konsun.** Örn. 20 kâğıt, 40 soru: kaç
+   baloncukta yanlış okuma kabul edilebilir? Sıfır olmayacak;
+   eşiği baştan yazmak, sonradan "yeterli mi" tartışmasını önler.
+   Kimlik şeridinde eşik ZATEN sıfır: sağlama tutmazsa kâğıt
+   reddediliyor, tahmin edilmiyor.
+5. **Belirsiz işaret ne olacak.** İki şık da doluysa, hiçbiri
+   dolu değilse, silinti varsa — koça gösterilip elle mi
+   düzeltilecek? Bu karar arayüzü belirliyor ve koddan önce
+   verilmeli.
+
+### Tahmin
+
+1 ve 2 Melike'de. 3-5 bende: köşe bulma + perspektif + doluluk ölçümü
+saf matematik ve `cevapKagidi.js` kalıbıyla Node'da sınanabilir —
+iki üç günlük iş. Ama **4. maddedeki ölçüm olmadan "çalışıyor"
+denemez**; kâğıdı basıp fotoğraflamak gerekiyor.
+
+---
+
 ## C. Telif ve pilot
 
 - **Yayınevi izni / işbirliği.** Şu an izin YOK; kitaplar
@@ -703,13 +772,38 @@ Betikten taşınacak mantık (hepsi `araclar/depo_bakim.py` içinde
 
 Çözülmesi gereken üç nokta:
 
-1. **Yedek.** Betik silmeden önce dosyayı diske yedekliyor; sunucuda
-   disk yok. Ya yedeksiz silinecek (karar gerekiyor) ya da silinmiş
-   dosyanın adı bir tabloya yazılacak.
+1. ✅ **Yedek — 25 Aralık 2026'da çözüldü (elle çalıştırma için).**
+   Arşiv artık tanımlı bir yere düşüyor:
+   `<kök>/saklama/<YYYY-AA-GG>/<yol>`, yanında `KUNYE.json` (hangi
+   dosya, kaç bayt, depodaki tarihi, hangi eşikle silindi). Kök
+   sırası: `--yedek` > `.env`'deki `DEPO_YEDEK` > `./depo_yedek`;
+   çalışma klasörüne göreli varsayılan, betik başka bir dizinden
+   çağrılınca yedeği beklenmedik yere düşürüyordu. Küçültme yedeğiyle
+   KARIŞMIYOR: o `<kök>/<yol>` altında ve geçici, arşiv ise kalıcı ve
+   tek kopya. Yedek diske yazıldığı boyutla DOĞRULANIYOR; kısa yazma
+   sessizce geçerse dosya silinir ve arşiv bozuk kalırdı.
+   **Sunucudaki disksizlik hâlâ geçerli:** bu çözüm elle çalıştırmayı
+   güvenli yapıyor, Vercel cron'u mümkün kılmıyor (aşağıya bakın).
 2. **Yetki.** Rota servis anahtarıyla çalışır; `CRON_SECRET` ile
    korunmalı, yoksa herkes çağırabilir.
 3. **Süre sınırı.** Vercel işlevi 10 sn (ücretsiz) sonra kesiliyor;
    iş öbekler hâlinde, kaldığı yerden devam edecek şekilde yazılmalı.
+
+**Cron'un kendisi hâlâ bir karar bekliyor (25 Ara 2026).** Yedek
+sorunu çözüldü ama yalnız ELLE çalıştırma için; sunucuda disk yok ve
+bu değişmedi. Üç yol var:
+
+- **(a) Elle kalsın, cron yalnız HATIRLATSIN.** Zamanlanmış iş hiçbir
+  şey silmez, yalnız "N dosyanın süresi doldu, betiği çalıştır" diye
+  bildirim atar. Silme arşivli ve elle kalır. En ucuzu ve geri
+  alınabilirliği bozmayan tek seçenek.
+- **(b) Cron silsin, arşiv olmasın.** Silinen dosyaların adı bir
+  tabloya yazılır (kayıt var, dosya yok). Tek yönlü kapı.
+- **(c) Arşiv buluta.** Google Drive ya da S3/R2'ye yazan bir cron;
+  kimlik bilgisi cron'a girmeli ve yeni bir sır yüzeyi açar.
+
+Öneri **(a)**: kota krizi küçültmeyle onda bire indi, aylık elle
+çalıştırma yetiyor ve silme kararı insanda kalıyor.
 
 ---
 
