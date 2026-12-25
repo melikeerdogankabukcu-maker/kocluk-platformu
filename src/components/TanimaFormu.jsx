@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
 import { FORM, BOLUM_BILGISI, doluluk } from "../lib/tanimaFormu";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
+import DenemeAktarimi from "./DenemeAktarimi";
 import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import ProgressBar from "./ProgressBar";
@@ -334,6 +335,10 @@ export default function TanimaFormu({
                 <label style={etiketStil}>{alan.etiket}</label>
                 <Alan alan={alan} deger={icerik[alan.anahtar]} okunur={okunur}
                   onDegis={d => alanDegis(alan.anahtar, d)} />
+                {alan.aktarim === "deneme" && !okunur && (
+                  <DenemeAktarimi studentId={studentId}
+                    satirlar={icerik[alan.anahtar]} color={c} />
+                )}
               </div>
             )
           ))}
