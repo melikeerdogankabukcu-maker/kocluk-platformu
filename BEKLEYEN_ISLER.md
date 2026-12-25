@@ -815,6 +815,14 @@ yanlış silmeye karşı bir kopya dursun.
 - Arşiv silme **en sonda** çalışıyor: bu çalışmada yeni arşivlenen
   dosyalar depodan kaldırılmadan önce silinmemeli.
 - Tarih adı taşımayan klasöre dokunulmuyor (elle konmuş olabilir).
+- **Mesaj ekleri kalıcı olarak takılıyordu (25 Ara'da yaşandı).**
+  `mesaj_metnini_koru` tetikleyicisi gönderilmiş mesajın eklerini
+  kilitliyor — haklı, yoksa alıcı karşı tarafın ekini silebilirdi. Ama
+  saklama temizliği de ona takıldı: 282 dosya depodan silindi, 2 mesaj
+  kaydının bağlantısı temizlenemedi ve betik "tekrar çalıştırın"
+  diyordu, oysa kilit kalıcı. `mesaj_saklama_temizligi_migration.sql`
+  dar bir kapı açtı: oturum ayarı + **yalnız çıkarma** kuralı (ekleme
+  ve değiştirme hâlâ yasak), yalnız servis anahtarı çağırabiliyor.
 - **Rapor modu arşiv hedefini de yazıyor** (25 Ara, bir az kalsındı):
   `DEPO_YEDEK` betiğin okuduğu `.env`'de değilse arşiv çalışma
   klasörüne düşüyor ve kullanıcı onu aradığı yerde bulamıyor. Betik
