@@ -55,6 +55,7 @@ import Hatirlatma from "../components/Hatirlatma";
 import HedefSeridi from "../components/HedefSeridi";
 import HedefPanosu from "../components/HedefPanosu";
 import AvatarSecimi from "../components/AvatarSecimi";
+import DuzeyKapisi from "../components/DuzeyKapisi";
 import useAvatarlar from "../hooks/useAvatarlar";
 import SinavHedefi from "../components/SinavHedefi";
 import GuvenliBaglanti from "../components/GuvenliBaglanti";
@@ -127,6 +128,9 @@ export default function StudentDashboard({ userId, userName }) {
   const avatarSimgem = canliAvatarim?.simge ?? avatarSimgesi(gorunumTercihi.avatar);
   const avatarUykuda = canliAvatarim?.uykuda ?? false;
   const [avatarSecimiKapali, setAvatarSecimiKapali] = useState(false);
+  // "Şimdi değil" YALNIZ bu oturumu susturuyor; kalıcı damga yok, soru
+  // uygulama yeniden açıldığında geri geliyor (bkz. DuzeyKapisi).
+  const [duzeyKapisiKapali, setDuzeyKapisiKapali] = useState(false);
   const { sinavTurleri, examSubjectsOf, topicsOf, dersinTuru } = useTopics();
 
   const [tasks,        setTasks]        = useState([]);
@@ -281,6 +285,10 @@ export default function StudentDashboard({ userId, userName }) {
     })();
     return () => { iptal = true; };
   }, [showTestForm, kitaplar.length, userId]);
+
+  // Profil satırı HİÇ olmayan öğrenci de bu kapının hedefi, o yüzden
+  // `loading` ile ayrılıyor: "yüklenmedi" ile "yok" aynı şey değil.
+  const duzeyKapisiAcik = !loading && !profile?.grade && !duzeyKapisiKapali;
 
   const gosterilenTurler =
     testForm.exam_type && !suzulmusTurler.includes(testForm.exam_type)
@@ -892,11 +900,27 @@ export default function StudentDashboard({ userId, userName }) {
                   konumlu bir pencere, yerleşimi etkilemiyor. */}
               <Hatirlatma studentId={userId} gorevler={tasks} profil={profile} color={c} />
 
+              {/* Sınıfı girilmemiş öğrenciye düzey kapısı (L.11).
+                  `profile` NULL olabilir — profil satırı hiç açılmamış
+                  öğrenci tam da bu kapının hedefi — o yüzden `loading`
+                  ile ayrılıyor: "yüklenmedi" ile "yok" aynı şey değil.
+                  Avatar seçiminden ÖNCE: düzey uygulamanın ne
+                  göstereceğini belirliyor, avatar yalnız görünüm. */}
+              {duzeyKapisiAcik && (
+                <DuzeyKapisi
+                  studentId={userId} color={c}
+                  onBitti={() => { setDuzeyKapisiKapali(true); loadAll(); }}
+                  onSonra={() => setDuzeyKapisiKapali(true)}
+                />
+              )}
+
               {/* Bir kerelik avatar seçimi. Panelin ÜSTÜNDE açılıyor,
                   panel çizilmeye devam ediyor: seçim yapılana kadar
                   eski avatar yerinde duruyor, öğrenci onu kaybolmuş
                   bulmuyor. "Sonra seçerim" damgayı atmıyor. */}
-              {profile && !profile.avatar_secildi_at && !avatarSecimiKapali && (
+              {/* Düzey kapısı AÇIKKEN avatar seçimi beklıyor: ikisi
+                  birden çizilseydi üst üste iki pencere olurdu. */}
+              {!duzeyKapisiAcik && profile && !profile.avatar_secildi_at && !avatarSecimiKapali && (
                 <AvatarSecimi
                   studentId={userId}
                   mevcut={profile.avatar_tur ?? "agac"}
