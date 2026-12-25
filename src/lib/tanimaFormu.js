@@ -95,8 +95,12 @@ export const FORM = {
         { anahtar: "zorlandigi_ders", etiket: "En zorlandığı ders", tur: "metin" },
         { anahtar: "kaynaklar",      etiket: "Kullandığı kaynaklar", tur: "metin" },
         { anahtar: "haftalik_deneme", etiket: "Haftalık deneme sayısı", tur: "metin" },
+        // `aktarim`: bu tablonun altında ayrı bir eylem çıkıyor
+        // (DenemeAktarimi). Çizicide anahtar adına bakmak yerine
+        // tanımda durması, yeni bir aktarım gerektiğinde çiziciyi
+        // değiştirmeden eklenebilmesini sağlıyor.
         { anahtar: "son_denemeler",  etiket: "Son 3 deneme", tur: "tablo",
-          sutunlar: DENEME_SUTUNLARI, enCok: 3 },
+          sutunlar: DENEME_SUTUNLARI, enCok: 3, aktarim: "deneme" },
         { anahtar: "tikanma",        etiket: "Zorlandığın derste tıkanma tam olarak nerede başlıyor?", tur: "secim",
           secenekler: ["Konu eksiği", "Soru çözememe", "Zaman yetiştirememe", "Dikkat"] },
         { anahtar: "tikanma_aciklama", etiket: "Açıklaman", tur: "uzunMetin" },
