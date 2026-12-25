@@ -834,6 +834,15 @@ yanlış silmeye karşı bir kopya dursun.
   (`suresiDolanEkler`, `Mesajlar.jsx`). Tetikleyici mezar taşına izin
   veriyor ama `url` taşıyan yeni ögeye vermiyor, yani gerçek bir ek
   eklemek hâlâ imkânsız.
+- **Üçüncü düşüş: bayrak kapsamı (26 Ara).** `SINAMA e` patladı.
+  `set_config(..., true)` **işlem** kapsamı demek, işlev kapsamı değil;
+  göç tek işlemde çalıştığı için bayrak işlevden sonra da duruyordu.
+  Canlıda ölçüldü: aynı işlemde duruyor, **yeni işlemde boş** — yani
+  PostgREST üzerinden (her istek ayrı işlem) istekler arasına
+  sızmıyordu, tasarım güvenliydi, yanlış olan sınamaydı. Yine de
+  aynı işlem içinde asılı kalması keskin bir kenar: işlev artık
+  bayrağı **kendisi kapatıyor** ve sınama "arkasında bayrak bırakmıyor"
+  ile "kapandıktan sonra kilit yine çalışıyor"u ölçüyor.
 - **Rapor modu arşiv hedefini de yazıyor** (25 Ara, bir az kalsındı):
   `DEPO_YEDEK` betiğin okuduğu `.env`'de değilse arşiv çalışma
   klasörüne düşüyor ve kullanıcı onu aradığı yerde bulamıyor. Betik
