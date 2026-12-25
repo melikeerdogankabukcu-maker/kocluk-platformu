@@ -186,11 +186,19 @@ düzenli bir kalıpta mı duruyor — üçünü çıkarıp belgeye yazarım.
 
 ---
 
-## B.1 Optik form okuma — yol haritası (25 Aralık 2026)
+## B.1 Optik form okuma — ⏸ ŞİMDİLİK GEREK YOK (25 Aralık 2026)
+
+**Melike'nin kararı: şimdilik gerek yok.** Yol haritası aşağıda
+duruyor, gerektiğinde buradan devam edilir.
+
+**Uygulamadaki ve mağaza metnindeki iddialar KALDIRILDI** (25 Ara):
+giriş ekranındaki tanıtım sayfasında "Optik okuma — bastırılan cevap
+kâğıdını telefon kamerasıyla okutma" yazıyordu ve `MAGAZA_METINLERI.md`
+aynı satırı taşıyordu. Olmayan bir özelliği reklam etmek Play'in
+"yanıltıcı tanıtım" başlığına girer; ikisi de çıkarıldı.
 
 **Durum: yazan taraf hazır, okuyan taraf YOK.** 14 Ekim'de
-"öğrenci testi dijital ortamda çözecek" gerekçesiyle ertelenmişti;
-Melike 25 Aralık'ta yeniden açmak istedi.
+"öğrenci testi dijital ortamda çözecek" gerekçesiyle ertelenmişti.
 
 ### Elde ne var
 
@@ -789,21 +797,28 @@ Betikten taşınacak mantık (hepsi `araclar/depo_bakim.py` içinde
 3. **Süre sınırı.** Vercel işlevi 10 sn (ücretsiz) sonra kesiliyor;
    iş öbekler hâlinde, kaldığı yerden devam edecek şekilde yazılmalı.
 
-**Cron'un kendisi hâlâ bir karar bekliyor (25 Ara 2026).** Yedek
-sorunu çözüldü ama yalnız ELLE çalıştırma için; sunucuda disk yok ve
-bu değişmedi. Üç yol var:
+**✅ Karar verildi (25 Ara 2026): arşiv 90 gün tutulup siliniyor.**
+Melike'nin gerekçesi: silme şart, yoksa disk çabuk doluyor; ama
+yanlış silmeye karşı bir kopya dursun.
 
-- **(a) Elle kalsın, cron yalnız HATIRLATSIN.** Zamanlanmış iş hiçbir
-  şey silmez, yalnız "N dosyanın süresi doldu, betiği çalıştır" diye
-  bildirim atar. Silme arşivli ve elle kalır. En ucuzu ve geri
-  alınabilirliği bozmayan tek seçenek.
-- **(b) Cron silsin, arşiv olmasın.** Silinen dosyaların adı bir
-  tabloya yazılır (kayıt var, dosya yok). Tek yönlü kapı.
-- **(c) Arşiv buluta.** Google Drive ya da S3/R2'ye yazan bir cron;
-  kimlik bilgisi cron'a girmeli ve yeni bir sır yüzeyi açar.
+- Dosya depodan siliniyor → arşiv `<kök>/saklama/<tarih>/` altına
+  yazılıyor → **90 gün sonra arşiv klasörü de siliniyor**
+  (`--arsiv-gun`, varsayılan 90; `0` = hiç silme).
+- Arşiv **buluta gitmiyor**: yeni bir veri işleyen eklemek, gizlilik
+  metninin 7. bölümünü ve yurt dışı aktarım beyanını değiştirmek
+  demekti. Reşit olmayan öğrencilerin ödev fotoğrafları için bu
+  bilerek seçilmedi.
+- **Gizlilik metni güncellendi** (`public/gizlilik.html`, 9. bölüm):
+  "silinen fotoğrafların bir kopyası en çok 3 ay daha yedekte tutulur
+  ve sonra o da silinir; yedek yalnızca bizim erişimimizdedir." Süresiz
+  kopya tutmak "3 ay sonra silinir" cümlesini yanlışlardı.
+- Arşiv silme **en sonda** çalışıyor: bu çalışmada yeni arşivlenen
+  dosyalar depodan kaldırılmadan önce silinmemeli.
+- Tarih adı taşımayan klasöre dokunulmuyor (elle konmuş olabilir).
 
-Öneri **(a)**: kota krizi küçültmeyle onda bire indi, aylık elle
-çalıştırma yetiyor ve silme kararı insanda kalıyor.
+**Cron hâlâ yazılmadı** ve sunucudaki disksizlik sürüyor: arşiv yerel
+diske yazıldığı için bu akış ELLE çalıştırmaya bağlı. Aylık bir
+hatırlatma yeterli.
 
 ---
 
