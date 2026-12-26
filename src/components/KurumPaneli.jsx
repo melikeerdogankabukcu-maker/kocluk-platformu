@@ -443,7 +443,11 @@ function KurumLogosu({ kurumId, kurumAdi, color: c }) {
 
   return (
     <div style={{
-      display: "flex", alignItems: "center", gap: BOSLUK.s,
+      // flexWrap ŞART: logo (48) + 160 piksellik metin + "Logo yükle"
+      // düğmesi 360 piksellik telefonda yan yana sığmıyor, düğme kartın
+      // sağ kenarından dışarı taşıp yarısı kesiliyordu. Sığmadığında
+      // düğme alt satıra iniyor.
+      display: "flex", alignItems: "center", gap: BOSLUK.s, flexWrap: "wrap",
       padding: BOSLUK.m, borderRadius: KOSE.m, border: `1px solid ${RENK.cizgi}`,
       marginBottom: BOSLUK.m,
     }}>
@@ -456,7 +460,7 @@ function KurumLogosu({ kurumId, kurumAdi, color: c }) {
           : <span style={{ fontSize: 18 }}>🏫</span>}
       </div>
 
-      <div style={{ flex: "1 1 160px", minWidth: 160 }}>
+      <div style={{ flex: "1 1 160px", minWidth: 0 }}>
         <div style={{ fontSize: YAZI.ikincil, fontWeight: 600, color: RENK.metin }}>
           {kurumAdi ?? "Kurum"} logosu
         </div>

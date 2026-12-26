@@ -416,15 +416,17 @@ export default function StudentDashboard({ userId, userName }) {
   const tarihsizBekleyen = pendingTasks.filter(t => !t.due_date);
 
   // Test formundaki görev listesi: koçun henüz kapatmadığı görevler.
-  // Tarihi yakın olan üstte olsun; tarihsizler en sona.
+  // TARİHSİZLER EN ÜSTTE (koç panelindeki kuralın aynısı), sonra tarihi
+  // yakın olan. Tarihsiz bir görev hiçbir güne düşmediği için listenin
+  // dibinde kaybolmamalı.
   const bekleyenGorevler = tasks
     .filter(t => !t.is_done && t.ogretmen_onayi !== "onaylandi")
     // Aynı güne düşen görevlerde saati erken olan üstte; saatsizler o
     // günün sonuna. Sıralama metin karşılaştırması olduğu için "09:00"
     // < "14:00" doğru çalışıyor.
     .sort((a, b) =>
-      `${a.due_date ?? "9999-99-99"}T${a.due_time ?? "99:99"}`
-        .localeCompare(`${b.due_date ?? "9999-99-99"}T${b.due_time ?? "99:99"}`));
+      `${a.due_date ?? "0000-00-00"}T${a.due_time ?? "99:99"}`
+        .localeCompare(`${b.due_date ?? "0000-00-00"}T${b.due_time ?? "99:99"}`));
 
   // Görev seçilince ders ve konu kendiliğinden dolsun.
   //

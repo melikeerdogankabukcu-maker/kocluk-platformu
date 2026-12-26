@@ -56,11 +56,23 @@ export default function TopBar({ role, userName, userId, onLogout }) {
 
   return (
     <div style={{
-      background: color.bg, padding: dar ? "0 12px" : "0 24px", display: "flex",
+      background: color.bg, display: "flex",
       alignItems: "center", justifyContent: "space-between",
+      // ── iOS DURUM ÇUBUĞU ──────────────────────────────────────
+      // index.html'de viewport-fit=cover ve black-translucent var:
+      // ana ekrandan açılan uygulamada sayfa EKRANIN TEPESİNDEN
+      // başlıyor, yani barın kendisi saatin ve pil/wifi simgelerinin
+      // ALTINA giriyordu — Çıkış düğmesi hem onlarla karışıyor hem de
+      // basılabilir alanın dışında kalıyordu. Üst dolgu çentik
+      // yüksekliği kadar açılıyor; safe-area tanımlı değilse (Android,
+      // masaüstü) 0 geliyor ve bar eskisi gibi duruyor.
+      padding: `env(safe-area-inset-top, 0px) ${dar ? 12 : 24}px 0`,
       // İki satırlık marka 56px'e sığmıyordu: alt satır kırpılıyordu.
       // Dar ekranda zaten tek satır kalıyor, orada 56 korunuyor.
-      height: dar ? 56 : 64, position: "sticky", top: 0, zIndex: 100,
+      // height DEĞİL minHeight: dolgu eklenince sabit yükseklik barı
+      // kısaltır, içerik yine kırpılırdı.
+      minHeight: dar ? 56 : 64, boxSizing: "content-box",
+      position: "sticky", top: 0, zIndex: 100,
       gap: 8,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flexShrink: 0 }}>
