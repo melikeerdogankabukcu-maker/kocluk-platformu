@@ -132,6 +132,9 @@ export default function TeacherDashboard({ userId, userName, role }) {
   // varsayılan olarak son 6 tanesi gösterilir, bu state hangi öğrencinin
   // listesinin tamamen açıldığını tutar.
   const [acikGorevListesi, setAcikGorevListesi] = useState(null);
+  // Profili açık olan öğrenci. Sınav/seviye, kayıt bilgileri ve
+  // görüşme formu yalnızca burada çıkıyor.
+  const [acikProfil, setAcikProfil] = useState(null);
   // Düzenlenen görevin taslağı: { id, title, subject, topic, due_date, estimated_minutes }
   const [gorevTaslak, setGorevTaslak] = useState(null);
   const [loading,     setLoading]     = useState(true);
@@ -637,8 +640,16 @@ export default function TeacherDashboard({ userId, userName, role }) {
                           boyut={36} kose={10} zemin={c.light} yazi={c.text} yaziBoyut={12} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "#222" }}>{s.full_name}</span>
-                            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                            {/* Ad taşarsa üç noktayla kesiliyor. Önce
+                                sarıyordu: "Hamid Ömer Erkuş" dar ekranda üç
+                                satıra bölünüp yanındaki rozetle iç içe
+                                geçmiş görünüyordu. */}
+                            <span title={s.full_name} style={{
+                              fontSize: 13, fontWeight: 600, color: "#222",
+                              flex: 1, minWidth: 0,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}>{s.full_name}</span>
+                            <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
                               {alertType && <AlertChip type={alertType} text={alertType === "danger" ? "Başlamadı" : "Az ilerledi"} />}
                               {/* Bu haftanın plan uyumu. Planı yoksa hiç çıkmıyor:
                                   "plan yok" ile "plan var ama yapılmadı" aynı
@@ -682,67 +693,6 @@ export default function TeacherDashboard({ userId, userName, role }) {
                       {/* Genişleyen analiz paneli */}
                       {isOpen && (
                         <div style={{ padding: "4px 0 16px 48px" }}>
-                          {/* Kayıt bilgileri (profil doluysa göster) */}
-                          {/* Sınıf ve hedef sınav — "KAYIT BİLGİLERİ"nin
-                              koşulunun DIŞINDA duruyor: o kutu profil
-                              satırı yoksa hiç çıkmıyor, oysa düzeyin
-                              girilmesi gereken asıl durum tam da bu. */}
-                          <OgrenciDuzeyi
-                            studentId={s.id} profil={profileMap[s.id]} color={c}
-                            onKaydetti={loadData}
-                          />
-
-                          {(() => {
-                            const prof = profileMap[s.id];
-                            const fLabel = { sayisal: "Sayısal", esit_agirlik: "Eşit Ağırlık", sozel: "Sözel" };
-                            const rLabel = { anne: "Anne", baba: "Baba", vasi: "Vasi/Diğer" };
-                            // Hedef de bir "kayıt bilgisi": öğrenci yalnızca
-                            // hedefini yazmışsa da kutu çıkmalı, yoksa koç
-                            // hedefi hiçbir yerde göremezdi.
-                            const hedefVar = prof && (prof.hedef_siralama || prof.hedef_puan || prof.hedef_aciklama);
-                            if (!prof || (!prof.school_name && !prof.grade && !prof.parent_name && !hedefVar)) return null;
-                            return (
-                              <div style={{ padding: "8px 12px", borderRadius: 10, background: "#fafaf8", marginBottom: 8 }}>
-                                <div style={{ fontSize: 10, fontWeight: 700, color: "#aaa", marginBottom: 5 }}>KAYIT BİLGİLERİ</div>
-                                {hedefVar && (
-                                  <div style={{ fontSize: 12, color: c.text, fontWeight: 600, marginBottom: 4 }}>
-                                    🎯 {[
-                                      prof.hedef_sinav,
-                                      prof.hedef_siralama ? `${Number(prof.hedef_siralama).toLocaleString("tr-TR")}. sıralama` : null,
-                                      prof.hedef_puan ? `${prof.hedef_puan} puan` : null,
-                                      prof.hedef_aciklama,
-                                    ].filter(Boolean).join(" · ")}
-                                  </div>
-                                )}
-                                {(prof.school_name || prof.grade || prof.field_preference) && (
-                                  <div style={{ fontSize: 12, color: "#555", marginBottom: prof.parent_name ? 4 : 0 }}>
-                                    🏫 {[
-                                      prof.school_name,
-                                      prof.grade ? (prof.grade === "Mezun" ? "Mezun" : `${prof.grade}. Sınıf`) : null,
-                                      fLabel[prof.field_preference] ?? null,
-                                    ].filter(Boolean).join(" · ")}
-                                  </div>
-                                )}
-                                {prof.parent_name && (
-                                  <div style={{ fontSize: 12, color: "#555", marginBottom: prof.parent2_name ? 3 : 0 }}>
-                                    👤 {prof.parent_name}
-                                    {rLabel[prof.parent_relationship] ? ` (${rLabel[prof.parent_relationship]})` : ""}
-                                    {prof.parent_phone ? ` · 📞 ${prof.parent_phone}` : ""}
-                                    {prof.parent_email ? ` · ✉️ ${prof.parent_email}` : ""}
-                                  </div>
-                                )}
-                                {prof.parent2_name && (
-                                  <div style={{ fontSize: 12, color: "#555" }}>
-                                    👤 {prof.parent2_name}
-                                    {rLabel[prof.parent2_relationship] ? ` (${rLabel[prof.parent2_relationship]})` : ""}
-                                    {prof.parent2_phone ? ` · 📞 ${prof.parent2_phone}` : ""}
-                                    {prof.parent2_email ? ` · ✉️ ${prof.parent2_email}` : ""}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })()}
-
                           {/* Bu haftaki plan — konu konu ne planlandı, ne yapıldı, testi
                               ne çıktı. "Yapıldı" işaretinin arkasında ne olduğu
                               burada: süre ve bağlı test sonucu. */}
@@ -826,9 +776,16 @@ export default function TeacherDashboard({ userId, userName, role }) {
                               (t.tamamlanma_tarihi && new Date(t.tamamlanma_tarihi).getTime() >= birHaftaOnce));
                             const gizlenen = sTasks.length - guncel.length;
 
-                            // En yeni tarih üstte; tarihsizler sona.
-                            const sirala = (liste) => [...liste].sort((a, b) =>
-                              (b.due_date ?? "").localeCompare(a.due_date ?? ""));
+                            // TARİHSİZLER EN ÜSTTE. Tarihi olmayan bir görev
+                            // hiçbir güne düşmüyor; listenin dibinde kalırsa
+                            // ilk altı satırın altına kayıp koçun gözünden
+                            // tamamen çıkıyordu. Tarihliler kendi aralarında
+                            // yine en yeni tarih üstte.
+                            const sirala = (liste) => [...liste].sort((a, b) => {
+                              const at = !a.due_date, bt = !b.due_date;
+                              if (at !== bt) return at ? -1 : 1;
+                              return (b.due_date ?? "").localeCompare(a.due_date ?? "");
+                            });
                             // "Tümünü göster" gerçekten TÜMÜ: gizlenen eski
                             // görevler de o zaman geliyor. Koç bazen geçmişe
                             // bakmak zorunda; erişimi kapatmadan sadeleştirme.
@@ -1026,6 +983,14 @@ export default function TeacherDashboard({ userId, userName, role }) {
 
                           {/* Sınav analizi — veri yalnızca açılınca çekilir */}
                           <div style={{ marginBottom: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            {/* Profil — sınav/seviye, kayıt bilgileri ve görüşme
+                                (tanıma) formu buradan açılıyor. Görev listesinin
+                                altında ya da üstünde değil: her öğrencinin kendi
+                                başlığı var. */}
+                            <button onClick={() => setAcikProfil(s.id)} style={{
+                              fontSize: 11, padding: "4px 12px", borderRadius: 99, fontWeight: 600,
+                              border: `1px solid ${c.mid}55`, background: "transparent", color: c.mid, cursor: "pointer",
+                            }}>👤 Profil</button>
                             <SinavAnalizi
                               studentId={s.id} color={c} variant="buton" hemenYukle={false}
                               baslik={`${s.full_name} — Sınav Analizi`}
@@ -1043,6 +1008,70 @@ export default function TeacherDashboard({ userId, userName, role }) {
                             />
                           </div>
 
+                          {acikProfil === s.id && (
+                            <Modal title={`${s.full_name} — Profil`}
+                              onClose={() => setAcikProfil(null)} maxWidth={680}>
+                          {/* Kayıt bilgileri (profil doluysa göster) */}
+                          {/* Sınıf ve hedef sınav — "KAYIT BİLGİLERİ"nin
+                              koşulunun DIŞINDA duruyor: o kutu profil
+                              satırı yoksa hiç çıkmıyor, oysa düzeyin
+                              girilmesi gereken asıl durum tam da bu. */}
+                          <OgrenciDuzeyi
+                            studentId={s.id} profil={profileMap[s.id]} color={c}
+                            onKaydetti={loadData}
+                          />
+
+                          {(() => {
+                            const prof = profileMap[s.id];
+                            const fLabel = { sayisal: "Sayısal", esit_agirlik: "Eşit Ağırlık", sozel: "Sözel" };
+                            const rLabel = { anne: "Anne", baba: "Baba", vasi: "Vasi/Diğer" };
+                            // Hedef de bir "kayıt bilgisi": öğrenci yalnızca
+                            // hedefini yazmışsa da kutu çıkmalı, yoksa koç
+                            // hedefi hiçbir yerde göremezdi.
+                            const hedefVar = prof && (prof.hedef_siralama || prof.hedef_puan || prof.hedef_aciklama);
+                            if (!prof || (!prof.school_name && !prof.grade && !prof.parent_name && !hedefVar)) return null;
+                            return (
+                              <div style={{ padding: "8px 12px", borderRadius: 10, background: "#fafaf8", marginBottom: 8 }}>
+                                <div style={{ fontSize: 10, fontWeight: 700, color: "#aaa", marginBottom: 5 }}>KAYIT BİLGİLERİ</div>
+                                {hedefVar && (
+                                  <div style={{ fontSize: 12, color: c.text, fontWeight: 600, marginBottom: 4 }}>
+                                    🎯 {[
+                                      prof.hedef_sinav,
+                                      prof.hedef_siralama ? `${Number(prof.hedef_siralama).toLocaleString("tr-TR")}. sıralama` : null,
+                                      prof.hedef_puan ? `${prof.hedef_puan} puan` : null,
+                                      prof.hedef_aciklama,
+                                    ].filter(Boolean).join(" · ")}
+                                  </div>
+                                )}
+                                {(prof.school_name || prof.grade || prof.field_preference) && (
+                                  <div style={{ fontSize: 12, color: "#555", marginBottom: prof.parent_name ? 4 : 0 }}>
+                                    🏫 {[
+                                      prof.school_name,
+                                      prof.grade ? (prof.grade === "Mezun" ? "Mezun" : `${prof.grade}. Sınıf`) : null,
+                                      fLabel[prof.field_preference] ?? null,
+                                    ].filter(Boolean).join(" · ")}
+                                  </div>
+                                )}
+                                {prof.parent_name && (
+                                  <div style={{ fontSize: 12, color: "#555", marginBottom: prof.parent2_name ? 3 : 0 }}>
+                                    👤 {prof.parent_name}
+                                    {rLabel[prof.parent_relationship] ? ` (${rLabel[prof.parent_relationship]})` : ""}
+                                    {prof.parent_phone ? ` · 📞 ${prof.parent_phone}` : ""}
+                                    {prof.parent_email ? ` · ✉️ ${prof.parent_email}` : ""}
+                                  </div>
+                                )}
+                                {prof.parent2_name && (
+                                  <div style={{ fontSize: 12, color: "#555" }}>
+                                    👤 {prof.parent2_name}
+                                    {rLabel[prof.parent2_relationship] ? ` (${rLabel[prof.parent2_relationship]})` : ""}
+                                    {prof.parent2_phone ? ` · 📞 ${prof.parent2_phone}` : ""}
+                                    {prof.parent2_email ? ` · ✉️ ${prof.parent2_email}` : ""}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                           {/* ── TANIMA FORMU ────────────────────────
                               Koç üç bölümü de görüyor ama A ve B SALT
                               OKUNUR değil: form aslında bir görüşme
@@ -1059,6 +1088,8 @@ export default function TeacherDashboard({ userId, userName, role }) {
                             { ad: "C · Değerlendirmem",
                               icerik: <TanimaFormu studentId={s.id} bolum="C" color={c} varyant="gomulu" /> },
                           ]} />
+                            </Modal>
+                          )}
 
                           {isLoadingThis ? (
                             <div style={{ fontSize: 12, color: "#aaa" }}>
