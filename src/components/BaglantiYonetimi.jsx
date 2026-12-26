@@ -5,24 +5,43 @@ import Card from "./Card";
 import { SIMGE } from "../lib/tasarim";
 import SectionTitle from "./SectionTitle";
 import SifreSifirlaDugmesi from "./SifreSifirlaDugmesi";
+import KocSecimi from "./KocSecimi";
 
 // Öğretmen ↔ öğrenci bağlarını yönetir. Aynı bileşen iki panelde de kullanılır;
 // rol yalnızca "karşı tarafın" kim olduğunu belirler.
-// Bağı iki taraf da teklif edebilir, karşı taraf onaylar (ders planlamayla aynı mantık).
+//
+// ── BAĞ NASIL KURULUR ───────────────────────────────────────────────
+// Eskiden iki taraf da teklif edebiliyordu ve her iki tarafta da karşı
+// tarafın TAM LİSTESİ bir açılır menüde duruyordu. Koç, sistemdeki
+// herhangi bir öğrenciye istek atabiliyordu; öğrencinin adının o
+// listede durmasına kimse rıza göstermemişti.
+//
+// Artık tek yön var: teklifi ÖĞRENCİ açar.
+//   • Öğrenci → "Koç ara" ile koç vitrininden (koc_dizini) seçer.
+//   • Koç → öğrenci listesi görmez. Öğrencinin verdiği BAĞLANTI KODUNU
+//     girer; kod tek bir kişiyi işaret eder, dizin gerekmez.
+// İki yolda da bağ beklemede açılıyor ve karşı taraf onaylıyor.
+//
+// Veritabanı da aynı şeyi söylüyor: teacher_students ekleme ilkesi
+// yalnız öğrencinin satır açmasına izin veriyor, koç tarafı
+// kod_ile_baglan işlevinden geçiyor. Buradaki düzen bir nezaket değil,
+// sunucunun zorladığı kural.
 export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
   const ogretmenMiyim = rol === "teacher";
   const benimAlan     = ogretmenMiyim ? "teacher_id" : "student_id";
   const karsiAlan     = ogretmenMiyim ? "student_id" : "teacher_id";
-  const karsiRol      = ogretmenMiyim ? "student" : "teacher";
-  const karsiEtiket   = ogretmenMiyim ? "Öğrenci" : "Öğretmen";
   const baslik        = ogretmenMiyim ? "Öğrencilerim" : "Öğretmenlerim";
 
   const [acik, setAcik]       = useState(false);
   const [baglar, setBaglar]   = useState([]);   // teacher_students satırları
-  const [kisiler, setKisiler] = useState({});   // id -> {full_name, eposta_maskeli}
-  const [adaylar, setAdaylar] = useState([]);   // teklif gönderilebilecek kişiler
-  const [secilen, setSecilen] = useState("");
+  const [kisiler, setKisiler] = useState({});   // id -> {full_name, eposta_maskeli, brans, unvan}
   const [islemde, setIslemde] = useState(false);
+  const [kocSecimi, setKocSecimi] = useState(false);
+  // Koç tarafı: öğrencinin verdiği kod
+  const [kod, setKod]           = useState("");
+  const [kodMesaj, setKodMesaj] = useState(null);  // {tur: "iyi"|"kotu", metin}
+  // Öğrenci tarafı: kendi kodu
+  const [kendiKod, setKendiKod] = useState(null);  // {kod, gecerli_bitis}
 
   const yukle = useCallback(async () => {
     const { data: satirlar, error } = await supabase
@@ -30,51 +49,84 @@ export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
     if (error) { setBaglar([]); return; }
     setBaglar(satirlar ?? []);
 
-    // Karşı taraftaki herkesin adı (aday listesi + görünen ad için)
-    const { data: kisilerData, error: kisiHatasi } = await supabase
-      .from("kisi_dizini").select("id, full_name, eposta_maskeli")
-      .eq("role", karsiRol)
-      // Onaylanmamış hesaplar aday listesinde çıkmasın: yönetici kabul
-      // etmeden kimse bağlantı kurulabilir hale gelmemeli.
-      .eq("onay_durumu", "onaylandi");
-    if (kisiHatasi) console.error("[Aday kisi listesi]", kisiHatasi);
+    const karsiIdler = (satirlar ?? []).map(b => b[karsiAlan]);
+    if (karsiIdler.length === 0) { setKisiler({}); return; }
 
-    // Öğrenci karşı tarafta öğretmen görüyorsa branşı da gelsin: birden
-    // fazla koçu olan öğrenci hangisine ne soracağını bilmeli.
-    // Ayrı sorgu, gömülü ilişki yerine: PostgREST'in ilişkiyi tanımasına
-    // bağlı kalmıyoruz, tanımazsa sessizce boş dönerdi.
-    let bransHarita = {};
-    if (!ogretmenMiyim && (kisilerData ?? []).length > 0) {
-      const { veri: profiller } = await calistir(
-        supabase.from("ogretmen_profilleri").select("id, brans, unvan")
-          .in("id", kisilerData.map(k => k.id)),
-        "Ogretmen profilleri", { sessiz: true });
-      (profiller ?? []).forEach(p => { bransHarita[p.id] = p; });
-    }
+    // ── ADLAR AYRI BİR KAYNAKTAN ──────────────────────────────────
+    // bag_kisi_adlari yalnız AD döndürüyor ve yalnız kendi bağlantı
+    // satırlarımın karşı tarafı için. Beklemedeki bir istekte users
+    // satırı görünmüyor — görünseydi, teklif atmak birinin e-postasını
+    // açmaya yeterdi. Ama isteğin kimden geldiğini yazabilmek için ada
+    // ihtiyaç var; bu görünüm tam o dar pencere.
+    const { veri: adlar } = await calistir(
+      supabase.from("bag_kisi_adlari").select("id, full_name").in("id", karsiIdler),
+      "Baglanti adlari", { sessiz: true });
 
     const harita = {};
-    (kisilerData ?? []).forEach(k => { harita[k.id] = { ...k, ...bransHarita[k.id] }; });
-    setKisiler(harita);
+    (adlar ?? []).forEach(k => { harita[k.id] = { ...k }; });
 
-    const mevcut = new Set((satirlar ?? []).map(b => b[karsiAlan]));
-    setAdaylar((kisilerData ?? []).filter(k => !mevcut.has(k.id)));
-  }, [userId, benimAlan, karsiAlan, karsiRol, ogretmenMiyim]);
+    // Maskeli e-posta yalnız ONAYLI bağlarda geliyor: kisi_dizini
+    // gorunur_mu'ya bakıyor, o da beklemedekini saymıyor. Gelmezse
+    // satır e-postasız çiziliyor — doğru davranış.
+    const { veri: dizin } = await calistir(
+      supabase.from("kisi_dizini").select("id, full_name, eposta_maskeli").in("id", karsiIdler),
+      "Kisi dizini", { sessiz: true });
+    (dizin ?? []).forEach(k => { harita[k.id] = { ...harita[k.id], ...k }; });
+
+    // Öğrenci karşı tarafta öğretmen görüyorsa branşı da gelsin: birden
+    // fazla koçu olan öğrenci hangisine ne soracağını bilmeli. Artık
+    // koc_dizini'nden — ogretmen_profilleri'ni doğrudan okumak yerine
+    // vitrinin yayımladığı alanlar.
+    if (!ogretmenMiyim) {
+      const { veri: profiller } = await calistir(
+        supabase.from("koc_dizini").select("id, brans, unvan").in("id", karsiIdler),
+        "Koc dizini", { sessiz: true });
+      (profiller ?? []).forEach(pr => { harita[pr.id] = { ...harita[pr.id], ...pr }; });
+    }
+
+    setKisiler(harita);
+  }, [userId, benimAlan, karsiAlan, ogretmenMiyim]);
 
   useEffect(() => { if (acik) yukle(); }, [acik, yukle]);
 
   const tazele = async () => { await yukle(); onDegisti?.(); };
 
-  const teklifGonder = async () => {
-    if (!secilen) return;
+  // Koç tarafı: öğrencinin verdiği kodu kullan.
+  //
+  // İşlev sunucuda SECURITY DEFINER çalışıyor; koçun okuyamadığı
+  // baglanti_kodlari tablosuna o bakıyor. Geçersiz kodda tek bir mesaj
+  // dönüyor — "böyle bir kod yok" ile "süresi dolmuş" ayrımı bile kod
+  // deneyen birine bilgi verirdi.
+  const kodKullan = async () => {
+    const temiz = kod.trim().toUpperCase();
+    if (!temiz) return;
     setIslemde(true);
-    const { error } = await supabase.from("teacher_students").insert({
-      [benimAlan]: userId, [karsiAlan]: secilen,
-      created_by: userId, durum: "beklemede",
-    });
+    setKodMesaj(null);
+    const { error } = await supabase.rpc("kod_ile_baglan", { p_kod: temiz });
     setIslemde(false);
-    if (error) { alert("Teklif gönderilemedi: " + error.message); return; }
-    setSecilen("");
+    if (error) {
+      setKodMesaj({ tur: "kotu", metin: error.message || "Kod kullanılamadı." });
+      return;
+    }
+    setKod("");
+    setKodMesaj({ tur: "iyi", metin: "İstek gönderildi. Öğrencinin onayına düştü." });
     tazele();
+  };
+
+  // Öğrenci tarafı: kendi kodunu üret/döndür.
+  // Tek satır tutuluyor, yani yeni kod eskisini geçersiz kılıyor —
+  // öğrencinin "hangi kodu kime verdim" sorusunu cevaplayabilmesi için.
+  const kodUret = async () => {
+    setIslemde(true);
+    setKodMesaj(null);
+    const { data, error } = await supabase.rpc("baglanti_kodu_uret");
+    setIslemde(false);
+    if (error) {
+      setKodMesaj({ tur: "kotu", metin: error.message || "Kod üretilemedi." });
+      return;
+    }
+    const satir = Array.isArray(data) ? data[0] : data;
+    if (satir) setKendiKod(satir);
   };
 
   const yanitla = async (bag, onay) => {
@@ -154,7 +206,7 @@ export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
             </div>
             {onayli.length === 0 ? (
               <div style={{ fontSize: 12.5, color: "#aaa", textAlign: "center", padding: "10px 0" }}>
-                Henüz onaylı bağlantı yok — aşağıdan teklif gönderin
+                Henüz onaylı bağlantı yok
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -233,21 +285,89 @@ export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
             </div>
           )}
 
-          {/* Yeni teklif */}
-          <div style={{ display: "flex", gap: 6 }}>
-            <select value={secilen} onChange={e => setSecilen(e.target.value)}
-              style={{ ...inputStyle, flex: 1, color: secilen ? "#222" : "#aaa" }}>
-              <option value="">
-                {adaylar.length > 0 ? `${karsiEtiket} seç...` : `Eklenebilecek ${karsiEtiket.toLowerCase()} yok`}
-              </option>
-              {adaylar.map(k => <option key={k.id} value={k.id}>{k.full_name}</option>)}
-            </select>
-            <button onClick={teklifGonder} disabled={islemde || !secilen} style={{
-              padding: "8px 16px", borderRadius: 9, border: "none",
-              background: secilen ? c.bg : "#ddd", color: "#fff",
-              fontSize: 12.5, fontWeight: 700, cursor: secilen ? "pointer" : "not-allowed",
-            }}>Teklif Gönder</button>
-          </div>
+          {/* ── YENİ BAĞLANTI ─────────────────────────────────────
+              İki tarafta iki ayrı akış. Ortak bir açılır liste YOK:
+              koçun öğrenci listesi görmesi tam da kaldırdığımız şey. */}
+          {ogretmenMiyim ? (
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#888", marginBottom: 6 }}>
+                ÖĞRENCİ EKLE
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input
+                  value={kod}
+                  onChange={e => setKod(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") kodKullan(); }}
+                  placeholder="Bağlantı kodu"
+                  maxLength={16}
+                  style={{
+                    ...inputStyle, flex: 1,
+                    textTransform: "uppercase", letterSpacing: 1.5, fontWeight: 600,
+                  }} />
+                <button onClick={kodKullan} disabled={islemde || !kod.trim()} style={{
+                  padding: "8px 16px", borderRadius: 9, border: "none",
+                  background: kod.trim() ? c.bg : "#ddd", color: "#fff",
+                  fontSize: 12.5, fontWeight: 700,
+                  cursor: kod.trim() ? "pointer" : "not-allowed",
+                }}>Bağlan</button>
+              </div>
+              <div style={{ fontSize: 10.5, color: "#aaa", marginTop: 6, lineHeight: 1.5 }}>
+                Öğrenci listesi yok — koçlar sistemdeki öğrencileri arayamaz.
+                Öğrenciniz kendi panelindeki bağlantı kodunu size versin, ya da
+                sizi "Koç ara" sayfasından kendisi bulsun.
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#888", marginBottom: 6 }}>
+                KOÇ EKLE
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button onClick={() => setKocSecimi(true)} style={{
+                  padding: "8px 16px", borderRadius: 9, border: "none",
+                  background: c.bg, color: "#fff", fontSize: 12.5, fontWeight: 700,
+                  cursor: "pointer",
+                }}>Koç ara</button>
+                <button onClick={kodUret} disabled={islemde} style={{
+                  padding: "8px 14px", borderRadius: 9,
+                  border: `1.5px solid ${c.mid}`, background: "#fff", color: c.text,
+                  fontSize: 12.5, fontWeight: 600, cursor: "pointer",
+                }}>{kendiKod ? "Yeni kod üret" : "Bağlantı kodum"}</button>
+              </div>
+
+              {/* Kod büyük ve aralıklı: öğrenci bunu telefonda okuyup
+                  söyleyecek. Harflerde I, O ve rakamlarda 0, 1 hiç yok —
+                  karıştırılan çiftler kodu baştan dışarıda bırakıyor. */}
+              {kendiKod && (
+                <div style={{
+                  marginTop: 8, padding: "10px 12px", borderRadius: 10,
+                  background: c.light, textAlign: "center",
+                }}>
+                  <div style={{
+                    fontSize: 20, fontWeight: 800, letterSpacing: 4,
+                    color: c.text, fontFamily: "ui-monospace, monospace",
+                  }}>{kendiKod.kod}</div>
+                  <div style={{ fontSize: 10.5, color: "#888", marginTop: 4 }}>
+                    {new Date(kendiKod.gecerli_bitis).toLocaleDateString("tr-TR")} tarihine kadar geçerli
+                  </div>
+                </div>
+              )}
+
+              <div style={{ fontSize: 10.5, color: "#aaa", marginTop: 6, lineHeight: 1.5 }}>
+                Koçunuzu listede bulamıyorsanız bağlantı kodunuzu ona verin.
+                Kodu girdiğinde istek yine size düşer, onaylamadan hiçbir şey
+                paylaşılmaz. Yeni kod ürettiğinizde eskisi geçersiz olur.
+              </div>
+            </div>
+          )}
+
+          {kodMesaj && (
+            <div style={{
+              fontSize: 12, borderRadius: 9, padding: "8px 11px",
+              background: kodMesaj.tur === "iyi" ? "#E8F9F0" : "#FFF0F0",
+              color:      kodMesaj.tur === "iyi" ? "#1A6B3C" : "#A32D2D",
+            }}>{kodMesaj.metin}</div>
+          )}
 
           <div style={{ fontSize: 10.5, color: "#aaa", lineHeight: 1.5 }}>
             {ogretmenMiyim
@@ -257,6 +377,14 @@ export default function BaglantiYonetimi({ userId, rol, color: c, onDegisti }) {
           </div>
 
         </div>
+      )}
+
+      {kocSecimi && (
+        <KocSecimi
+          userId={userId} color={c}
+          mevcutIdler={baglar.map(b => b[karsiAlan])}
+          onKapat={() => setKocSecimi(false)}
+          onGonderildi={() => { setKocSecimi(false); tazele(); }} />
       )}
     </Card>
   );

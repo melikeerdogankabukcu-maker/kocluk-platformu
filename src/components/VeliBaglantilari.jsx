@@ -157,7 +157,7 @@ export default function VeliBaglantilari({ userId, rol, color: c }) {
             <div style={{ display: "flex", gap: 6 }}>
               <select value={secVeli} onChange={e => setSecVeli(e.target.value)}
                 style={{ ...selectStil, color: secVeli ? "#222" : "#aaa" }}>
-                <option value="">{veliler.length ? "Veli seç..." : "Onaylı veli yok"}</option>
+                <option value="">{veliler.length ? "Veli seç..." : "Seçilebilecek veli yok"}</option>
                 {veliler.map(v => <option key={v.id} value={v.id}>{v.full_name} · {v.eposta_maskeli}</option>)}
               </select>
               <select value={secOgrenci} onChange={e => setSecOgrenci(e.target.value)}
@@ -182,6 +182,19 @@ export default function VeliBaglantilari({ userId, rol, color: c }) {
               <b>Velisi bağlı olmayan öğrenciler:</b> {bagsizlar.map(o => o.full_name).join(", ")}
             </div>
           )}
+
+          {/* ── LİSTE NEDEN KISA ──────────────────────────────────
+              Kullanıcı dizini kapandı: burada artık sistemdeki bütün
+              veliler değil, yalnız görebildikleriniz çıkıyor (kendi
+              öğrencinizin halihazırda bağlı velisi). Yeni bir veli
+              eklemenin yolu davet; dizinde arayıp bulmak değil. */}
+          <div style={{
+            fontSize: 10.5, color: "#854F0B", background: "#FFF7E6",
+            padding: "8px 11px", borderRadius: 9, lineHeight: 1.5, marginBottom: 8,
+          }}>
+            Listede yalnız görebildiğiniz veliler var. Sistemdeki veliler
+            aranamaz — yeni bir veliyi bağlamak için davet gönderin.
+          </div>
 
           <div style={{ fontSize: 10, color: "#aaa", lineHeight: 1.5 }}>
             Bağlanan veli öğrencinin görev, sınav ve gelişim bilgilerini görebilir.

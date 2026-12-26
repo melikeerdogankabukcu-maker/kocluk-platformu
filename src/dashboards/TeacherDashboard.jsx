@@ -194,10 +194,13 @@ export default function TeacherDashboard({ userId, userName, role }) {
 
     let studentData = [];
     if (bagHata) {
-      const { data, error } = await supabase
-        .from("users").select("id, full_name").eq("role", "student").eq("onay_durumu", "onaylandi");
-      if (error) console.error("[Ogrenci listesi]", error);
-      studentData = data ?? [];
+      // Eskiden burada SİSTEMDEKİ BÜTÜN öğrenciler çekiliyordu —
+      // teacher_students okunamadığında diye. Kaldırıldı: koçun
+      // bağlı olmadığı öğrenciyi görmesi tam da kapattığımız açık.
+      // Bağ listesi gelmiyorsa panel boş kalır; yanlış öğrenci
+      // göstermektense hiç göstermemek doğru.
+      console.error("[Bagli ogrenciler]", bagHata);
+      studentData = [];
     } else {
       const ids = (baglar ?? []).map(b => b.student_id);
       if (ids.length > 0) {
