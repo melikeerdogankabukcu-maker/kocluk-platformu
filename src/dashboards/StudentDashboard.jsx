@@ -321,13 +321,16 @@ export default function StudentDashboard({ userId, userName }) {
     setPlanBloklari(await ogrencininBloklari(userId));
     setTestSessions(ts.data ?? []);
     setExamResults(er.data ?? []);
-    // Bağlı öğretmenler; tablo yoksa (migration çalışmadıysa) hepsine düşülür
+    // Bağlı öğretmenler.
+    //
+    // Eskiden burada bir geri adım vardı: teacher_students okunamazsa
+    // SİSTEMDEKİ BÜTÜN öğretmenler çekiliyordu. Göç çalışmadığı günler
+    // için yazılmıştı ama artık bir açık: kullanıcı dizini kapandı,
+    // öğrencinin bağlı olmadığı koçun kaydını görmesi gerekmiyor.
+    // Koç aramak isteyen öğrenci koc_dizini'ne (Koç ara) gidiyor —
+    // orada e-posta yok, burada vardı.
     if (tch.error) {
-      const { veri } = await calistir(
-        supabase.from("users").select("id, full_name").eq("role", "teacher").eq("onay_durumu", "onaylandi"),
-        "Ogretmen listesi", { sessiz: true }
-      );
-      setTeachers(veri ?? []);
+      setTeachers([]);
     } else {
       const ids = (tch.data ?? []).map(b => b.teacher_id);
       setKocsuz(ids.length === 0);
