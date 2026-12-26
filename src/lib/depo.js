@@ -37,9 +37,22 @@ function yolaCevir(urlVeyaYol) {
 export async function imzaliUrl(urlVeyaYol, saniye = IMZA_SANIYE) {
   const yol = yolaCevir(urlVeyaYol);
   if (!yol) return null;
-  const { data, error } = await supabase.storage.from(KOVA).createSignedUrl(yol, saniye);
+  return imzaliKovaUrl(KOVA, yol, saniye);
+}
+
+// Başka kovadaki dosya için imzalı adres.
+//
+// Envanter PDF'leri 'homework'ta DEĞİL, 'envanter' kovasında duruyor:
+// depo bakımı (araclar/depo_bakim.py) 'homework'u süpürüp süresi dolan
+// kayıtların dosyalarını siliyor ve envanter formu bir teslim değil,
+// koçun yıllarca kullandığı bir araç. Yol dönüştürme burada yok —
+// o, 'homework'taki eski public adresler için; yeni kovada yalnız
+// düz yol tutuluyor.
+export async function imzaliKovaUrl(kova, yol, saniye = IMZA_SANIYE) {
+  if (!yol) return null;
+  const { data, error } = await supabase.storage.from(kova).createSignedUrl(yol, saniye);
   if (error) {
-    console.error("[Imzali adres]", yol, error.message);
+    console.error("[Imzali adres]", kova, yol, error.message);
     return null;
   }
   return data?.signedUrl ?? null;
