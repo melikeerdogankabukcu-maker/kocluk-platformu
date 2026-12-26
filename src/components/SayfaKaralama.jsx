@@ -22,7 +22,13 @@ import { RENK, KOSE, YAZI } from "../lib/tasarim";
 // tablosuna yazıyor (gecikmeli, son çizimden bir buçuk saniye sonra).
 // Kaydetme buraya konsaydı bileşen test oturumuna bağlanırdı; aynı
 // tuval ileride ödev fotoğrafında da kullanılabilsin.
-export default function SayfaKaralama({ src, cizgiler, onCizgiler, color: c }) {
+// ── SALT OKUNUR ─────────────────────────────────────────────────
+// Koç öğrencinin doldurduğu envanteri İNCELERKEN aynı tuvale bakıyor
+// ama üstüne yazmamalı: öğrencinin cevabı bir kayıt, koçun kalemi
+// onu sessizce değiştirmemeli. Değerlendirmesini kendi alanına
+// yazıyor. Bu kipte araç çubuğu hiç çizilmiyor ve tuval dokunma
+// almıyor; çizgiler yine görünüyor.
+export default function SayfaKaralama({ src, cizgiler, onCizgiler, color: c, saltOkunur = false }) {
   const [kip, setKip]   = useState(null);          // null | 'kalem' | 'silgi'
   const [renk, setRenk] = useState(KALEMLER[0].renk);
   const [olcu, setOlcu] = useState({ g: 0, y: 0 });
@@ -127,13 +133,14 @@ export default function SayfaKaralama({ src, cizgiler, onCizgiler, color: c }) {
             borderRadius: KOSE.s,
             // Kip kapalıyken dokunma tuvale GİRMİYOR: sayfa kaydırma ve
             // iki parmakla yakınlaştırma çalışsın.
-            pointerEvents: kip ? "auto" : "none",
-            touchAction: kip ? "none" : "auto",
+            pointerEvents: (!saltOkunur && kip) ? "auto" : "none",
+            touchAction: (!saltOkunur && kip) ? "none" : "auto",
             cursor: kip === "silgi" ? "cell" : "crosshair",
           }}
         />
       </div>
 
+      {!saltOkunur && (
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
         <button onClick={() => setKip(k => k === "kalem" ? null : "kalem")}
           style={dugme(kip === "kalem")}>✏️ Yaz</button>
@@ -163,6 +170,7 @@ export default function SayfaKaralama({ src, cizgiler, onCizgiler, color: c }) {
           </span>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,9 @@ import Card from "./Card";
 import SectionTitle from "./SectionTitle";
 import Modal from "./Modal";
 import EnvanterIceAktar from "./EnvanterIceAktar";
+import EnvanterPdfYukle from "./EnvanterPdfYukle";
+import EnvanterPdfDoldur from "./EnvanterPdfDoldur";
+import EnvanterAta from "./EnvanterAta";
 
 // Koçun envanter ekranı: öğrencilerinin doldurdukları + kendi
 // yüklediği envanterler.
@@ -27,7 +30,11 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
   const [kocEnvanterleri, setKocEnvanterleri] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [iceAktar, setIceAktar] = useState(false);
+  const [pdfYukle, setPdfYukle] = useState(false);
   const [acik, setAcik] = useState(null);        // incelenen sonuç
+  const [atanan, setAtanan] = useState(null);    // { kod? , id?, ad } — atama penceresi
+  const [pdfBakilan, setPdfBakilan] = useState(null);  // { kocEnvanteri, sonuc }
+  const [atamalar, setAtamalar] = useState([]);
 
   const ogrenciIdleri = useMemo(() => students.map(s => s.id).join(","), [students]);
 
@@ -36,7 +43,7 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
     const idler = ogrenciIdleri ? ogrenciIdleri.split(",") : [];
     const [{ veri: kocLar }, { veri: gelen }] = await Promise.all([
       calistir(supabase.from("koc_envanterleri")
-        .select("id, ad, aciklama, tanim, created_at")
+        .select("id, ad, aciklama, tanim, created_at, pdf_yolu, pdf_sayfa")
         .eq("sahip_id", userId).order("created_at", { ascending: false }),
         "Kendi envanterleri", { sessiz: true }),
       idler.length === 0 ? Promise.resolve({ veri: [] }) :
@@ -46,6 +53,18 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
     ]);
     setKocEnvanterleri(kocLar ?? []);
     setSonuclar(gelen ?? []);
+
+    // Hangi envanter kime atanmış: satırda "2 öğrenciye atalı" yazmak
+    // için. Atama yapılmamışsa hiç sorgu atılmıyor.
+    if (idler.length > 0) {
+      const { veri: atm } = await calistir(
+        supabase.from("envanter_atamalari")
+          .select("id, student_id, envanter_kod, koc_envanteri_id, son_tarih")
+          .in("student_id", idler),
+        "Envanter atamalari", { sessiz: true });
+      setAtamalar(atm ?? []);
+    } else setAtamalar([]);
+
     setYukleniyor(false);
   }, [userId, ogrenciIdleri]);
 
@@ -89,12 +108,40 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
               background: c.bg, color: "#fff", fontSize: YAZI.mikro, fontWeight: 700, cursor: "pointer",
             }}>+ Kendi envanterim</button>
           )}
+          {/* PDF yolu ayrı bir düğme: iki yol da envanter üretiyor ama
+              biri soru tabanlı (puanlanıyor), diğeri kâğıt (puanlanmıyor).
+              Tek düğmenin arkasına saklamak, koçun hangisini seçtiğini
+              fark etmeden ilerlemesi demekti. */}
+          <button onClick={() => setPdfYukle(true)} style={{
+            flexShrink: 0, padding: "6px 14px", borderRadius: KOSE.tam,
+            border: `1.5px solid ${c.mid}`, background: "#fff", color: c.text,
+            fontSize: YAZI.mikro, fontWeight: 700, cursor: "pointer",
+          }}>+ PDF envanter</button>
         </div>
 
         {iceAktar && (
           <EnvanterIceAktar userId={userId} color={c}
             onKapat={() => setIceAktar(false)}
             onEklendi={async () => { setIceAktar(false); await yukle(); }} />
+        )}
+
+        {pdfYukle && (
+          <EnvanterPdfYukle userId={userId} color={c}
+            onKapat={() => setPdfYukle(false)}
+            onEklendi={yukle} />
+        )}
+
+        {atanan && (
+          <EnvanterAta userId={userId} students={students} envanter={atanan} color={c}
+            onKapat={() => setAtanan(null)}
+            onAtandi={yukle} />
+        )}
+
+        {pdfBakilan && (
+          <EnvanterPdfDoldur
+            kocEnvanteri={pdfBakilan.kocEnvanteri} sonuc={pdfBakilan.sonuc}
+            userId={userId} color={c} saltOkunur
+            onKapat={() => setPdfBakilan(null)} />
         )}
 
         {/* Kendi envanterleri */}
@@ -111,9 +158,19 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
               }}>
                 <span style={{ flex: 1, minWidth: 0, color: RENK.metin }}>{k.ad}</span>
                 <span style={{ flexShrink: 0, fontSize: YAZI.mikro, color: RENK.metinSilik }}>
-                  {k.tanim?.sorular?.length ?? 0} soru ·{" "}
-                  {sonuclar.filter(s => s.koc_envanteri_id === k.id).length} cevap
+                  {k.pdf_yolu
+                    ? `PDF · ${k.pdf_sayfa ?? "?"} sayfa`
+                    : `${k.tanim?.sorular?.length ?? 0} soru`}
+                  {" · "}{sonuclar.filter(s => s.koc_envanteri_id === k.id).length} cevap
+                  {(() => {
+                    const n = atamalar.filter(a => a.koc_envanteri_id === k.id).length;
+                    return n > 0 ? ` · ${n} atama` : "";
+                  })()}
                 </span>
+                <button onClick={() => setAtanan({ id: k.id, ad: k.ad })} style={{
+                  flexShrink: 0, background: "none", border: "none", cursor: "pointer",
+                  color: c.text, fontSize: YAZI.mikro, fontWeight: 700,
+                }}>ata</button>
                 <button onClick={() => envanteriSil(k)} style={{
                   flexShrink: 0, background: "none", border: "none", cursor: "pointer",
                   color: RENK.hata.metin, fontSize: YAZI.mikro,
@@ -155,7 +212,14 @@ export default function EnvanterYonetimi({ userId, students = [], color: c, basl
                     borderRadius: KOSE.tam, background: RENK.uyari.zemin, color: RENK.uyari.metin,
                   }}>değerlendirilmedi</span>
                 )}
-                <button onClick={() => setAcik(s)} style={{
+                {/* PDF tabanlı sonuç ayrı pencerede açılıyor: inceleme
+                    ekranı soru/cevap çiziyor, PDF'te soru yok. Hangisi
+                    olduğunu envanterin kendisi söylüyor. */}
+                <button onClick={() => {
+                  const ke = kocEnvanterleri.find(k => k.id === s.koc_envanteri_id);
+                  if (ke?.pdf_yolu) setPdfBakilan({ kocEnvanteri: ke, sonuc: s });
+                  else setAcik(s);
+                }} style={{
                   flexShrink: 0, background: "none", border: "none", cursor: "pointer",
                   color: c.mid, fontSize: YAZI.mikro, fontWeight: 600,
                 }}>incele</button>

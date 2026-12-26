@@ -11,6 +11,8 @@ const TUR_IKON = {
   // yaptığı değişiklikler (giriş adresi gibi).
   kayit: "👤", hesap: "🔑",
   not: "📝", hedef: "🎯",
+  // Koçun atadığı envanter
+  envanter: "🧭",
 };
 
 // Üst bardaki bildirim zili: okunmamış sayacı + açılır liste.
