@@ -34,6 +34,19 @@ import { SIMGE } from "./tasarim";
 
 export const sayfaSahibi = new Map();   // hedefId -> sayfayı açan fonksiyon
 
+// Panelin kendi sayfa geçişi. Üst bar panellerin DIŞINDA (App.jsx)
+// çiziliyor ve sayfayı değiştirmesi gerekiyor: addaki "melike"ye
+// basınca profil açılmalı. Adres parçasını elle yazmak işe yaramaz —
+// useSayfa yalnız popstate dinliyor, location.hash atamak hashchange
+// doğuruyor ve sayfa değişmezdi.
+let sayfaGecisi = null;
+
+export function panelSayfasinaGit(id) {
+  if (!sayfaGecisi) return false;
+  sayfaGecisi(id);
+  return true;
+}
+
 export function modulSayfasiniAc(hedefId) {
   const ac = sayfaSahibi.get(hedefId);
   if (!ac) return false;
@@ -44,6 +57,7 @@ export function modulSayfasiniAc(hedefId) {
 // Panelin kayıt defterine yazdığı girdileri toplu kurar ve kaldırır.
 // useEffect içinden çağrılıyor.
 export function sayfalariKaydet(moduller, sayfayaGit) {
+  sayfaGecisi = sayfayaGit;
   const kimlikler = [];
   moduller.forEach(m => {
     (m.hedefler ?? []).forEach(h => {
@@ -51,7 +65,10 @@ export function sayfalariKaydet(moduller, sayfayaGit) {
       kimlikler.push(h);
     });
   });
-  return () => kimlikler.forEach(k => sayfaSahibi.delete(k));
+  return () => {
+    kimlikler.forEach(k => sayfaSahibi.delete(k));
+    if (sayfaGecisi === sayfayaGit) sayfaGecisi = null;
+  };
 }
 
 // ── SÜZME ───────────────────────────────────────────────────────
@@ -158,7 +175,9 @@ export const OGRENCI_SAYFALARI = [
   { id: "bugun",    ad: "Bugün",    simge: SIMGE.bugun },
   { id: "calisma",  ad: "Çalışma",  simge: SIMGE.calisma },
   { id: "gelisim",  ad: "Gelişim",  simge: SIMGE.gelisim },
-  { id: "iletisim", ad: "İletişim", simge: SIMGE.iletisim },
+  // "Sosyal": sayfa artık yalnız mesaj değil, bağlantıları da taşıyor
+  // (koçlarım/velilerim). "İletişim" o ikinciyi kapsamıyordu.
+  { id: "iletisim", ad: "Sosyal",   simge: SIMGE.iletisim },
   { id: "profil",   ad: "Profil",   simge: SIMGE.profil },
 ];
 
@@ -171,6 +190,6 @@ export const KOC_SAYFALARI = [
   { id: "ogrenciler", ad: "Öğrenciler", simge: SIMGE.ogrenciler },
   { id: "planlama",   ad: "Planlama",   simge: SIMGE.planlama },
   { id: "olcme",      ad: "Ölçme",      simge: SIMGE.olcme },
-  { id: "iletisim",   ad: "İletişim",   simge: SIMGE.iletisim },
+  { id: "iletisim",   ad: "Sosyal",     simge: SIMGE.iletisim },
   { id: "yonetim",    ad: "Profil",     simge: SIMGE.yonetim },
 ];
