@@ -100,3 +100,50 @@ export async function pdfSayfalariCiz(kaynak, { onSayfa, enFazla = EN_FAZLA_SAYF
   await belge.destroy();
   return goruntuler;
 }
+
+// ── KİTAP İÇİN: SAYFAYI İSTENDİĞİNDE ÇİZ ────────────────────────
+// pdfSayfalariCiz bütün sayfaları sırayla çiziyor; envanterin beş
+// sayfası için doğru, kitabın üç yüz sayfası için felaket: her sayfa
+// birkaç yüz kilobaytlık bir görüntü ve hepsi bellekte kalıyor,
+// telefon kilitleniyor.
+//
+// Burada belge bir kez açılıyor ve sayfa ancak GÖRÜNTÜLENECEĞİ ZAMAN
+// çiziliyor. Okuyucu kapanınca belge bırakılıyor.
+export async function pdfAc(kaynak, { hedefGenislik = HEDEF_GENISLIK } = {}) {
+  const pdfjs = await pdfjsAl();
+  const param = kaynaktanParametre(
+    kaynak instanceof ArrayBuffer || typeof kaynak === "string" ? kaynak : await kaynak.arrayBuffer());
+  if (!param) throw new Error("PDF kaynağı tanınmadı");
+
+  const belge = await pdfjs.getDocument(param).promise;
+
+  return {
+    sayfaSayisi: belge.numPages,
+
+    // no: 1'den başlayan sayfa numarası. Dönen şey dataURL.
+    async ciz(no) {
+      if (no < 1 || no > belge.numPages) return null;
+      const sayfa = await belge.getPage(no);
+      const birim = sayfa.getViewport({ scale: 1 });
+      const gorunum = sayfa.getViewport({ scale: hedefGenislik / birim.width });
+
+      const tuval = document.createElement("canvas");
+      tuval.width  = Math.round(gorunum.width);
+      tuval.height = Math.round(gorunum.height);
+      const ctx = tuval.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, tuval.width, tuval.height);
+      await sayfa.render({ canvasContext: ctx, viewport: gorunum }).promise;
+
+      const veri = tuval.toDataURL("image/jpeg", 0.85);
+      tuval.width = 0;
+      tuval.height = 0;
+      sayfa.cleanup();
+      return veri;
+    },
+
+    async kapat() {
+      try { await belge.destroy(); } catch { /* zaten kapanmış */ }
+    },
+  };
+}

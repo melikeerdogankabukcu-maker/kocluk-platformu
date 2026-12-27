@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { calistir } from "../lib/db";
+import { pdfSayfaSayisi } from "../lib/pdfSayfa";
+import KitapOkuyucu from "./KitapOkuyucu";
 import { useTopics } from "../lib/TopicsContext";
-import { sayfaSayisi } from "../lib/icindekiler";
 import { sadelestir } from "../lib/konuEslestir";
 import { RENK, BOSLUK, KOSE, YAZI, SIMGE } from "../lib/tasarim";
 import { isbnCoz, isbnYaz } from "../lib/isbn";
@@ -55,6 +56,8 @@ export default function SoruBankasi({ userId, students = [], color: c, rol = "te
   const [bilgi,    setBilgi]    = useState(null);   // son işlemin sonucu
   // banka_id -> Set(student_id). Boş küme = tüm öğrencilere açık.
   const [atamalar, setAtamalar] = useState({});
+  const [okunan, setOkunan] = useState(null);      // PDF okuyucuda açık kitap
+  const [pdfYukleniyor, setPdfYukleniyor] = useState(null);  // yüklenen bankanın id'si
 
   const yukle = useCallback(async () => {
     setYukleniyor(true);
@@ -112,6 +115,70 @@ export default function SoruBankasi({ userId, students = [], color: c, rol = "te
   }, []);
 
   useEffect(() => { if (acik) yukle(); }, [acik, yukle]);
+
+  // ── KİTABA PDF YÜKLEME ──────────────────────────────────────
+  // Sayfa fotoğrafı akışının YERİNE değil YANINA: bugün yüklü
+  // bankalar ve cevap anahtarları olduğu gibi çalışıyor, tek bir
+  // sayfayı telefonla çekmek hâlâ pratik. Elde PDF varken sayfa
+  // sayfa fotoğraflamak gereksiz bir ara adımdı.
+  //
+  // Yükleyen koç da olabilir öğrenci de: banka ilkesi zaten
+  // `sahip_id = auth.uid()` diyor, yeni bir yetki açılmıyor.
+  const pdfYukle = async (banka, dosya) => {
+    if (!dosya) return;
+    setBilgi(null);
+    if (dosya.type !== "application/pdf") { setBilgi("Yalnız PDF yüklenebilir."); return; }
+    if (dosya.size > 50 * 1024 * 1024) {
+      setBilgi(`Dosya çok büyük (${(dosya.size / 1048576).toFixed(0)} MB). Sınır 50 MB.`);
+      return;
+    }
+
+    setPdfYukleniyor(banka.id);
+
+    // Sayfa sayısı YÜKLEMEDEN ÖNCE okunuyor: bozuk ya da şifreli bir
+    // PDF'i depoya koyup sonra açılamadığını görmektense burada
+    // söylemek daha dürüst.
+    let sayfa;
+    try {
+      sayfa = await pdfSayfaSayisi(dosya);
+    } catch (e) {
+      console.error("[Kitap PDF okuma]", e);
+      setPdfYukleniyor(null);
+      setBilgi("PDF okunamadı. Şifreli ya da bozuk olabilir.");
+      return;
+    }
+
+    const yol = `${userId}/${crypto.randomUUID()}.pdf`;
+    const { error: yuklemeHatasi } = await supabase.storage
+      .from("kitap").upload(yol, dosya, { contentType: "application/pdf" });
+    if (yuklemeHatasi) {
+      setPdfYukleniyor(null);
+      setBilgi("Yüklenemedi: " + yuklemeHatasi.message);
+      return;
+    }
+
+    const eski = banka.pdf_yolu;
+    const { hata } = await calistir(
+      supabase.from("soru_bankalari")
+        .update({ pdf_yolu: yol, pdf_sayfa: sayfa }).eq("id", banka.id),
+      "Kitap pdf", { sessiz: true });
+
+    if (hata) {
+      // Satır güncellenemediyse dosya ortada kalmasın: kimsenin
+      // göremediği bir PDF depoda yer tutar, kota bu projede dar.
+      await supabase.storage.from("kitap").remove([yol]);
+      setPdfYukleniyor(null);
+      setBilgi("Kaydedilemedi: " + (hata.message ?? ""));
+      return;
+    }
+
+    // Eskisi artık hiçbir satırın işaret etmediği bir dosya.
+    if (eski) await supabase.storage.from("kitap").remove([eski]);
+
+    setPdfYukleniyor(null);
+    setBilgi(`PDF yüklendi (${sayfa} sayfa).`);
+    yukle();
+  };
 
   const kitapEkle = async () => {
     if (!yeniForm?.ad?.trim()) return;
@@ -561,6 +628,35 @@ export default function SoruBankasi({ userId, students = [], color: c, rol = "te
                       </div>
                     )}
 
+                    {/* Kitabı aç: PDF varsa HERKESE (bankayı görebilen
+                        zaten görebiliyor). İndirme düğmesi bilerek yok —
+                        ham dosya hiçbir yerde bağlantı olarak verilmiyor. */}
+                    {b.pdf_yolu && (
+                      <button onClick={() => setOkunan(b)} style={{
+                        width: "100%", padding: "9px 0", borderRadius: KOSE.m,
+                        border: "none", background: c.bg, color: "#fff",
+                        fontSize: YAZI.ikincil, fontWeight: 700, cursor: "pointer",
+                        marginBottom: BOSLUK.s,
+                      }}>📕 Kitabı aç{b.pdf_sayfa ? ` (${b.pdf_sayfa} sayfa)` : ""}</button>
+                    )}
+
+                    {benim && duzenlenen?.id !== b.id && (
+                      <label style={{
+                        display: "block", width: "100%", textAlign: "center",
+                        padding: "8px 0", borderRadius: KOSE.m, cursor: "pointer",
+                        border: `1.5px dashed ${c.mid}`, color: c.mid,
+                        fontSize: YAZI.ikincil, fontWeight: 600, marginBottom: BOSLUK.s,
+                        boxSizing: "border-box",
+                      }}>
+                        {pdfYukleniyor === b.id
+                          ? "Yükleniyor..."
+                          : b.pdf_yolu ? "PDF'i değiştir" : "📄 PDF yükle"}
+                        <input type="file" accept="application/pdf" style={{ display: "none" }}
+                          disabled={pdfYukleniyor === b.id}
+                          onChange={e => { const d = e.target.files?.[0]; e.target.value = ""; pdfYukle(b, d); }} />
+                      </label>
+                    )}
+
                     {benim && duzenlenen?.id !== b.id && (
                     <div style={{ display: "flex", gap: BOSLUK.s }}>
                       <button onClick={() => { setBilgi(null); setAktaran(b.id); }} style={{
@@ -772,6 +868,11 @@ export default function SoruBankasi({ userId, students = [], color: c, rol = "te
             })}
           onKapat={() => setAnahtarBolum(null)}
         />
+      )}
+
+      {okunan && (
+        <KitapOkuyucu banka={okunan} userId={userId} color={c}
+          onKapat={() => setOkunan(null)} />
       )}
 
       {tarayici && (
