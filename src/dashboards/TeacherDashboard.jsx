@@ -81,7 +81,10 @@ import { GUN_KISA, DILIMLER, TURLER, ilerleme, sureMetni, saatAraligi, blokAltBi
 const KOC_MODULLERI = [
   { id: "ozet",         ad: "Özet",                simge: SIMGE.bugun,      sayfa: "ogrenciler", sutun: "ana" },
   { id: "ogrenciler",   ad: "Öğrencilerim",        simge: SIMGE.ogrenciler, sayfa: "ogrenciler", sutun: "ana", hedefler: ["bolum-ogrenciler"] },
-  { id: "baglantilar",  ad: "Bağlantılar",         simge: SIMGE.baglanti,   sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-baglanti"] },
+  // Bağlantılar SOSYAL sayfasında: "kim benim öğrencim, velisi kim,
+  // hangi grupta" soruları mesajlaşmayla aynı işin parçası. Öğrenciler
+  // sayfası artık günlük takibe ayrılmış durumda.
+  { id: "baglantilar",  ad: "Bağlantılar",         simge: SIMGE.baglanti,   sayfa: "iletisim",   sutun: "yan", hedefler: ["bolum-baglanti"] },
   // Hedef görselleri bir ÖĞRENCİ işi, planlama değil: öğrencinin
   // ne koyduğuna bakmak, listesine bakmakla aynı sayfada olmalı.
   { id: "hedef-denetimi", ad: "Hedef Görselleri",  simge: SIMGE.hedef,      sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-hedef-denetimi"] },
@@ -91,7 +94,10 @@ const KOC_MODULLERI = [
   // Haftalık not planın YANINDA: plan ne çalışılacağını söylüyor,
   // not bu hafta neye dikkat edileceğini. Aynı sayfada olmaları,
   // koçun haftayı kurarken ikisini birlikte düşünmesi için.
-  { id: "haftalik-not", ad: "Haftalık Not",         simge: SIMGE.mesaj,      sayfa: "planlama",   sutun: "yan", hedefler: ["bolum-haftalik-not"] },
+  // Haftalık not ÖĞRENCİLER sayfasında: öğrenci listesine bakarken
+  // yazılan bir şey. Planlamada dururken koç önce öğrenciye bakıp
+  // sonra sayfa değiştirmek zorundaydı.
+  { id: "haftalik-not", ad: "Haftalık Not",         simge: SIMGE.mesaj,      sayfa: "ogrenciler", sutun: "yan", hedefler: ["bolum-haftalik-not"] },
   { id: "odev-onerisi", ad: "Ödev Öner",           simge: SIMGE.yapayZeka,  sayfa: "planlama",   sutun: "yan" },
   { id: "icerik",       ad: "İçerik",              simge: SIMGE.kaynak,     sayfa: "planlama",   sutun: "yan", hedefler: ["bolum-soru-bankasi"] },
 

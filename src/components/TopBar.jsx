@@ -6,6 +6,7 @@ import BildirimZili from "./BildirimZili";
 import Gorunum from "./Gorunum";
 import useMarka from "../hooks/useMarka";
 import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import { panelSayfasinaGit } from "../lib/moduller";
 
 // Üst bar.
 //
@@ -53,6 +54,10 @@ export default function TopBar({ role, userName, userId, onLogout }) {
   // Dar ekranda yalnızca ilk ad: tam ad rozeti tek başına barın yarısını
   // yiyor ve asıl işlevsel öğeleri dışarı itiyordu.
   const gosterilenAd = dar ? (userName ?? "").trim().split(" ")[0] : userName;
+
+  // Profil sayfasının kimliği rolden rola değişiyor: koçta sayfa
+  // yönetim sekmelerini de taşıdığı için "yonetim" adını almış.
+  const profilSayfasi = (role === "teacher" || role === "admin") ? "yonetim" : "profil";
 
   return (
     <div style={{
@@ -126,14 +131,23 @@ export default function TopBar({ role, userName, userId, onLogout }) {
           display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1,
           padding: 0,
         }}>{simge ?? "🎨"}</button>
-        <span style={{
+        {/* ── AD ROZETİ PROFİLE GÖTÜRÜYOR ────────────────────────
+            Rozet bugüne kadar yalnız kimin girdiğini yazıyordu ve
+            kullanıcıların ilk denediği yer burası: "adıma basarsam
+            profilim açılır". Açılmıyordu. Artık panelin profil
+            sayfasına gidiyor — koçta o sayfanın kimliği "yonetim",
+            öğrencide "profil". Panel yoksa (veli paneli sayfasız)
+            panelSayfasinaGit false dönüyor ve hiçbir şey olmuyor. */}
+        <button onClick={() => panelSayfasinaGit(profilSayfasi)}
+          title="Profilim" aria-label="Profilim" style={{
           fontSize: 12, color: "rgba(255,255,255,0.85)",
           background: "rgba(255,255,255,0.15)",
           padding: "4px 10px", borderRadius: 20, fontWeight: 500,
+          border: "none", cursor: "pointer", fontFamily: "inherit",
           minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>
           {dar ? gosterilenAd : `${labels[role]} · ${gosterilenAd}`}
-        </span>
+        </button>
         <button onClick={onLogout} style={{
           padding: "5px 12px", borderRadius: 20, fontSize: 12, fontWeight: 600, flexShrink: 0,
           border: "1.5px solid rgba(255,255,255,0.4)", cursor: "pointer",

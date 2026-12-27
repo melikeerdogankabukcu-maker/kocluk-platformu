@@ -95,8 +95,8 @@ const OGRENCI_MODULLERI = [
   { id: "basarilar", ad: "Başarılarım",          simge: SIMGE.basari,    sayfa: "bugun",    sutun: "yan", hedefler: ["bolum-rozet", "bolum-seviye"] },
 
   { id: "test-ekle", ad: "Test Çözdüm",          simge: SIMGE.test,      sayfa: "calisma",  sutun: "ana", hedefler: ["bolum-test"] },
-  { id: "kaynaklar", ad: "Koçlarım ve Program",  simge: SIMGE.baglanti,  sayfa: "calisma",  sutun: "yan",
-    hedefler: ["bolum-baglanti", "bolum-soru-bankasi", "bolum-testler",
+  { id: "kaynaklar", ad: "Programım ve Kaynaklarım", simge: SIMGE.kaynak, sayfa: "calisma", sutun: "yan",
+    hedefler: ["bolum-program", "bolum-soru-bankasi", "bolum-testler",
                "bolum-envanter", "bolum-okuma"] },
 
   { id: "gelisim",   ad: "Gelişimim",            simge: SIMGE.gelisim,   sayfa: "gelisim",  sutun: "ana", hedefler: ["bolum-sinav"] },
@@ -106,6 +106,10 @@ const OGRENCI_MODULLERI = [
   { id: "konu-takibi", ad: "Konu Takibim",       simge: SIMGE.konu,      sayfa: "gelisim",  sutun: "yan", hedefler: ["bolum-konu-takibi"] },
 
   { id: "mesajlar",  ad: "Mesajlar",             simge: SIMGE.mesaj,     sayfa: "iletisim", sutun: "ana", hedefler: ["bolum-mesaj"] },
+  // Koçlarım SOSYAL sayfasında: koçla bağ kurmak ve koça yazmak aynı
+  // işin iki yüzü. Önceden "Koçlarım ve Program" diye tek bölümdeydi
+  // ve program/kaynak sekmelerinin arasında kayboluyordu.
+  { id: "baglantilar", ad: "Koçlarım",          simge: SIMGE.baglanti,  sayfa: "iletisim", sutun: "yan", hedefler: ["bolum-baglanti"] },
   { id: "asistan",   ad: "Çalışma Asistanım",    simge: SIMGE.yapayZeka, sayfa: "iletisim", sutun: "yan" },
 
   // Profil tek başına bir sayfa: yanına koyacak ikinci bir şey yok
@@ -1451,9 +1455,13 @@ export default function StudentDashboard({ userId, userName }) {
       ]} />
         </div>
     </>),
+    "baglantilar": (<>
+        <div id="bolum-baglanti">
+          <BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} />
+        </div>
+    </>),
     "kaynaklar": (<>
-        <Bolum simge={SIMGE.baglanti} baslik="Koçlarım ve Program" color={c} id="bolum-baglanti" sekmeler={[
-          { ad: "Koçlarım", icerik: <div id="bolum-baglanti"><BaglantiYonetimi userId={userId} rol="student" color={c} onDegisti={loadAll} /></div> },
+        <Bolum simge={SIMGE.kaynak} baslik="Programım ve Kaynaklarım" color={c} id="bolum-program" sekmeler={[
           { ad: "Haftalık Program", icerik: <HaftalikProgram tasks={tasks} programOgeleri={programOgeleri}
               planBloklari={planBloklari.bloklar} ogrenciAdi={userName} color={c} variant="kart"
               studentId={userId} /> },
