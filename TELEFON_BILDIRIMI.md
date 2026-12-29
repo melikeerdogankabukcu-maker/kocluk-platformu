@@ -86,7 +86,13 @@ Edge Functions):
 |---|---|
 | `VAPID_PUBLIC_KEY` | 1. adımdaki **açık** anahtar |
 | `VAPID_PRIVATE_KEY` | 1. adımdaki **özel** anahtar |
-| `VAPID_SUBJECT` | `mailto:` ile başlayan bir adres, ör. `mailto:destek@mekapp.co` |
+| `VAPID_SUBJECT` | `mailto:` ya da `https://` ile başlamak **zorunda**, ör. `mailto:ornek@mekapp.co` |
+
+> ⚠ Anahtarlar **URL güvenli base64** olmalı: sonunda `=` dolgusu,
+> içinde `+` ya da `/` bulunamaz. Panodan gelen anahtar sık sık
+> dolgulu oluyor ve web-push onu reddediyor. Servis 29 Aralık'tan beri
+> yapıştırılanı kendisi normalleştiriyor, yani artık takılmıyor —
+> ama yine de dolgusuz yapıştırın.
 
 `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` kendiliğinden tanımlı,
 eklemeyin.
@@ -219,16 +225,30 @@ kalkar.
 
 ---
 
-## Durum (29 Aralık 2026)
+## Durum — ✅ 30 Aralık 2026'da uçtan uca çalıştı
 
-| adım | durum |
-|---|---|
-| Göç dosyası | yazıldı, söz dizimi canlıya karşı sınandı (geri alınan işlemde) — **çalıştırılmadı** |
-| Edge Function | **yayında** (`push-gonder`, sürüm 2), şifreleme sınaması geçti |
-| İstemci + arayüz + servis çalışanı | yazıldı, derleme temiz |
-| VAPID anahtarları | **sizde** |
-| Vercel `VITE_VAPID_PUBLIC_KEY` | **sizde** |
-| Vault sırları + cron | **sizde** (göçün 6. bölümü) |
+Canlı doğrulama: `{"bildirim":7,"kullanici":2,"gonderilen":2,"silinen":0,"basarisiz":0}`
+— kuyruk sıfırlandı, iki cihazın `son_gonderim_at` damgası düştü
+(iPhone/Safari ve Windows/Chrome).
+
+## Kurulumda iki akşam yiyen iki tuzak
+
+**1. Vault'a yanlış anahtar.** Önce publishable (`sb_p…`), sonra
+doğru `service_role` JWT'si kondu — ikisinde de 401 geldi. Sebebi
+koddu: kapı, gelen jetonu `SUPABASE_SERVICE_ROLE_KEY` ortam
+değişkeniyle **birebir dizgi** karşılaştırıyordu ve Supabase'in işleve
+enjekte ettiği değer, panelde görünen legacy JWT ile aynı dizgi
+değildi (yeni anahtar düzenine geçiş). Düzeltildi: artık jetonun
+`role` iddiası doğrulanıyor — imzayı `verify_jwt` zaten doğruluyor.
+
+**2. VAPID açık anahtarı dolguluydu.** `setVapidDetails` istisna
+fırlattı, dışarıya düz "Internal Server Error" düştü ve belirti sebebi
+hiç anlatmadı. İkisi de düzeltildi: anahtar normalleştiriliyor,
+geçersizse sebep yanıtta yazıyor.
+
+**Ders:** kurulum sırasında yanlış yapılabilecek her şey için hata
+mesajı NE olduğunu söylemeli. "yetkisiz" ve "Internal Server Error"
+doğru ama işe yaramaz yanıtlardı.
 
 Yayındaki kopya depodaki dosyayla işlevsel olarak aynı; yalnız
 yorumları kısaltılmış hâlde yüklendi. `npx supabase functions deploy

@@ -122,23 +122,108 @@ function sifrelemeSinamasi(): string {
   }
 }
 
+// ── JETON İDDİALARINI OKU ───────────────────────────────────────
+// İmzayı doğrulamıyor: onu `verify_jwt` yapıyor. Burada yalnız
+// gövdedeki iddialar okunuyor.
+function jwtIddialari(jeton: string): Record<string, unknown> | null {
+  try {
+    const govde = jeton.split(".")[1];
+    if (!govde) return null;
+    const b64 = govde.replace(/-/g, "+").replace(/_/g, "/")
+      .padEnd(govde.length + ((4 - (govde.length % 4)) % 4), "=");
+    return JSON.parse(atob(b64));
+  } catch {
+    return null;
+  }
+}
+
+// ── ANAHTARI NORMALLEŞTİR ───────────────────────────────────────
+//
+// 29 Aralık'ta canlıda yaşandı: `VAPID_PUBLIC_KEY` sırrı dolgulu
+// ("=" ile biten) yapıştırılmıştı ve web-push bunu reddedip
+// istisna fırlattı. Dışarıya düşen yanıt düz "Internal Server
+// Error"du — yani belirti, sebebi hiç anlatmıyordu.
+//
+// Panodan gelen anahtar sık sık ya dolgulu ya standart base64
+// ("+" ve "/") oluyor; ikisi de web push için geçersiz. Normalleştirme
+// burada yapılıyor ki kurulum sırasındaki bir yapıştırma biçimi
+// servisi düşürmesin.
+function anahtariTemizle(ham: string | undefined): string {
+  return (ham ?? "")
+    .replace(/\s+/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function projeRef(url: string | undefined): string {
+  try {
+    return new URL(url ?? "").hostname.split(".")[0];
+  } catch {
+    return "";
+  }
+}
+
+function yetkiDurumu(
+  jeton: string, servisAnahtari: string, ref: string,
+): { tamam: boolean; sebep: string } {
+  if (!jeton) return { tamam: false, sebep: "jeton yok" };
+
+  // Enjekte edilen değerle birebir tutuyorsa zaten tamam.
+  if (servisAnahtari && jeton === servisAnahtari) {
+    return { tamam: true, sebep: "anahtar" };
+  }
+
+  const i = jwtIddialari(jeton);
+  if (!i) return { tamam: false, sebep: "jeton cozulemedi (JWT degil)" };
+  if (i.role !== "service_role") {
+    return { tamam: false, sebep: `rol service_role degil: ${String(i.role)}` };
+  }
+  if (ref && typeof i.ref === "string" && i.ref !== ref) {
+    return { tamam: false, sebep: "baska projenin jetonu" };
+  }
+  if (typeof i.exp === "number" && i.exp * 1000 < Date.now()) {
+    return { tamam: false, sebep: "jetonun suresi dolmus" };
+  }
+  return { tamam: true, sebep: "service_role" };
+}
+
 Deno.serve(async (istek) => {
   const servisAnahtari = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const vapidAcik = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
-  const vapidGizli = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+  const vapidAcik = anahtariTemizle(Deno.env.get("VAPID_PUBLIC_KEY"));
+  const vapidGizli = anahtariTemizle(Deno.env.get("VAPID_PRIVATE_KEY"));
   const vapidKime = Deno.env.get("VAPID_SUBJECT") ?? "mailto:destek@mekapp.co";
 
   // ── KAPI ──────────────────────────────────────────────────────
+  //
   // `verify_jwt` zaten geçerli bir JWT istiyor ama HERHANGİ bir
-  // kullanıcının jetonu da geçerli. Burada ham jeton servis
-  // anahtarına birebir eşitleniyor: çağırabilecek tek şey cron.
+  // kullanıcının jetonu da geçerli; bu servis yalnız cron tarafından
+  // çağrılmalı. O yüzden ayrıca ROL doğrulanıyor.
+  //
+  // ── NEDEN METİN KARŞILAŞTIRMASI DEĞİL (29 Aralık'ta öğrenildi) ──
+  // İlk sürüm ham jetonu `SUPABASE_SERVICE_ROLE_KEY` ile birebir
+  // eşitliyordu. Canlıda her tur 401 döndü: Vault'taki anahtar
+  // panelden alınmış, geçerli, doğru projeye ait, süresi dolmamış bir
+  // `service_role` JWT'siydi — ama Supabase'in işleve enjekte ettiği
+  // değerle AYNI DİZGİ değildi. Yeni anahtar düzenine (publishable /
+  // sb_secret / legacy JWT) geçişte bu ikisi ayrışabiliyor.
+  //
+  // Doğrusu jetonun kendisini sormak: imzayı `verify_jwt` zaten
+  // doğruladı, geriye rolün `service_role` olduğunu ve jetonun BU
+  // projeye ait olduğunu görmek kalıyor.
+  //
+  // ⚠ Bu kapı `verify_jwt: true` olmasına dayanıyor. Kapatılırsa imza
+  // doğrulanmaz ve aşağıdaki iddialar uydurulabilir.
   const jeton = (istek.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!servisAnahtari || jeton !== servisAnahtari) {
-    // Şifreleme sınaması burada: kurulumu yapan kişi anon anahtarla
-    // çağırıp altyapının sağlam olduğunu görebiliyor (bkz. yukarıdaki not).
-    return new Response(JSON.stringify({ hata: "yetkisiz", sifreleme: sifrelemeSinamasi() }), {
-      status: 401, headers: { "Content-Type": "application/json" },
-    });
+  const kapi = yetkiDurumu(jeton, servisAnahtari, projeRef(Deno.env.get("SUPABASE_URL")));
+
+  if (!kapi.tamam) {
+    // Sebep yanıtta: "yetkisiz" tek başına, kurulumu yapan kişiye
+    // hangi anahtarı yanlış koyduğunu söylemiyordu ve bu bir akşam
+    // yedi. Sır sızdırmıyor — yalnız rol adı ve kısa bir gerekçe.
+    return new Response(JSON.stringify({
+      hata: "yetkisiz", sebep: kapi.sebep, sifreleme: sifrelemeSinamasi(),
+    }), { status: 401, headers: { "Content-Type": "application/json" } });
   }
 
   if (!vapidAcik || !vapidGizli) {
@@ -149,7 +234,19 @@ Deno.serve(async (istek) => {
     });
   }
 
-  webpush.setVapidDetails(vapidKime, vapidAcik, vapidGizli);
+  // Normalleştirmeden sonra hâlâ geçersizse (anahtar eksik basılmış,
+  // VAPID_SUBJECT mailto:/https: değil) sebebi YANITTA söyleniyor.
+  // Yakalanmazsa platform düz "Internal Server Error" döndürüyor ve
+  // kurulumu yapan kişi neyin yanlış olduğunu göremiyor.
+  try {
+    webpush.setVapidDetails(vapidKime, vapidAcik, vapidGizli);
+  } catch (e) {
+    return new Response(JSON.stringify({
+      hata: "vapid anahtarlari gecersiz",
+      ayrinti: e instanceof Error ? e.message : String(e),
+      acik_uzunluk: vapidAcik.length, gizli_uzunluk: vapidGizli.length,
+    }), { status: 500, headers: { "Content-Type": "application/json" } });
+  }
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, servisAnahtari, {
     auth: { persistSession: false },
