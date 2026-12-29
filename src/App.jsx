@@ -9,6 +9,7 @@ import KvkkOnayi from "./components/KvkkOnayi";
 import HesabiSil from "./components/HesabiSil";
 import { onayGuncelMi } from "./lib/gizlilik";
 import { servisiUyandir } from "./hooks/useAnaliz";
+import { pushTazele } from "./lib/push";
 import { TopicsProvider } from "./lib/TopicsContext";
 import { TercihSaglayici } from "./lib/TercihContext";
 import MkupIsareti from "./components/MkupIsareti";
@@ -109,6 +110,19 @@ export default function App() {
       setLoading(false);
     });
   }, []);
+
+  // ── PUSH ABONELİĞİNİ TAZELE ─────────────────────────────────
+  // Tarayıcı aboneliği kendiliğinden yenileyebiliyor; o anda endpoint
+  // değişiyor ve veritabanındaki satır ölüyor. Servis çalışanı yenisini
+  // yazamıyor (oturum jetonu yok), o yüzden uygulama her açıldığında
+  // sessizce tazeleniyor.
+  //
+  // İzin verilmemişse hiçbir şey yapmıyor: kimseye bildirim kutusu
+  // açmıyor, tek satır ağ isteği bile atmıyor (bkz. lib/push.js).
+  useEffect(() => {
+    if (!user) return;
+    pushTazele();
+  }, [user]);
 
   const handleLogin = async (loggedInUser) => {
     // Taze girişte getSession çalışmaz (yalnızca mount'ta); servisi burada

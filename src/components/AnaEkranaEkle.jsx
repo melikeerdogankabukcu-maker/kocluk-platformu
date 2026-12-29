@@ -122,7 +122,15 @@ function adimlar(durum) {
   }
 }
 
-export default function AnaEkranaEkle() {
+// ── İKİ YERDEN ÇAĞRILIYOR ───────────────────────────────────────
+// (1) App.jsx: kendiliğinden çıkan afiş. Erteleme/bıktırma sayacı
+//     burada geçerli.
+// (2) BildirimAyari: iPhone'da "bildirimleri aç" diyen kullanıcıya.
+//     Orada kullanıcı adımları KENDİSİ istiyor, yani saklanma
+//     kuralının geçerli olmaması gerekiyor (`zorla`) ve kapatması da
+//     afişin sayacını artırmamalı (`onKapat`) — yoksa bir kez bakan
+//     kullanıcı kendiliğinden çıkan afişi de söndürmüş olurdu.
+export default function AnaEkranaEkle({ zorla = false, onKapat = null }) {
   // Kancalar erken dönüşten ÖNCE: koşullu kanca çağrısı React'i bozar.
   const { palet: c } = useTercih();
   const [durumKaydi, setDurumKaydi] = useState(durumOku);
@@ -130,9 +138,10 @@ export default function AnaEkranaEkle() {
   const [kopyalandi, setKopyalandi] = useState(false);
 
   const durum = kurulumDurumu();
-  if (!durum || gizliMi(durumKaydi)) return null;
+  if (!durum || (!zorla && gizliMi(durumKaydi))) return null;
 
   const kapat = () => {
+    if (onKapat) { onKapat(); return; }
     const yeni = {
       sayac: durumKaydi.sayac + 1,
       sonra: Date.now() + ERTELEME_GUN * 86400000,
