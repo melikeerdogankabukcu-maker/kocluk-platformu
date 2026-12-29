@@ -390,7 +390,7 @@ export default function HaftalikProgram({
 
         <div style={{ marginTop: 14, paddingTop: 8, borderTop: "1px solid #eee",
           fontSize: 9.5, color: "#aaa" }}>
-          MEKAPP · {new Date().toLocaleDateString("tr-TR")}
+          MKüp · {new Date().toLocaleDateString("tr-TR")}
         </div>
       </div>
   );

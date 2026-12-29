@@ -5,7 +5,7 @@ import { useDarEkran } from "../lib/ekran";
 import BildirimZili from "./BildirimZili";
 import Gorunum from "./Gorunum";
 import useMarka from "../hooks/useMarka";
-import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import MkupIsareti, { MkupYazisi } from "./MkupIsareti";
 import { panelSayfasinaGit } from "../lib/moduller";
 
 // Üst bar.
@@ -26,7 +26,7 @@ import { panelSayfasinaGit } from "../lib/moduller";
 // Bireysel kurumlarda bu, koçun tam adı demek: öğrenci "melike erdoğan
 // kabukcu" yazısını uygulamanın adı sanıyordu.
 //
-// Artık üstte MEKAPP, altında kurum satırı:
+// Artık üstte MKüp, altında kurum satırı:
 //   bireysel → "Koç-MEK"  (kurumlar.kisa_ad; yoksa sunucu türetiyor)
 //   okul     → kurumun tam adı
 // Kurum yoksa ikinci satır hiç çizilmiyor ve bar tek satıra dönüyor —
@@ -102,11 +102,11 @@ export default function TopBar({ role, userName, userId, onLogout }) {
             ? <img src={marka.logo} alt="" style={{
                 width: "100%", height: "100%", objectFit: "contain", display: "block",
               }} />
-            : <MekappIsareti boyut={28} />}
+            : <MkupIsareti boyut={28} />}
         </div>
         {!dar && (
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-            <MekappYazisi boyut={15} />
+            <MkupYazisi boyut={15} />
             {kurumSatiri && (
               <span style={{
                 color: "rgba(255,255,255,0.8)", fontWeight: 500, fontSize: 11,

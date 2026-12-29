@@ -2,7 +2,7 @@ import { useState } from "react";
 import { supabase } from "./supabase";
 import { sinifinVarsayilanSinavi } from "./lib/ogrenciSinavi";
 import { GIZLILIK_YOLU } from "./lib/gizlilik";
-import MekappIsareti, { MekappYazisi } from "./components/MekappIsareti";
+import MkupIsareti, { MkupYazisi } from "./components/MkupIsareti";
 import { COLORS as PALET } from "./lib/theme";
 import Tanitim from "./components/Tanitim";
 import { tanitimGoruldu, tanitimiIsaretle } from "./lib/tanitim";
@@ -87,7 +87,7 @@ function baglantiHatasi() {
 export default function Auth({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
   // Tanıtım yalnız İLK açılışta kendiliğinden geliyor. Sonraki her
-  // girişte doğrudan form açılıyor; tanıtıma aşağıdaki "MEKAPP nedir?"
+  // girişte doğrudan form açılıyor; tanıtıma aşağıdaki "MKüp nedir?"
   // bağlantısından ulaşılıyor. Kapatma kararı ilk çizimde okunuyor
   // (useState'in tembel başlangıcı) — her yeniden çizimde localStorage
   // okumanın anlamı yok.
@@ -260,8 +260,8 @@ export default function Auth({ onLogin }) {
           {/* Giriş ekranında TAM simge: arkasında rol rengi yok,
               kullanıcı burada uygulamayı tanıyor. Telefonundaki
               simgenin aynısını görmesi gerekiyor. */}
-          <MekappIsareti boyut={36} />
-          <MekappYazisi boyut={18} renk="#111" acikZemin />
+          <MkupIsareti boyut={36} />
+          <MkupYazisi boyut={18} renk="#111" acikZemin />
         </div>
 
         {/* Başlık */}
@@ -285,7 +285,7 @@ export default function Auth({ onLogin }) {
             fontFamily: "inherit",
           }}
         >
-          MEKAPP nedir, kimler kullanır?
+          MKüp nedir, kimler kullanır?
         </button>
 
         {/* Rol Seçimi */}

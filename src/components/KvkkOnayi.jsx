@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../supabase";
 import { GIZLILIK_YOLU } from "../lib/gizlilik";
-import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import MkupIsareti, { MkupYazisi } from "./MkupIsareti";
 import { MARKA } from "../lib/marka";
 
 // KVKK onay kapısı — metni onaylamamış kullanıcı panele giremiyor.
@@ -53,8 +53,8 @@ export default function KvkkOnayi({ userName, onOnaylandi, onCikis }) {
         boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22 }}>
-          <MekappIsareti boyut={36} />
-          <MekappYazisi boyut={18} renk="#111" acikZemin />
+          <MkupIsareti boyut={36} />
+          <MkupYazisi boyut={18} renk="#111" acikZemin />
         </div>
 
         <h2 style={{ fontSize: 19, fontWeight: 700, color: "#111", margin: "0 0 8px" }}>

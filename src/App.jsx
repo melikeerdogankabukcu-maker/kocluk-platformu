@@ -11,7 +11,7 @@ import { onayGuncelMi } from "./lib/gizlilik";
 import { servisiUyandir } from "./hooks/useAnaliz";
 import { TopicsProvider } from "./lib/TopicsContext";
 import { TercihSaglayici } from "./lib/TercihContext";
-import MekappIsareti from "./components/MekappIsareti";
+import MkupIsareti from "./components/MkupIsareti";
 // ── PANELLER AYRI PARÇALARDA ────────────────────────────────────
 // Bir kullanıcı üç panelden yalnız BİRİNİ açıyor; üçü birden tek
 // dosyada olunca öğrenci koç panelini de indiriyordu. Ana paket
@@ -261,7 +261,7 @@ function YuklemeEkrani() {
             beklerken çiziliyor — işaret için ikinci bir istek,
             işaretin tam da gerektiği anda gecikmesi demekti. */}
         <div style={{ width: 44, margin: "0 auto 14px" }}>
-          <MekappIsareti boyut={44} />
+          <MkupIsareti boyut={44} />
         </div>
         <div style={{ fontSize: 14, color: "#aaa" }}>Yükleniyor...</div>
       </div>

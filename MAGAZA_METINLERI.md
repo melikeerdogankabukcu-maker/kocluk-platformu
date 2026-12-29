@@ -22,7 +22,7 @@ metne hem gizlilik politikasına eklenmesi gerekiyor — ayrıntısı
 ## 1. Uygulama adı — sınır 30
 
 ```
-MEKAPP — Öğrenci Koçluğu
+MKüp — Öğrenci Koçluğu
 ```
 
 ## 2. Kısa açıklama — sınır 80
@@ -36,7 +36,7 @@ Haftalık çalışma programı, görev takibi, deneme analizi ve veli iletişimi
 ## 3. Tam açıklama — sınır 4000
 
 ```
-MEKAPP, öğrenci koçluğunu tek yerde toplayan bir takip uygulamasıdır. Koç haftalık programı hazırlar, görev atar ve öğrencinin ilerleyişini sayılarla görür. Öğrenci ne çalışacağını açıp bakar, yaptığını işaretler. Veli çocuğunun durumunu kendi ekranından izler.
+MKüp, öğrenci koçluğunu tek yerde toplayan bir takip uygulamasıdır. Koç haftalık programı hazırlar, görev atar ve öğrencinin ilerleyişini sayılarla görür. Öğrenci ne çalışacağını açıp bakar, yaptığını işaretler. Veli çocuğunun durumunu kendi ekranından izler.
 
 ÜÇ FARKLI KULLANIM
 
@@ -100,7 +100,7 @@ VERİLERİNİZ
 
 Kullanıcıların bir bölümü 18 yaşından küçüktür. Çocuğa ait kişisel verilerin işlenmesi velisinin bilgisi ve onayıyla yapılır. Uygulamada çocuklara yönelik reklam gösterilmez.
 
-MEKAPP bir web uygulamasıdır; bu uygulama onu telefonunuzda tam ekran açar. Aynı hesapla bilgisayardan da girebilirsiniz.
+MKüp bir web uygulamasıdır; bu uygulama onu telefonunuzda tam ekran açar. Aynı hesapla bilgisayardan da girebilirsiniz.
 ```
 
 ## 4. Sürüm notu (What's new) — sınır 500
