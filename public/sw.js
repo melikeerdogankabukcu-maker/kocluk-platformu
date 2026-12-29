@@ -60,7 +60,7 @@ const CEVRIMDISI = `<!doctype html>
  .k{max-width:320px;padding:28px;text-align:center}
  h1{font-size:18px;margin:0 0 10px}
  p{font-size:14px;color:#666;margin:0 0 20px}
- button{width:100%;padding:12px;border:0;border-radius:12px;background:#0F6E56;
+ button{width:100%;padding:12px;border:0;border-radius:12px;background:#1E2BA6;
         color:#fff;font-size:15px;font-weight:700}
 </style></head>
 <body><div class="k">
@@ -140,4 +140,81 @@ self.addEventListener("fetch", (olay) => {
     }
     return yanit;
   })());
+});
+
+
+// ══════════════════════════════════════════════════════════════
+// TELEFON BİLDİRİMİ (WEB PUSH)
+// ══════════════════════════════════════════════════════════════
+//
+// Gönderen taraf: `supabase/functions/push-gonder`. Yük şöyle
+// geliyor: { baslik, mesaj, tur, url }.
+//
+// ── GRUPLAMA BURADA DEĞİL ──────────────────────────────────────
+// Bir öğrenciye tek dakikada 79 görev bildirimi yazıldığı ölçüldü.
+// Toplama işi SUNUCUDA yapılıyor (dakikada bir, kullanıcı başına tek
+// özet), burada değil: servis çalışanı yalnız geleni çiziyor.
+// `tag` yine de türe göre veriliyor — aynı türden art arda iki özet
+// gelirse ikincisi birincinin yerine geçsin, yan yana durmasın.
+
+self.addEventListener("push", (olay) => {
+  let veri = {};
+  try {
+    veri = olay.data?.json() ?? {};
+  } catch {
+    // Yük JSON değilse (sınama aracından elle gönderim) düz metin
+    // olarak gösteriliyor; hiçbir şey göstermemekten iyi.
+    veri = { baslik: olay.data?.text() || "MKüp" };
+  }
+
+  const baslik = veri.baslik || "MKüp";
+
+  olay.waitUntil(self.registration.showNotification(baslik, {
+    body: veri.mesaj || "",
+    icon: "/icon-192.png",
+    // `badge` BİLEREK verilmiyor: Android onu yalnız alfa kanalından
+    // okuyup tek renge indiriyor, icon-192 ise zemini dolu bir kare —
+    // durum çubuğunda dolu bir leke çıkardı. Doğrusu 96 pikselik,
+    // şeffaf zeminli beyaz işaret (setteki MKup_isaret_beyaz.svg).
+    tag: veri.tur ? `mkup-${veri.tur}` : "mkup",
+    data: { url: veri.url || "/" },
+    // Kilit ekranında metin görünsün; aksi hâlde bazı Android
+    // sürümleri "yeni bildirim" diye gösteriyor.
+    requireInteraction: false,
+  }));
+});
+
+self.addEventListener("notificationclick", (olay) => {
+  olay.notification.close();
+  const hedef = olay.notification.data?.url || "/";
+
+  olay.waitUntil((async () => {
+    // ── AÇIK PENCERE VARSA YENİSİ AÇILMIYOR ────────────────────
+    // Kullanıcının uygulaması zaten açıkken openWindow ikinci bir
+    // kopya açıyor; TWA'da bu, aynı uygulamanın iki görevi demek.
+    const pencereler = await self.clients.matchAll({
+      type: "window", includeUncontrolled: true,
+    });
+
+    for (const p of pencereler) {
+      try {
+        if (new URL(p.url).origin === self.location.origin) {
+          await p.focus();
+          return;
+        }
+      } catch { /* adresi okunamayan pencere atlanıyor */ }
+    }
+
+    await self.clients.openWindow(hedef);
+  })());
+});
+
+// Tarayıcı aboneliği kendiliğinden yenilediğinde (anahtar süresi
+// dolunca) eski endpoint ölüyor. Sunucu 410 görüp satırı siliyor;
+// burada yenisi kaydedilemiyor çünkü servis çalışanının oturum
+// jetonu yok. Uygulama bir dahaki açılışta `push.js` farkı görüp
+// yeniden abone oluyor.
+self.addEventListener("pushsubscriptionchange", () => {
+  // Bilerek boş: tek işi olayın sessizce yutulmasını engellemek değil,
+  // neden boş olduğunun yazılı durması.
 });

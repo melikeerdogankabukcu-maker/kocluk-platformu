@@ -3,6 +3,7 @@ import { useNotifications } from "../hooks/useNotifications";
 import { bildirimHedefi, bolumeGit } from "../lib/bildirimHedef";
 import { MARKA } from "../lib/marka";
 import GuvenliGorsel from "./GuvenliGorsel";
+import BildirimAyari from "./BildirimAyari";
 
 const TUR_IKON = {
   gorev: "📋", odev: "📎", ders: "🗓️", sinav: "📊",
@@ -157,6 +158,11 @@ export default function BildirimZili({ userId, rol }) {
               </div>
             ))}
           </div>
+
+          {/* Telefon bildirimi anahtarı listenin ALTINDA: üstte olsaydı
+              her açılışta bildirimlerin önüne geçerdi. Kurulamayan
+              cihazda hiçbir şey çizmiyor. */}
+          <BildirimAyari />
         </div>
       )}
     </div>
