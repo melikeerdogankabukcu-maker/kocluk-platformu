@@ -785,12 +785,21 @@ export default function TeacherDashboard({ userId, userName, role }) {
                               (t.tamamlanma_tarihi && new Date(t.tamamlanma_tarihi).getTime() >= birHaftaOnce));
                             const gizlenen = sTasks.length - guncel.length;
 
-                            // TARİHSİZLER EN ÜSTTE. Tarihi olmayan bir görev
-                            // hiçbir güne düşmüyor; listenin dibinde kalırsa
-                            // ilk altı satırın altına kayıp koçun gözünden
-                            // tamamen çıkıyordu. Tarihliler kendi aralarında
-                            // yine en yeni tarih üstte.
+                            // ── SIRALAMA ÜÇ KADEMELİ ──────────────────
+                            // 1) TAMAMLANANLAR HER ZAMAN EN ALTTA. Bitmiş iş
+                            //    listenin başını tutmamalı; koç bu listeye
+                            //    "ne kaldı" diye bakıyor.
+                            // 2) Bekleyenler içinde TARİHSİZLER ÜSTTE. Tarihi
+                            //    olmayan görev hiçbir güne düşmüyor; dipte
+                            //    kalırsa ilk altı satırın altına kayıp koçun
+                            //    gözünden tamamen çıkıyordu.
+                            // 3) Tarihliler kendi aralarında en yeni üstte.
+                            //
+                            // İlk sürümde 1. kademe yoktu ve tamamlanmış
+                            // tarihsiz görevler de başa geçiyordu — düzeltme
+                            // tam olarak bu.
                             const sirala = (liste) => [...liste].sort((a, b) => {
+                              if (!!a.is_done !== !!b.is_done) return a.is_done ? 1 : -1;
                               const at = !a.due_date, bt = !b.due_date;
                               if (at !== bt) return at ? -1 : 1;
                               return (b.due_date ?? "").localeCompare(a.due_date ?? "");
