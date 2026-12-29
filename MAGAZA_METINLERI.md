@@ -22,7 +22,7 @@ metne hem gizlilik politikasına eklenmesi gerekiyor — ayrıntısı
 ## 1. Uygulama adı — sınır 30
 
 ```
-MKüp — Öğrenci Koçluğu
+MKüp — Koçluk Uygulaması
 ```
 
 ## 2. Kısa açıklama — sınır 80
@@ -35,6 +35,17 @@ Haftalık çalışma programı, görev takibi, deneme analizi ve veli iletişimi
 
 ## 3. Tam açıklama — sınır 4000
 
+29 Aralık 2026'da yeniden yazıldı: marka MKüp oldu ve 9 Aralık'tan
+beri eklenen modüller girdi — bağlantıyı öğrencinin kurması, konu
+takip çizelgesi, PDF kaynak ve kitabın üstüne yazma, envanter ve
+tanıma formu, koçun haftalık notu, sınıfa göre süzülen programlar.
+3.645 / 4.000 karakter.
+
+**Bilerek YAZMADIKLARIM:** yapay zekâ asistanı (`ANTHROPIC_API_KEY`
+sunucuda yok, hiç canlı çalışmadı), optik form okuma (ertelendi) ve
+telefon bildirimi (altyapı hazır ama anahtarlar girilip uçtan uca
+denenmeden mağaza metnine yazılmamalı — denendikten sonra
+"İLETİŞİM" başlığındaki bildirim maddesine eklenebilir).
 ```
 MKüp, öğrenci koçluğunu tek yerde toplayan bir takip uygulamasıdır. Koç haftalık programı hazırlar, görev atar ve öğrencinin ilerleyişini sayılarla görür. Öğrenci ne çalışacağını açıp bakar, yaptığını işaretler. Veli çocuğunun durumunu kendi ekranından izler.
 
@@ -44,12 +55,20 @@ MKüp, öğrenci koçluğunu tek yerde toplayan bir takip uygulamasıdır. Koç 
 • Koçuyla çalışan öğrenci: programı ve görevleri koçu verir, tamamlananları koçu onaylar.
 • Kurum: dershane ya da kurs, kendi koçlarını ve öğrencilerini tek panelden yönetir. Her koç yalnızca kendi öğrencisini görür.
 
+BAĞLANTIYI ÖĞRENCİ KURAR
+
+• Koçlar öğrenci listesi görmez, kimseye kendiliğinden bağlantı isteği gönderemez.
+• Öğrenci koç dizininden koçunu kendisi seçer ve isteği kendisi gönderir.
+• Koç tarafı, öğrencinin verdiği bağlantı koduyla bağlanır.
+• Veli çocuğuna aynı yoldan bağlanır.
+
 HAFTALIK ÇALIŞMA PROGRAMI
 
 • Gün ve saat bloklarından oluşan program tablosu.
-• Hazır program şablonlarından başlama ya da sıfırdan kurma.
+• Sınıfa ve hedef sınava göre süzülmüş hazır şablonlar ya da sıfırdan kurma.
 • Bloğun içine ders, konu, soru hedefi veya konu videosu koyma.
 • Programın yazdırılabilir hâli — duvara asmak isteyen için.
+• Koçun haftalık notu: o haftaya dair kısa değerlendirme.
 
 GÖREV TAKİBİ
 
@@ -63,8 +82,23 @@ GÖREV TAKİBİ
 • Çözülen test kaydı: ders, konu, doğru, yanlış, net.
 • Deneme sonuçları: TYT, AYT, LGS, KPSS, DGS ve okul sınavı.
 • Cevap anahtarı girilerek puanlama.
+• Konu takip çizelgesi: hangi konu hangi kaynaktan çalışıldı. Çözüm girildikçe kendiliğinden işaretlenir, elle de işaretlenebilir.
 • Ders ve konu bazında gelişim grafikleri.
 • Haftalık özet: verilen görev, yapılan görev, çözülen soru, derse katılım.
+
+İÇERİK VE KAYNAKLAR
+
+• Soru bankası ve kitapların PDF olarak yüklenmesi; sayfanın üstüne ekranda yazma, çizme.
+• Koçun kendi kaynağını öğrenciye sayfa sayfa ataması.
+• Konu videosu atama ve öğrencinin izlemesi.
+• Dijital test çözme.
+• Kitap okuma takibi; barkodla kitap ekleme.
+
+ENVANTER VE FORMLAR
+
+• Öğrenci tanıma ve ihtiyaç analizi formu.
+• Koçun kendi envanterini PDF olarak yüklemesi, öğrencinin ekranda doldurması.
+• Koçun envanteri öğrencilerine atayabilmesi.
 
 DERS VE TAKVİM
 
@@ -77,13 +111,6 @@ DERS VE TAKVİM
 • Koç, öğrenci ve veli arasında uygulama içi mesajlaşma.
 • Mesaja dosya ekleme.
 • Bildirim: yeni görev, onay, yeni mesaj.
-
-İÇERİK
-
-• Koçun kendi soru bankasını yükleyip öğrenciye sayfa ataması.
-• Konu videosu atama ve öğrencinin izlemesi.
-• Dijital test çözme.
-• Kitap okuma takibi; barkodla kitap ekleme.
 
 ROZET VE SEVİYE
 
@@ -100,7 +127,7 @@ VERİLERİNİZ
 
 Kullanıcıların bir bölümü 18 yaşından küçüktür. Çocuğa ait kişisel verilerin işlenmesi velisinin bilgisi ve onayıyla yapılır. Uygulamada çocuklara yönelik reklam gösterilmez.
 
-MKüp bir web uygulamasıdır; bu uygulama onu telefonunuzda tam ekran açar. Aynı hesapla bilgisayardan da girebilirsiniz.
+MKüp bir web uygulamasıdır; bu uygulama onu telefonunuzda tam ekran açar. Aynı hesapla bilgisayardan ve tabletten de girebilirsiniz.
 ```
 
 ## 4. Sürüm notu (What's new) — sınır 500
