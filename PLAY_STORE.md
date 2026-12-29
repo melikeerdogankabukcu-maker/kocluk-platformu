@@ -118,6 +118,40 @@ düzelt.
   değiştirilemiyor**; PWABuilder'ın önerdiği `app.vercel...` adını
   kabul etme, elle yaz.
 - Host / Launch URL alanında `mekapp.co` yazdığını doğrula.
+
+#### Sürüm numaraları — ikisi de değişmeli, sebepleri farklı
+
+PWABuilder iki ayrı kutu soruyor ve karıştırılması kolay:
+
+| kutu | ne | kural |
+|---|---|---|
+| **App version** | `1.0.0.1` gibi, insanın gördüğü | Play zorunlu tutmuyor |
+| **App version code** | `2` gibi, tam sayı | **Play dayatıyor** |
+
+**Version code** Play'in iç sayacı; kullanıcı hiçbir yerde görmüyor.
+Daha önce **herhangi bir kanala** (kapalı test dâhil) yüklenmiş en
+yüksek koddan büyük olmak zorunda, yoksa paket reddediliyor. Bir kod
+bir kez kullanıldıktan sonra o sürüm silinse bile tekrar
+kullanılamıyor — emin değilken bir fazlasını vermek zararsız.
+
+**Version** (versionName) teknik olarak aynı kalabilir: kodu artırıp
+sürümü `1.0.0.0`'da bırakan paket kabul edilir. Ama insana görünen
+tek numara bu, ve aynı numarayı taşıyan iki farklı paket çıktığında
+testçinin "bende 1.0.0.0 var" demesi hiçbir şey anlatmıyor. Paket
+değiştiyse bu da değişmeli.
+
+Mağazadaki paketin numarasını Console'da sürümün yanında
+`Sürüm 1 (1.0.0.0)` biçiminde görüyorsun: parantezin **dışındaki**
+sayı version code, içindeki version.
+
+> ⚠ Paketin içinden version**Name** okunabiliyor
+> (`AndroidManifest.xml` içinde düz metin), ama version**Code** ikili
+> biçimde gömülü — metin olarak çıkmıyor. Yani elindeki `.aab`'ye
+> bakarak kodu öğrenemezsin, Console'dan bakman gerekiyor.
+
+7 Aralık paketi `1.0.0.0`'la üretildi. Marka değişimiyle (MKüp, yeni
+simge, yatay dönme) üretilen ikinci paket: **App version `1.0.0.1`,
+App version code `2`**.
 - İnen zip'te şunlar var:
   - `app-release-bundle.aab` → **Play Console'a yükleyeceğin dosya bu**
   - `signing.keystore` + `signing-key-info.txt` → **imza anahtarın**
