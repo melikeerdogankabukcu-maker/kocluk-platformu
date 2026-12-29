@@ -56,7 +56,7 @@ Gmail adresi kullanılamaz.
 
 Dashboard → Project Settings → Authentication → SMTP Settings:
 host, port, kullanıcı, parola, gönderen adresi ve görünen ad
-(`MEKAPP`).
+(`MKüp`).
 
 Kaydettikten sonra **sınayın**: kendi adresinizle bir hesap açın ve
 e-postanın geldiğini görün. Bu adım geçmeden 4'e geçmeyin.

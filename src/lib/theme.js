@@ -5,7 +5,7 @@ import { MARKA } from "./marka";
 // Öğrencinin paleti yeşildi (#0F6E56) ve hiçbir şeye dayanmıyordu:
 // uygulama simgesi ultramarin, giriş ekranı yeşil, açılış ekranı yine
 // yeşil bir kareydi. Marka rengi artık simgeden okunuyor
-// (#1E2BA6 — bkz. MekappIsareti.jsx).
+// (#1E2BA6 — bkz. MkupIsareti.jsx).
 //
 // Yeşil KAYBOLMADI: aşağıda "Okyanus" paleti olarak duruyor ve kendi
 // hex'lerini taşıyor. Buradan yayılsaydı, o paleti seçmiş olan

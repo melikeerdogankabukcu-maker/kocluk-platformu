@@ -1,13 +1,13 @@
 import { MARKA } from "../lib/marka";
 import { COLORS as PALET } from "../lib/theme";
 import { GIZLILIK_YOLU } from "../lib/gizlilik";
-import MekappIsareti, { MekappYazisi } from "./MekappIsareti";
+import MkupIsareti, { MkupYazisi } from "./MkupIsareti";
 import TanitimZemin from "./TanitimZemin";
 
 // ── GİRİŞ EKRANININ TANITIMI ────────────────────────────────────
 //
 // Uygulamayı ilk açan kişi daha önce yalnız bir giriş formu
-// görüyordu: adı ve iki kutu. Mağazadan gelen kullanıcı MEKAPP'in ne
+// görüyordu: adı ve iki kutu. Mağazadan gelen kullanıcı MKüp'ün ne
 // olduğunu, kendisine uyup uymadığını ve nereden başlayacağını
 // anlamadan "Kayıt Ol"a basmak zorundaydı.
 //
@@ -23,7 +23,7 @@ import TanitimZemin from "./TanitimZemin";
 //
 // ── NEDEN GİRİŞİ ENGELLEMİYOR ───────────────────────────────────
 // Tanıtım yalnız İLK açılışta kendiliğinden geliyor (lib/tanitim.js).
-// Sonrasında giriş kartındaki "MEKAPP nedir?" bağlantısından
+// Sonrasında giriş kartındaki "MKüp nedir?" bağlantısından
 // açılıyor. 14 günlük test boyunca her gün giren testçinin önüne
 // her seferinde bir tanıtım sayfası çıkmasın.
 
@@ -123,8 +123,8 @@ export default function Tanitim({ onKaydol, onGiris }) {
           gap: 12, marginBottom: 30,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <MekappIsareti boyut={34} />
-            <MekappYazisi boyut={17} renk="#111" acikZemin />
+            <MkupIsareti boyut={34} />
+            <MkupYazisi boyut={17} renk="#111" acikZemin />
           </div>
           <button
             onClick={onGiris}

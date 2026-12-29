@@ -1,6 +1,6 @@
 # Bekleyen İşler
 
-31 Ekim 2026'da çıkarıldı, **20 Aralık 2026'da güncellendi**. Kaynak:
+31 Ekim 2026'da çıkarıldı, **29 Aralık 2026'da güncellendi**. Kaynak:
 `YOL_HARITASI.md`, `DIJITAL_TEST.md`, `KURUM_ALTYAPISI.md`,
 `OKUMA_VE_ENVANTER.md`, `OCR.md`, `PLAY_STORE.md` ve oturum notları.
 
@@ -146,7 +146,7 @@ satır da düzeltildi, bağlı kayıtlar yerinde güncellendi.
 |---|---|---|
 | **Hukuki inceleme** | yapılmadı — metin artık tam, inceletilebilir | sizde |
 | **Kapalı test için 12 testçi** | ✅ **başladı** — 14 günlük sayaç 22 Aralık 2026 itibarıyla **9. günde** (kesintiye uğramazsa ~27 Aralık'ta dolar) | ✅ |
-| **`.aab` yeniden üretimi** | ✅ **yeni logoyla üretildi** (Ara 2026). ⚠ Bu paket push İÇERMİYOR; telefon bildirimi (L.7) için paketin bir kez daha üretilmesi gerekecek | ✅ |
+| **`.aab` yeniden üretimi** | ⚠ **yeniden gerekiyor (29 Aralık).** Elimizdeki 8 Aralık paketi `MEKAPP` adını, eski simgeyi ve **dikey kilidi** taşıyor; üçü de paketin içine gömülü, canlı siteden gelmiyor. Push İÇİN gerekmiyor: paket `POST_NOTIFICATIONS` iznini ve `DelegationService`'i zaten taşıyor (APK manifestinden doğrulandı) | ✅ |
 | **Play App Signing parmak izi** | ✅ `assetlinks.json`'a ikinci kayıt eklendi | ✅ |
 | **Yapay zekâ asistanı** | kod hazır, `ANTHROPIC_API_KEY` Render'a eklenmedi; `/asistan/durum` hâlâ 404 (eski sürüm servis ediliyor); hiç canlı denenmedi | sizde + bende |
 
@@ -722,6 +722,7 @@ alanlarını bekliyor). 1, 3 ve 4 bağımsız, araya girebilir.
 
 | 4 | **Yerleşim: Bağlantılar Sosyal'e, Haftalık Not ana sayfaya, ad rozeti profile** | ✅ **27 Aralık 2026** (PR #73). "İletişim" sayfası **"Sosyal"** oldu — artık yalnız mesaj değil bağlantıları da taşıyor. Öğrenci tarafında "Koçlarım" sekmesi "Koçlarım ve Program" bölümünün içinde kayboluyordu, kendi modülü oldu. Üst bardaki ad rozeti profil sayfasını açıyor: adres parçasını elle yazmak işe yaramazdı (`useSayfa` yalnız `popstate` dinliyor), panel sayfa geçişini `moduller.js`'teki deftere yazıyor |
 | 5 | **Kitap içeriği PDF olarak yüklenebilsin, üstüne yazılabilsin, öğrenci indiremesin** | ✅ **27 Aralık 2026** (`kitap_pdf_kova.sql` + `kitap_pdf_migration.sql`). PDF, sayfa fotoğrafı akışının **yerine değil yanına**: yüklü 15 banka ve cevap anahtarları olduğu gibi çalışıyor. Yükleyen koç da olabilir öğrenci de — banka ilkesi zaten `sahip_id = auth.uid()` diyordu, yeni yetki açılmadı. Ayrı `kitap` kovası (50 MB, PDF dışına kapalı): `homework`'e konsa `depo_bakim.py` 90 günde silerdi. Karalamalar `kitap_karalamalari`'nda, anahtar (öğrenci × banka × sayfa) — `oturum_karalamalari`'na yazmak test OTURUMU gerektiriyor, kitap üstünde çalışmak oturumsuz bir iş. Koç **okuyor ama yazmıyor** (ilke `ALL` değil `SELECT`): öğrencinin defteri. Sayfalar istendiğinde çiziliyor, hepsi birden değil — 300 sayfalık PDF telefonu kilitlerdi. ⚠ **İNDİRME TAM OLARAK ENGELLENEMİYOR:** ham PDF hiçbir yerde bağlantı olarak verilmiyor ve indirme düğmesi yok, ama sayfa tarayıcıda çizildiğine göre içerik cihaza iniyor. Ekran görüntüsü her zaman mümkün. Kopyalama zahmetli, imkânsız değil |
+| 6 | **Marka MKüp, tablette yatay dönme** | ✅ **29 Aralık 2026**. Ad `MEKAPP` → **MKüp** ("m üssü küp"), simge ultramarin zeminde beyaz "m" + kırmızı küp (`MKup_ikon_seti`). Değişenler: `public/` web ikonları, manifest adı, sekme başlığı, giriş/KVKK/tanıtım ekranları, üst bar, haftalık program çıktısı, veli raporu, gizlilik metni, mağaza metinleri. Yazılı logo artık metin değil **eğriye çevrilmiş SVG** — "mküp"teki ü'nün noktaları iki kırmızı küp, düz yazıyla taklit edilemiyordu. Simge gömülü SVG olarak kalıyor (açılış ekranında ağ isteği olmasın). **Paket adı `co.mekapp.twa` DEĞİŞMİYOR** — ilk yüklemeden sonra sabit, ama kullanıcı görmüyor. Yatay dönme: tek engel manifestteki `"orientation": "portrait"` idi, `"any"` oldu; tarayıcıda ve iOS'ta hemen geçerli, **Android kabuğunda `.aab` yeniden üretilince** |
 
 ## H. Bilerek ertelenenler — gerekçeler hâlâ geçerli
 

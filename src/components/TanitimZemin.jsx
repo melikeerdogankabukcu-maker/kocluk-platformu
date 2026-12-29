@@ -107,8 +107,8 @@ export default function TanitimZemin() {
             <stop offset="100%" stopColor={MARKA.zemin} stopOpacity="0" />
           </radialGradient>
           <radialGradient id="mekapp-leke-alt" cx="50%" cy="50%" r="50%">
-            <stop offset="0%"   stopColor={MARKA.arti} stopOpacity="0.07" />
-            <stop offset="100%" stopColor={MARKA.arti} stopOpacity="0" />
+            <stop offset="0%"   stopColor={MARKA.kup} stopOpacity="0.07" />
+            <stop offset="100%" stopColor={MARKA.kup} stopOpacity="0" />
           </radialGradient>
         </defs>
 

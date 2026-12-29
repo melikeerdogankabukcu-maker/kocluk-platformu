@@ -6,7 +6,7 @@
 |---|---|---|
 | Paket adı | **`co.mekapp.twa`** | Sahip olunan alan adının ters çevrilmişi. İlk yüklemeden sonra DEĞİŞMİYOR. |
 | Adres | **`https://mekapp.co`** | www değil; `assetlinks.json` apex'te yönlendirmesiz duruyor. |
-| Uygulama adı / simge | MEKAPP / ultramarin zeminde kepli **m+** | `public/manifest.webmanifest`, canlı. 8 Aralık'ta yenilendi. |
+| Uygulama adı / simge | **MKüp** / ultramarin zeminde beyaz **m**, sağ üstte kırmızı küp | `public/manifest.webmanifest`, canlı. 29 Aralık'ta MEKAPP'ten değişti — **mağazadaki `.aab` hâlâ eski adı ve simgeyi taşıyor**, yeniden üretilmeden telefonda görünmez. |
 | İmza parmak izi | `5B:86:1B:…:BD:FF` | **8 Aralık'ta üretilen** anahtar. `assetlinks.json`'da. 7 Aralık'taki `30:9C:…` artık geçersiz. |
 
 **Paket üretildi (7 Aralık).** PWABuilder, `MEKAPP.aab` (1,04 MB) +
